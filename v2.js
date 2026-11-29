@@ -17,7 +17,7 @@
        (Made once with the open-source Kokoro voice, af_heart; checked letter by letter.)
      - The letter shows big on screen while it's said (window.v2Letter).
      - 🙋 I need help on every page of his: Come help me / I'm confused / I need a break (a 2-minute stretch break). Each one is
-       saved as study_log kind 'help' so it shows on the grown-up's Today page.
+       saved as study_log kind 'help' so it shows on the grown-up's Today page, and emailed to the grown-up (results mailer) so the phone buzzes.
      - The worksheet frame: part dots with "Part N of M", the part title as a band at the top. */
 (function () {
   const LS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -84,6 +84,26 @@
   }
   const helpRetry = async () => { const box = J('study-help-outbox') || []; if (!box.length) return; const left = []; for (const r of box) if (!(await putHelp(r))) left.push(r); try { localStorage.setItem('study-help-outbox', JSON.stringify(left)); } catch (e) { } };
   setTimeout(helpRetry, 6000); window.addEventListener('online', helpRetry);
+  /* Email to the grown-up's phone (Nov 29, Dylan picked option 1): the same Google Apps Script mailer as the results emails, from his
+     Gmail to his Gmail, so Gmail's notification buzzes the phone. Help requests and the start of a break; not when a grown-up is
+     testing (Try it / Test day); "(preview)" in the subject when it's a grown-up's device previewing v2. Unsent ones wait in
+     study-help-mail-outbox and go when the internet is back. */
+  const MAILER_URL = 'https://script.google.com/macros/s/AKfycbzbr4Wpw4mrT6MbTViKI3K7PxLnp1avmygg0E5_imNpjTaF_Za6smj70ay-e1tKEJQr/exec';
+  async function mailPost(payload) {
+    const go = opts => { const c = new AbortController(), t = setTimeout(() => c.abort(), 20000); return fetch(MAILER_URL, { ...opts, signal: c.signal }).finally(() => clearTimeout(t)); };
+    try { const r = await go({ method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload, redirect: 'follow' }); let j = {}; try { j = await r.json(); } catch (e) { } return r.ok && (j.success === 'true' || j.success === true); }
+    catch (e) { if (e && e.name === 'AbortError') return false; try { await go({ method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload }); return true; } catch (e2) { return false; } }
+  }
+  function helpMail(rec) {
+    if (rec.testing || rec.ended) return;
+    const name = ((J('study-profile') || {}).name || 'He').trim(), kid = rec.who === 'kid';
+    const subject = `${kid ? '' : '(preview) '}${rec.what === 'break' ? `🧘 ${name} is taking a 2-minute break` : `🙋 ${name} needs help: ${rec.label}`}`;
+    const where = [rec.title, rec.part].filter(Boolean).join(' · ') || (rec.page === 'spell.html' ? 'His start screen' : rec.page);
+    const payload = JSON.stringify({ subject, rows: [['What', rec.what === 'break' ? 'Stretch break (2 minutes)' : rec.label], ['Where', where], ['When', new Date(rec.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })], ['See his day', 'https://thatonedrawer.com/worksheets/today.html']], attachments: [] });
+    mailPost(payload).then(ok => { if (ok) return; try { const box = J('study-help-mail-outbox') || []; box.push(payload); localStorage.setItem('study-help-mail-outbox', JSON.stringify(box.slice(-10))); } catch (e) { } });
+  }
+  const mailRetry = async () => { const box = J('study-help-mail-outbox') || []; if (!box.length) return; const left = []; for (const pl of box) if (!(await mailPost(pl))) left.push(pl); try { localStorage.setItem('study-help-mail-outbox', JSON.stringify(left)); } catch (e) { } };
+  setTimeout(mailRetry, 8000); window.addEventListener('online', mailRetry);
   function where() {
     const out = { page: PAGE, title: document.title };
     try { if (typeof A !== 'undefined' && A) { out.aid = A.id; out.title = A.title; out.tool = A.tool; } } catch (e) { }
@@ -106,6 +126,7 @@
       const b = e.target.closest('[data-help]'); if (!b) return;
       const k = b.dataset.help, lab = HELP.find(x => x[0] === k)[2], t = Date.now();
       const rec = { id: t.toString(36), t, what: k, label: lab, ...where(), who: LS('study-role') || '', testing: (() => { try { return sessionStorage.getItem('study-testday') === '1' || new URLSearchParams(location.search).get('try') === '1'; } catch (x) { return false; } })() };
+      helpMail(rec);
       if (k === 'break') { close(); sendHelp(rec); startBreak(rec); return; }
       const box = w.querySelector('.v2h-box'); box.innerHTML = '<h3>Sending…</h3>';
       const ok = await sendHelp(rec);
