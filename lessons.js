@@ -1955,7 +1955,7 @@ LT.fixit.run = () => {
     for (const [i, ch] of [...w].entries()) {
       if (!isLetter(ch)) continue; if (my !== spellGen) return;
       el().forEach(x => x.classList.toggle('now', +x.dataset.i === i));
-      const nm = letterName(ch), mine = typeof voices !== 'undefined' && voices['l:' + ch]; await Promise.race([typeof sayLetter === 'function' ? sayLetter(ch, 0.85) : say(nm, 0.85), wait(mine ? 1500 : 550 + 110 * nm.length)]); await wait(150);
+      const nm = letterName(ch), mine = typeof lrec === 'function' ? lrec('l', ch) : (typeof voices !== 'undefined' && voices['l:' + ch]); await Promise.race([typeof sayLetter === 'function' ? sayLetter(ch, 0.85) : say(nm, 0.85), wait(mine ? 1500 : 550 + 110 * nm.length)]); await wait(150);
     }
     if (my !== spellGen) return; el().forEach(x => x.classList.remove('now'));
     await Promise.race([playWord(w), wait(2500)]);
@@ -2017,7 +2017,7 @@ function L_warmup() {
     for (const [i, ch] of [...w].entries()) {
       if (!isLetter(ch)) continue; if (my !== spellGen) return;
       el().forEach(x => x.classList.toggle('now', +x.dataset.i === i));
-      const nm = letterName(ch), mine = typeof voices !== 'undefined' && voices['l:' + ch]; await Promise.race([sayLetter(ch, 0.85), wait(mine ? 1500 : 550 + 110 * nm.length)]); await wait(150);
+      const nm = letterName(ch), mine = typeof lrec === 'function' ? lrec('l', ch) : (typeof voices !== 'undefined' && voices['l:' + ch]); await Promise.race([sayLetter(ch, 0.85), wait(mine ? 1500 : 550 + 110 * nm.length)]); await wait(150);
     }
     if (my !== spellGen) return; el().forEach(x => x.classList.remove('now'));
     await Promise.race([playWord(w), wait(2500)]);

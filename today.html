@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today · The Study</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<!-- v2 (Nov 29, 2026): the grown-up's Today page. One timeline of his day (what was on it, what he did, bug reports, skips, help
+     requests and breaks), the v1 / v2 switch for his iPad, and the sound board for the letter clips. Reads the same Study database. -->
+<style>
+:root { color-scheme: dark; --navy: #8DB8F2; --ink: #E5ECF4; --muted: #9AABBF; --line: #2B3A4D; --bg: #0E151D; --accent: #7FB0F0;
+  --study: #3C7DD9; --surface: #16202B; --surface-2: #1C2836; --good: #34D399; --good-bg: #0F2E25; --try: #FBBF24; --try-bg: #33270C; --bad: #F87171; --bad-bg: #3A1717; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: Andika, system-ui, sans-serif; min-height: 100vh; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #F59E0B; outline-offset: 3px; }
+[hidden] { display: none !important; }
+body.authwait main { visibility: hidden; }
+.app-header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.app-header h1 { margin: 0; font: 700 26px Fredoka, sans-serif; color: var(--navy); }
+.hdr-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.hdr-btn { font: 600 15px Fredoka, sans-serif; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; color: var(--ink); }
+.hdr-btn.on { background: var(--study); border-color: var(--study); color: #fff; }
+main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex; flex-direction: column; gap: 18px; }
+.dayrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dayrow h2 { margin: 0; font: 700 30px Fredoka, sans-serif; }
+.dayrow .nav { width: 40px; height: 40px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: 20px; }
+.dayrow .sp { flex: 1; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; }
+.tile small { display: block; color: var(--muted); font: 600 14px Fredoka, sans-serif; }
+.tile b { font: 700 28px Fredoka, sans-serif; }
+.cols { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.main-col { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.side-col { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.card > h3 { margin: 0; padding: 14px 18px; font: 700 19px Fredoka, sans-serif; border-bottom: 1px solid var(--line); }
+.card .pad { padding: 14px 18px; }
+.help { color: var(--muted); font-size: 15px; margin: 0 0 10px; line-height: 1.5; }
+.row { display: flex; gap: 14px; align-items: flex-start; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row .tm { width: 70px; flex: none; color: var(--muted); font: 600 15px Fredoka, sans-serif; padding-top: 2px; }
+.row .bd { flex: 1; min-width: 0; }
+.row .bd b { font: 700 18px Fredoka, sans-serif; }
+.row .bd p { margin: 3px 0 0; color: var(--muted); font-size: 15px; }
+.row .st { flex: none; font: 700 14px Fredoka, sans-serif; padding: 3px 10px; border-radius: 8px; white-space: nowrap; }
+.st.ok { background: var(--good-bg); color: var(--good); } .st.warn { background: var(--try-bg); color: var(--try); } .st.bad { background: var(--bad-bg); color: var(--bad); } .st.dim { background: var(--surface-2); color: var(--muted); }
+.row.bug { background: #1E1416; } .row.help { background: #1F1A0E; }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.btn { font: 600 14px Fredoka, sans-serif; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; color: var(--ink); }
+.btn.primary { background: var(--study); border-color: var(--study); color: #fff; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface-2); padding: 10px 18px; font: 700 17px Fredoka, sans-serif; color: var(--ink); }
+.seg button.on { background: var(--study); color: #fff; }
+.note { font-size: 14px; color: var(--muted); margin-top: 8px; min-height: 1.2em; }
+.letters { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.letters button { height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); font: 700 19px Fredoka, sans-serif; }
+.letters button.mine { border-color: var(--good); color: var(--good); }
+.letters button.sel { outline: 3px solid var(--study); outline-offset: -1px; }
+.lpanel { margin-top: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.lpanel .big { font: 700 34px Fredoka, sans-serif; }
+.empty { padding: 18px; color: var(--muted); }
+.err { color: var(--try); }
+</style>
+</head>
+<body class="authwait">
+<header class="app-header">
+  <h1>The Study</h1>
+  <div class="hdr-btns">
+    <button type="button" class="hdr-btn on" aria-current="page">📋 Today</button>
+    <button type="button" class="hdr-btn" data-href="index.html">Worksheets</button>
+    <button type="button" class="hdr-btn" data-href="spell.html#review">Parent Review</button>
+    <button type="button" class="hdr-btn" data-href="spell.html#settings">⚙️ Parent Settings</button>
+  </div>
+</header>
+<main>
+  <div class="dayrow">
+    <button type="button" class="nav" id="prevDay" aria-label="Day before">‹</button>
+    <h2 id="dayTitle">Today</h2>
+    <button type="button" class="nav" id="nextDay" aria-label="Next day">›</button>
+    <span class="sp"></span>
+    <button type="button" class="btn" id="refresh">↻ Refresh</button>
+  </div>
+  <p class="err" id="loadErr" hidden></p>
+  <div class="tiles" id="tiles"></div>
+  <div class="cols">
+    <div class="main-col">
+      <section class="card"><h3>His day, in order</h3><div id="timeline"><p class="empty">Loading…</p></div></section>
+    </div>
+    <div class="side-col">
+      <section class="card"><h3>His iPad: v1 or v2</h3><div class="pad">
+        <p class="help">Both use the same words, mastered words, points, levels and results. Switch anytime; nothing is lost either way. His iPad picks it up the next time his start screen opens (or within a minute).</p>
+        <div class="seg" role="group" aria-label="His iPad shows"><button type="button" data-ver="v1">v1 (current)</button><button type="button" data-ver="v2">v2 (new)</button></div>
+        <p class="note" id="verNote"></p>
+        <p class="help" style="margin-top:14px">This device: <span id="devState"></span></p>
+        <div class="acts"><button type="button" class="btn" id="devV2">Preview v2 here</button><button type="button" class="btn" id="devAuto">Back to normal here</button></div>
+      </div></section>
+      <section class="card"><h3>Sound board</h3><div class="pad">
+        <p class="help">Every letter he can hear in v2. Green = your own recording (it wins). The rest are the built-in clips, the same on every device. Record your own in Parent Settings → Letter voices.</p>
+        <div class="letters" id="letters"></div>
+        <div class="lpanel" id="lpanel"></div>
+      </div></section>
+    </div>
+  </div>
+</main>
+<script src="study-ui.js?v=3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndwZ2Nsd21zc25taWlkdm5la21sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM1NzE4NDUsImV4cCI6MjEwOTE0Nzg0NX0.o19X9l7zS1bk34DpR3id0gt6mAB42ZZb6olRr8ohzTc';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ymd = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+const timeOf = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const LS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+let sb = null, day = ymd(Date.now()), voiceKeys = new Set(), uiState = {}, rows = { bugs: [] };
+try { const q = new URLSearchParams(location.search).get('d'); if (/^\d{4}-\d{2}-\d{2}$/.test(q || '')) day = q; } catch (e) { }
+
+function client() { if (!sb && window.supabase) sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { storageKey: 'study-auth', persistSession: true, autoRefreshToken: true } }); return sb; }
+async function signedInGrownup() {
+  const c = client(); if (!c) return null;
+  const { data } = await c.auth.getSession(); const u = data && data.session && data.session.user; if (!u) return null;
+  const { data: m } = await c.from('study_members').select('role').eq('email', String(u.email || '').toLowerCase()).maybeSingle();
+  return m && m.role === 'grownup' ? u : (m && m.role === 'kid' ? 'kid' : null);
+}
+
+/* ---------- his day ---------- */
+const pctOf = (r, n) => n ? Math.round(100 * r / n) : 0;
+const letterOf = p => p >= 90 ? 'A' : p >= 80 ? 'B' : p >= 70 ? 'C' : p >= 60 ? 'D' : 'F';
+async function loadDay() {
+  $('loadErr').hidden = true;
+  const from = new Date(day + 'T00:00:00'), to = new Date(from); to.setDate(to.getDate() + 1);
+  $('dayTitle').textContent = day === ymd(Date.now()) ? `Today · ${from.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}` : from.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  $('nextDay').disabled = day >= ymd(Date.now());
+  try {
+    const [{ data: logs, error }, { data: dayRow }, { data: state }] = await Promise.all([
+      client().from('study_log').select('key,kind,t,data').in('kind', ['sheet', 'fixup', 'check', 'bug', 'help']).gte('t', from.toISOString()).lt('t', to.toISOString()).order('t'),
+      client().from('study_log').select('data').eq('key', 'day:' + day).maybeSingle(),
+      client().from('study_state').select('key,data').in('key', ['points', 'ui', 'sightbank'])
+    ]);
+    if (error) throw error;
+    const S = Object.fromEntries((state || []).map(r => [r.key, r.data]));
+    uiState = S.ui || {}; renderVersion();
+    draw(logs || [], (dayRow && dayRow.data) || null, S);
+  } catch (e) { $('loadErr').hidden = false; $('loadErr').textContent = 'Couldn’t reach the Study database right now. Try ↻ Refresh.'; console.warn(e); }
+}
+function draw(logs, agenda, S) {
+  const by = k => logs.filter(r => r.kind === k).map(r => ({ ...r.data, _t: new Date(r.t).getTime(), _key: r.key }));
+  const sheets = by('sheet').filter(r => !r.testing), fixups = by('fixup'), checks = by('check'), bugs = by('bug').filter(b => !b.testing), help = by('help').filter(h => !h.testing);
+  const items = (agenda && agenda.items) || [];
+  const resultFor = it => it.tool === 'check' ? checks.at(-1) : [...sheets.filter(r => r.aid === it.id), ...fixups.filter(f => f.cid === it.id)].sort((a, b) => b._t - a._t)[0];
+  const out = [];
+  // finished work (in the order he did it)
+  sheets.forEach(r => out.push({ t: r.t || r._t, kind: 'sheet', r }));
+  fixups.forEach(r => out.push({ t: r.t || r._t, kind: 'fixup', r }));
+  checks.forEach(r => out.push({ t: r.t || r._t, kind: 'check', r }));
+  bugs.forEach(r => out.push({ t: r.t || r._t, kind: 'bug', r }));
+  // a break saves twice (start, then end with how long): keep the last one
+  const hb = new Map(); help.forEach(h => hb.set(h.id, h)); [...hb.values()].forEach(r => out.push({ t: r.t || r._t, kind: 'help', r }));
+  out.sort((a, b) => a.t - b.t);
+  const notYet = items.filter(it => !resultFor(it));
+  rows.bugs = bugs;
+  const gradeTag = g => g && g.letter ? `<span class="st ${g.pct >= 80 ? 'ok' : g.pct >= 60 ? 'warn' : 'bad'}">${esc(g.letter)} (${g.pct}%)</span>` : '<span class="st ok">Done</span>';
+  const html = out.map(x => {
+    const r = x.r;
+    if (x.kind === 'sheet') { const miss = (r.missed || []).map(m => m.word).filter(Boolean); const skipped = (r.parts || []).filter(p => /skipped/i.test(String(p[1] || ''))).map(p => p[0]);
+      return `<div class="row"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${esc(r.title || 'Worksheet')}</b>${miss.length ? `<p>Missed: ${esc(miss.join(', '))}</p>` : ''}${skipped.length ? `<p>⏭ Skipped (stuck 5 min): ${esc(skipped.join(', '))}</p>` : ''}</div>${skipped.length ? '<span class="st warn">Skipped part</span>' : gradeTag(r.grade)}</div>`; }
+    if (x.kind === 'fixup') return `<div class="row"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>Spelling Fix-Up</b><p>${esc((r.words || []).map(w => w.w || w).join(', '))}</p></div>${gradeTag(r.grade)}</div>`;
+    if (x.kind === 'check') { const res = r.results || [], ok = res.filter(z => z.ok).length, p = pctOf(ok, res.length), miss = res.filter(z => !z.ok).map(z => `${z.word} (${z.typed || '—'})`);
+      return `<div class="row"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>📝 Sight word check</b><p>${ok} of ${res.length} right${miss.length ? ` · missed ${esc(miss.join(', '))}` : ''}</p></div>${gradeTag({ letter: letterOf(p), pct: p })}</div>`; }
+    if (x.kind === 'bug') return `<div class="row bug"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>🐞 ${esc(r.label || 'Bug report')}</b><p>${esc([r.title, r.part, r.q].filter(Boolean).join(' · '))}${r.lastSaid ? ` · last thing said: “${esc(r.lastSaid)}”` : ''}${r.auto ? (r.skipped ? ' · he tapped Skip' : ' · he didn’t skip') : ''}</p>
+        <div class="acts"><button type="button" class="btn" data-href="spell.html#review">👀 See his screen &amp; listen (Parent Review)</button><button type="button" class="btn${r.fixed ? '' : ' primary'}" data-fix="${esc(r.id)}">${r.fixed ? '✓ Marked fixed' : 'Mark fixed'}</button></div></div><span class="st ${r.fixed ? 'ok' : 'bad'}">${r.fixed ? 'Fixed' : 'Bug'}</span></div>`;
+    if (x.kind === 'help') { const brk = r.what === 'break';
+      return `<div class="row help"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${brk ? '🧘 Took a stretch break' : `🙋 “${esc(r.label)}”`}</b><p>${esc([r.title, r.part].filter(Boolean).join(' · ') || 'On his start screen')}${brk && r.secs ? ` · ${Math.max(1, Math.round(r.secs / 60))} min` : ''}</p></div><span class="st warn">${brk ? 'Break' : 'Asked for you'}</span></div>`; }
+    return '';
+  }).join('') + notYet.map(it => `<div class="row"><span class="tm">${day === ymd(Date.now()) ? 'Still to do' : 'Not done'}</span><div class="bd"><b>${esc(it.title || it.tool)}</b></div><span class="st dim">Not started</span></div>`).join('');
+  $('timeline').innerHTML = html || `<p class="empty">${agenda ? 'Nothing done yet.' : 'Nothing on his day yet. His iPad saves the day’s list when his start screen opens.'}</p>`;
+  const doneN = items.filter(it => resultFor(it)).length;
+  const pts = (((S.points || {}).log) || []), ptsDay = pts.filter(e => e.day === day).reduce((a, e) => a + (e.pts || 0), 0), ptsMonth = pts.filter(e => String(e.day).slice(0, 7) === day.slice(0, 7)).reduce((a, e) => a + (e.pts || 0), 0);
+  const tile = (k, v, cls = '') => `<div class="tile"><small>${k}</small><b${cls ? ` style="color:var(--${cls})"` : ''}>${v}</b></div>`;
+  $('tiles').innerHTML = tile('Done', items.length ? `${doneN} of ${items.length}` : '—') + tile('Points', `${ptsDay >= 0 ? '+' : ''}${ptsDay} <small style="display:inline;font-size:15px">· ${ptsMonth} this month</small>`) +
+    tile('Bug reports', bugs.filter(b => !b.fixed).length, bugs.some(b => !b.fixed) ? 'bad' : '') + tile('Asked for help', help.filter(h => h.what !== 'break').length, help.some(h => h.what !== 'break') ? 'try' : '') + tile('Breaks', [...hb.values()].filter(h => h.what === 'break').length);
+}
+document.addEventListener('click', async e => {
+  const f = e.target.closest('[data-fix]'); if (!f) return;
+  const b = rows.bugs.find(x => String(x.id) === f.dataset.fix); if (!b) return;
+  const fixed = !b.fixed, rec = { ...b, fixed }; delete rec._t; delete rec._key;
+  f.disabled = true;
+  const { error } = await client().from('study_log').upsert({ key: 'bug:' + b.id, kind: 'bug', t: new Date(b.t).toISOString(), data: rec });
+  if (!error) { try { const L = JSON.parse(LS('study-bugs-fixed') || '{}'); L[b.id] = fixed; localStorage.setItem('study-bugs-fixed', JSON.stringify(L)); } catch (x) { } }
+  loadDay();
+});
+
+/* ---------- v1 / v2 switch ---------- */
+function renderVersion() {
+  const v = uiState.kid === 'v2' ? 'v2' : 'v1';
+  document.querySelectorAll('[data-ver]').forEach(b => b.classList.toggle('on', b.dataset.ver === v));
+  const d = LS('study-v2-device');
+  $('devState').textContent = d === 'on' ? 'showing v2 (preview)' : d === 'off' ? 'always v1' : 'normal (grown-up screens)';
+}
+document.querySelectorAll('[data-ver]').forEach(b => b.onclick = async () => {
+  const v = b.dataset.ver; $('verNote').textContent = 'Saving…';
+  const data = { ...uiState, kid: v, at: Date.now() };
+  const { error } = await client().from('study_state').upsert({ key: 'ui', data, updated_at: new Date().toISOString() });
+  if (error) { $('verNote').textContent = 'Couldn’t save. Try again.'; return; }
+  uiState = data; try { localStorage.setItem('study-ui', JSON.stringify(data)); } catch (e) { }
+  renderVersion(); $('verNote').textContent = v === 'v2' ? '✓ His iPad will show v2.' : '✓ His iPad will show v1.';
+});
+$('devV2').onclick = () => { try { localStorage.setItem('study-v2-device', 'on'); } catch (e) { } location.href = 'spell.html'; };
+$('devAuto').onclick = () => { try { localStorage.removeItem('study-v2-device'); } catch (e) { } renderVersion(); };
+
+/* ---------- sound board ---------- */
+let sel = 'g', playing = null;
+const NAMES = { a: 'ay', b: 'bee', c: 'see', d: 'dee', e: 'ee', f: 'eff', g: 'jee', h: 'aitch', i: 'eye', j: 'jay', k: 'kay', l: 'el', m: 'em', n: 'en', o: 'oh', p: 'pee', q: 'cue', r: 'ar', s: 'ess', t: 'tee', u: 'you', v: 'vee', w: 'double you', x: 'ex', y: 'why', z: 'zee' };
+const KEYWORD = { a: 'apple', b: 'ball', c: 'cat', d: 'dog', e: 'egg', f: 'fish', g: 'goat', h: 'hat', i: 'igloo', j: 'jam', k: 'kite', l: 'lion', m: 'moon', n: 'nest', o: 'octopus', p: 'pig', q: 'queen', r: 'red', s: 'sun', t: 'top', u: 'umbrella', v: 'van', w: 'web', x: 'fox', y: 'yo-yo', z: 'zebra' };
+function renderLetters() {
+  $('letters').innerHTML = 'abcdefghijklmnopqrstuvwxyz'.split('').map(c => `<button type="button" data-l="${c}" class="${voiceKeys.has('l:' + c) ? 'mine' : ''}${c === sel ? ' sel' : ''}" aria-label="${c.toUpperCase()}">${c}</button>`).join('');
+  const mine = voiceKeys.has('l:' + sel), mineS = voiceKeys.has('ls:' + sel);
+  $('lpanel').innerHTML = `<div class="big">${sel.toUpperCase()}${sel}</div>
+    <p class="help" style="margin:4px 0 8px">Name: “${NAMES[sel]}” · ${mine ? '<span style="color:var(--good)">your recording</span>' : 'built-in clip'}<br>Sound strip: “${sel.toUpperCase()}. Like ${KEYWORD[sel]}.” · ${mineS ? '<span style="color:var(--good)">your recording</span>' : 'built-in clip'}</p>
+    <div class="acts"><button type="button" class="btn primary" data-play="l">▶ Name</button><button type="button" class="btn" data-play="ls">▶ Sound strip</button><button type="button" class="btn" data-href="spell.html#settings">Record my own</button></div>`;
+}
+async function playLetter(kind) {
+  if (playing) { try { playing.pause(); } catch (e) { } }
+  let src = `sounds/${kind}-${sel}.mp3`;
+  if (voiceKeys.has(`${kind}:${sel}`)) { const { data } = await client().from('study_audio').select('data').eq('key', `voice:${kind}:${sel}`).maybeSingle(); if (data && data.data) src = data.data; }
+  playing = new Audio(src); playing.play().catch(() => { });
+}
+$('letters').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; sel = b.dataset.l; renderLetters(); playLetter('l'); };
+$('lpanel').onclick = e => { const b = e.target.closest('[data-play]'); if (b) playLetter(b.dataset.play); };
+async function loadVoices() {
+  try { const { data } = await client().from('study_audio').select('key').eq('kind', 'voice').like('key', 'voice:l%'); voiceKeys = new Set((data || []).map(r => r.key.replace(/^voice:/, ''))); } catch (e) { }
+  renderLetters();
+}
+
+/* ---------- start ---------- */
+const go = d => { const u = new URL(location.href); if (d === ymd(Date.now())) u.searchParams.delete('d'); else u.searchParams.set('d', d); history.replaceState(null, '', u); day = d; loadDay(); };
+$('prevDay').onclick = () => { const x = new Date(day + 'T12:00:00'); x.setDate(x.getDate() - 1); go(ymd(x)); };
+$('nextDay').onclick = () => { const x = new Date(day + 'T12:00:00'); x.setDate(x.getDate() + 1); if (ymd(x) <= ymd(Date.now())) go(ymd(x)); };
+$('refresh').onclick = () => loadDay();
+(async () => {
+  renderLetters();
+  let who = null; try { who = await signedInGrownup(); } catch (e) { }
+  if (who === 'kid') { location.replace('spell.html'); return; }
+  if (!who) { location.replace('spell.html?next=' + encodeURIComponent('today.html')); return; }
+  document.body.classList.remove('authwait');
+  loadDay(); loadVoices();
+  setInterval(() => { if (!document.hidden && day === ymd(Date.now())) loadDay(); }, 60000);
+})();
+</script>
+<script src="/nav.js" defer></script>
+</body>
+</html>

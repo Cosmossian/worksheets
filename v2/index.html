@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Study v2</title>
+<!-- v2 (Nov 29, 2026): opening this address turns v2 on for THIS device (study-v2-device = on, v2.js), then opens the Study.
+     To go back to v1 on this device: the grown-up's Today page → "Back to normal here", or any Study page with ?v2=0. -->
+<script>try { localStorage.setItem('study-v2-device', 'on'); } catch (e) { } location.replace('../spell.html' + location.hash);</script>
+</head>
+<body style="background:#0E151D;color:#E5ECF4;font-family:system-ui,sans-serif;padding:40px;text-align:center">
+<p>Opening the Study (v2)… <a href="../spell.html" style="color:#7FB0F0">Tap here if it doesn’t open.</a></p>
+</body>
+</html>

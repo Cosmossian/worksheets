@@ -187,6 +187,7 @@ body.kid #tod-nav .tod-home { pointer-events: none; }
 <script src="testclock.js?v=1"></script>
 <script src="listen.js?v=4"></script>
 <script src="study-ui.js?v=3"></script>
+<script src="v2.js?v=1"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
 <header class="app-header">
   <h1>Spelling Fix-Up</h1>
@@ -450,7 +451,7 @@ async function doubleCheck() {
     if (my !== dcToken || $('confirm').hidden) return;
     spans.forEach(x => x.classList.remove('chk')); s.classList.add('chk');
     const lc = s.textContent.trim().toLowerCase(), nm = letterName(lc);
-    await Promise.race([sayLetter(lc, 0.9), wait(voices['l:' + lc] ? 1500 : 500 + 110 * nm.length)]); await wait(150);   // long enough for "double you", short enough not to feel stuck
+    await Promise.race([sayLetter(lc, 0.9), wait(lrec('l', lc) ? 1500 : 500 + 110 * nm.length)]); await wait(150);   // long enough for "double you", short enough not to feel stuck
   }
   if (my !== dcToken || $('confirm').hidden) return;
   spans.forEach(x => x.classList.remove('chk')); yes.disabled = false;
@@ -481,7 +482,9 @@ function letterClip(url) {
   if (canTalk) speechSynthesis.cancel(); if (letterAudio) { try { letterAudio.pause(); } catch (e) { } }
   return new Promise(res => { const a = new Audio(url); letterAudio = a; a.onended = a.onerror = () => res(); a.play().catch(() => res()); setTimeout(res, 3000); });
 }
-const sayLetter = (ch, rate = 0.9) => voices['l:' + ch] ? letterClip(voices['l:' + ch]) : say(letterName(ch), rate);
+// v2 (Nov 29, 2026): with v2 on, a letter with no recording plays a fixed sound file (sounds/, v2.js letterRec), never the iPad voice
+const lrec = (k, ch) => (window.letterRec ? window.letterRec(k, ch, voices) : voices[k + ':' + ch]) || '';
+const sayLetter = (ch, rate = 0.9) => { if (window.v2Letter) window.v2Letter(ch); const r = lrec('l', ch); return r ? letterClip(r) : say(letterName(ch), rate); };
 // Nov 18, 2026 (Dylan: "It's spelled w a x" sounded like "w i x"): letter a was 'ay', which voices read as "aye" (eye); now 'eh'.
 // spellOut says the letters one at a time, so his recorded letter voices (Parent Settings) are used inside "It's spelled …" too.
 let spellTok = 0;
@@ -490,7 +493,7 @@ async function spellOut(letters, rate = 0.75) {
   await Promise.race([fb("It's spelled", rate), wait(2500)]);
   for (const c of String(letters).toLowerCase()) {
     if (my !== spellTok) return;
-    await Promise.race([voices['l:' + c] ? letterClip(voices['l:' + c]) : fb(letterName(c), rate), wait(2500)]); await wait(180);
+    await Promise.race([(r => { if (r && window.v2Letter) window.v2Letter(c); return r ? letterClip(r) : fb(letterName(c), rate); })(lrec('l', c)), wait(2500)]); await wait(180);
   }
 }
 // Nov 10 (Dylan: the word/sentence fix "for every place"): every spoken word greys out the keyboard until it's been said
@@ -627,7 +630,7 @@ let keyUtt = null;
 function keySay(ch) {
   if (!canTalk || !/^[a-z]$/.test(ch)) return;
   const busy = speechSynthesis.speaking || speechSynthesis.pending;
-  if (voices['l:' + ch]) { if (busy && !keyUtt) return; keyUtt = 'clip'; letterClip(voices['l:' + ch]).then(() => { if (keyUtt === 'clip') keyUtt = null; }); return; }   // his recording
+  const rec = lrec('l', ch); if (rec) { if (busy && !keyUtt) return; keyUtt = 'clip'; if (window.v2Letter) window.v2Letter(ch); letterClip(rec).then(() => { if (keyUtt === 'clip') keyUtt = null; }); return; }   // his recording
   if (busy && !keyUtt) return;
   try {
     if (busy) speechSynthesis.cancel();
@@ -636,7 +639,7 @@ function keySay(ch) {
   } catch (e) { keyUtt = null; }
 }
 const KEYWORD = { a: 'apple', b: 'ball', c: 'cat', d: 'dog', e: 'egg', f: 'fish', g: 'goat', h: 'hat', i: 'igloo', j: 'jam', k: 'kite', l: 'lion', m: 'moon', n: 'nest', o: 'octopus', p: 'pig', q: 'queen', r: 'red', s: 'sun', t: 'top', u: 'umbrella', v: 'van', w: 'web', x: 'fox', y: 'yo-yo', z: 'zebra' };
-const hearKey = ch => { keyUtt = null; if (!heardShut && $('confirm').hidden) heardKeys.push(ch); voices['ls:' + ch] ? letterClip(voices['ls:' + ch]) : say(`${letterName(ch)}. ${KEYWORD[ch] ? `Like ${KEYWORD[ch]}.` : ''}`, 0.8, false); };   // the 🔊 strip: hear it, don't type it
+const hearKey = ch => { keyUtt = null; if (!heardShut && $('confirm').hidden) heardKeys.push(ch); lrec('ls', ch) ? (window.v2Letter && window.v2Letter(ch), letterClip(lrec('ls', ch))) : say(`${letterName(ch)}. ${KEYWORD[ch] ? `Like ${KEYWORD[ch]}.` : ''}`, 0.8, false); };   // the 🔊 strip: hear it, don't type it
 document.addEventListener('click', e => {
   const k = e.target.closest('#keys [data-k]'); if (!k || keysLocked()) return;
   if (e.target.closest('.ksnd')) { e.preventDefault(); hearKey(k.dataset.k); return; }

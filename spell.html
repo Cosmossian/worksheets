@@ -512,12 +512,50 @@ body.advancing main button, body.advancing main .key { pointer-events: none; }
 .lv-c small { display: block; color: var(--muted); font-size: 12px; } .lv-c small.ok { color: #6EE7B7; font-weight: 700; }
 .lv-b { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin: 3px 0; } .lv-b .btn { padding: 4px 9px; min-height: 0; font-size: 14px; } .lv-b .btn.rec { background: #7F1D1D; border-color: #F87171; color: #fff; }
 .lv-b .linkbtn { font-size: 12px; }
+
+/* ---- v2 home (Nov 29, 2026): one path + one Next. Only with body.v2 (v2.js); v1's buttons stay underneath, hidden, and do the work. ---- */
+body.v2 #kidhome { max-width: 1180px; align-items: stretch; text-align: left; }
+body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
+#kidV2 { display: flex; gap: 36px; align-items: flex-start; width: 100%; }
+#kidV2[hidden] { display: none; }
+#kidV2 .v2-left { flex: 1 1 auto; min-width: 0; }
+#kidV2 .v2-right { flex: 0 0 360px; display: flex; flex-direction: column; gap: 16px; position: sticky; top: 16px; }
+#kidV2 .v2-day { margin: 0; color: var(--muted); font: 600 18px Fredoka, sans-serif; }
+#kidV2 .v2-hi { margin: 2px 0 16px; font: 700 40px Fredoka, sans-serif; color: var(--ink); }
+#kidV2 .v2-path { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+#kidV2 .v2-row { width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer; background: transparent; border: 3px solid transparent; border-radius: 18px; padding: 10px 14px; color: var(--ink); }
+#kidV2 .v2-row .v2-dot { flex: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 20px Fredoka, sans-serif; border: 2px dashed var(--field-line); color: var(--muted); }
+#kidV2 .v2-row .v2-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#kidV2 .v2-row b { font: 700 22px Fredoka, sans-serif; }
+#kidV2 .v2-row small { font: 600 15px Fredoka, sans-serif; color: var(--muted); }
+#kidV2 .v2-row .v2-tag { font: 700 15px Fredoka, sans-serif; color: var(--muted); white-space: nowrap; }
+#kidV2 .v2-row.done { color: var(--muted); }
+#kidV2 .v2-row.done .v2-dot { border: 0; background: var(--good-bg); color: var(--good); }
+#kidV2 .v2-row.next { background: var(--surface); border-color: var(--study); }
+#kidV2 .v2-row.next .v2-dot { border: 0; background: var(--study); color: #fff; }
+#kidV2 .v2-row.next .v2-tag { color: var(--accent); }
+#kidV2 .v2-row.later { opacity: .6; }
+#kidV2 .v2-row.nope { animation: v2nope .35s; }
+@keyframes v2nope { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+#kidV2 .v2-none { font: 600 22px Fredoka, sans-serif; color: var(--muted); }
+#kidV2 .v2-next { font: 700 46px Fredoka, sans-serif; color: #fff; background: var(--study); border: 0; border-radius: 26px; min-height: 150px; cursor: pointer; box-shadow: 0 6px 0 #1E3A8A; }
+#kidV2 .v2-next:active { transform: translateY(4px); box-shadow: 0 2px 0 #1E3A8A; }
+#kidV2 .v2-count { margin: 0; text-align: center; font: 600 17px Fredoka, sans-serif; color: var(--muted); }
+#kidV2 .v2-alldone { background: var(--good-bg); border: 2px solid var(--good); border-radius: 22px; padding: 26px; text-align: center; display: flex; flex-direction: column; gap: 6px; }
+#kidV2 .v2-alldone b { font: 700 34px Fredoka, sans-serif; color: var(--good); } #kidV2 .v2-alldone span { font: 600 19px Fredoka, sans-serif; color: #A7F3D0; }
+#kidV2 .v2-jar, #kidV2 .v2-chores { display: flex; align-items: center; gap: 16px; text-align: left; cursor: pointer; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px 18px; color: var(--ink); }
+#kidV2 .v2-jar span, #kidV2 .v2-chores { flex-direction: column; align-items: flex-start; }
+#kidV2 .v2-jar span { display: flex; } #kidV2 .v2-jar b { font: 700 34px Fredoka, sans-serif; } #kidV2 .v2-jar small, #kidV2 .v2-chores small { font: 600 15px Fredoka, sans-serif; color: var(--muted); }
+#kidV2 .v2-jar .v2-goal { color: var(--try); }
+#kidV2 .v2-chores { gap: 2px; } #kidV2 .v2-chores b { font: 700 22px Fredoka, sans-serif; }
+@media (max-width: 899px) { #kidV2 { flex-direction: column; align-items: stretch; } #kidV2 .v2-left { width: 100%; } #kidV2 .v2-right { flex: none; width: 100%; position: static; order: -1; } #kidV2 .v2-next { min-height: 110px; font-size: 38px; } }
 </style>
 </head>
 <body class="authwait">
 <script src="testclock.js?v=1"></script>
 <script src="listen.js?v=4"></script>
 <script src="study-ui.js?v=3"></script>
+<script src="v2.js?v=1"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
 <header class="app-header">
   <h1 id="appTitle">Spelling Helper</h1>
@@ -731,6 +769,7 @@ body.advancing main button, body.advancing main .key { pointer-events: none; }
   </div>
 </main>
 <main class="kidhome" id="kidhome" hidden>
+  <section id="kidV2" hidden aria-label="Your day"></section>
   <h2 id="kidHi">Hi! 👋</h2>
   <p id="kidMsg">Today’s words are ready.</p>
   <div class="kid-prog" id="kidProg" hidden></div>
@@ -898,7 +937,7 @@ async function doubleCheck() {
     if (my !== dcToken || $('confirm').hidden) return;
     spans.forEach(x => x.classList.remove('chk')); s.classList.add('chk');
     const lc = s.textContent.trim().toLowerCase(), nm = letterName(lc);
-    await Promise.race([sayLetter(lc, 0.9), wait(voices['l:' + lc] ? 1500 : 500 + 110 * nm.length)]); await wait(150);   // long enough for "double you", short enough not to feel stuck
+    await Promise.race([sayLetter(lc, 0.9), wait(lrec('l', lc) ? 1500 : 500 + 110 * nm.length)]); await wait(150);   // long enough for "double you", short enough not to feel stuck
   }
   if (my !== dcToken || $('confirm').hidden) return;
   spans.forEach(x => x.classList.remove('chk')); yes.disabled = false;
@@ -1085,7 +1124,7 @@ const CONFUSE = { a: 'eu', b: 'dp', c: 'ks', d: 'bt', e: 'ia', f: 'vp', g: 'jk',
 
 /* "V, like van": each letter's usual first sound, with a picture-able word (short vowels). */
 const KEYWORD = { a: 'apple', b: 'ball', c: 'cat', d: 'dog', e: 'egg', f: 'fish', g: 'goat', h: 'hat', i: 'igloo', j: 'jam', k: 'kite', l: 'lion', m: 'moon', n: 'nest', o: 'octopus', p: 'pig', q: 'queen', r: 'red', s: 'sun', t: 'top', u: 'umbrella', v: 'van', w: 'web', x: 'fox', y: 'yo-yo', z: 'zebra' };
-const letterSound = ch => voices['ls:' + ch] ? letterClip(voices['ls:' + ch]) : say(`${letterName(ch)}. ${KEYWORD[ch] ? `Like ${KEYWORD[ch]}.` : ''}`, 0.8);   // his recording if he made one (Letter voices)
+const letterSound = ch => lrec('ls', ch) ? (window.v2Letter && window.v2Letter(ch), letterClip(lrec('ls', ch))) : say(`${letterName(ch)}. ${KEYWORD[ch] ? `Like ${KEYWORD[ch]}.` : ''}`, 0.8);   // his recording if he made one (Letter voices)
 
 /* ============ State ============ */
 const $ = id => document.getElementById(id);
@@ -1175,7 +1214,9 @@ function letterClip(url) {
   if (canTalk) speechSynthesis.cancel(); if (letterAudio) { try { letterAudio.pause(); } catch (e) { } }
   return new Promise(res => { const a = new Audio(url); letterAudio = a; a.onended = a.onerror = () => res(); a.play().catch(() => res()); setTimeout(res, 3000); });
 }
-const sayLetter = (ch, rate = 0.9) => voices['l:' + ch] ? letterClip(voices['l:' + ch]) : say(letterName(ch), rate);
+// v2 (Nov 29, 2026): with v2 on, a letter with no recording plays a fixed sound file (sounds/, v2.js letterRec), never the iPad voice
+const lrec = (k, ch) => (window.letterRec ? window.letterRec(k, ch, voices) : voices[k + ':' + ch]) || '';
+const sayLetter = (ch, rate = 0.9) => { if (window.v2Letter) window.v2Letter(ch); const r = lrec('l', ch); return r ? letterClip(r) : say(letterName(ch), rate); };
 function playPart(p, rate) {
   if (voices[p.key]) return playClip(voices[p.key]);
   return say(partSay(p), rate ?? (p.unit ? 0.8 : 0.55));
@@ -2396,7 +2437,7 @@ let keyUtt = null;
 function keySay(ch) {
   if (!canTalk || !/^[a-z]$/.test(ch)) return;
   const busy = speechSynthesis.speaking || speechSynthesis.pending;
-  if (voices['l:' + ch]) { if (busy && !keyUtt) return; keyUtt = 'clip'; letterClip(voices['l:' + ch]).then(() => { if (keyUtt === 'clip') keyUtt = null; }); return; }   // his recording
+  const rec = lrec('l', ch); if (rec) { if (busy && !keyUtt) return; keyUtt = 'clip'; if (window.v2Letter) window.v2Letter(ch); letterClip(rec).then(() => { if (keyUtt === 'clip') keyUtt = null; }); return; }   // his recording
   if (busy && !keyUtt) return;
   try {
     if (busy) speechSynthesis.cancel();
@@ -3066,7 +3107,7 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 const KID_DOMAIN = 'kids.thatonedrawer.com';   // usernames become <username>@kids.thatonedrawer.com behind the scenes (never emailed)
 const loginEmail = id => { id = id.trim().toLowerCase(); return id.includes('@') ? id : `${id}@${KID_DOMAIN}`; };
 const shownName = email => email.endsWith('@' + KID_DOMAIN) ? email.slice(0, -KID_DOMAIN.length - 1) : email;
-const SYNC = { 'study-wordfix': 'wordfix', 'sight-bank': 'sightbank', 'study-points': 'points', 'study-profile': 'profile', 'spell-queue': 'spellq', 'spell-daily': 'daily', 'spell-settings': 'settings', 'spell-sounds': 'sounds', 'spell-history': 'history', 'spell-recent': 'recent', 'study-sheets': 'sheets', 'study-chores': 'chores', 'study-routines': 'routines', 'study-skills': 'skills' };   // routines/skills: daily Money + Telling Time (Nov 28; dailyskills.js)   // sheets: on-screen worksheets assigned from the Worksheets page
+const SYNC = { 'study-wordfix': 'wordfix', 'sight-bank': 'sightbank', 'study-points': 'points', 'study-profile': 'profile', 'spell-queue': 'spellq', 'spell-daily': 'daily', 'spell-settings': 'settings', 'spell-sounds': 'sounds', 'spell-history': 'history', 'spell-recent': 'recent', 'study-sheets': 'sheets', 'study-chores': 'chores', 'study-routines': 'routines', 'study-skills': 'skills', 'study-ui': 'ui' };   // ui: which version his iPad shows, v1 or v2 (Nov 29; set on the grown-up's Today page, today.html)   // routines/skills: daily Money + Telling Time (Nov 28; dailyskills.js)   // sheets: on-screen worksheets assigned from the Worksheets page
 const cloud = { sb: null, user: null, role: null, pulling: false, timers: {} };
 const cloudMember = () => !!(cloud.sb && cloud.user && cloud.role);
 function cloudClient() {
@@ -3152,6 +3193,7 @@ async function cloudPull() {
     });
     settings = Object.assign({ need: 2, win: 60, sens: 3 }, store('spell-settings') || {}); try { renderGoal(); } catch (e) { }
     sounds = store('spell-sounds') || {};
+    if (window.studyV2Refresh) window.studyV2Refresh();   // v2 (Nov 29): the grown-up may have just switched his iPad between v1 and v2
     if (cloud.role === 'grownup' && !('sightbank' in byKey)) { store('sight-bank', JSON.parse(JSON.stringify(BANK_SEED))); cloudOnStoreForce('sight-bank'); }   // Dylan's word lists (Nov 6)
     if (cloud.role === 'grownup' && !('profile' in byKey)) { store('study-profile', { name: 'Maverick' }); cloudOnStoreForce('study-profile'); }
     const { data: vrows } = await cloud.sb.from('study_audio').select('key,data').eq('kind', 'voice');
@@ -3239,7 +3281,8 @@ function renderAccount() {
   if (document.activeElement !== $('kidNameIn')) $('kidNameIn').value = kidName();
   $('pointsBtn').hidden = cloud.role !== 'kid';
   document.body.classList.toggle('kid', cloud.role === 'kid');
-  try { localStorage.setItem('study-role', cloud.role || ''); } catch (e) { }   // do.html and fixup.html hide the top bar's links for him too
+  try { localStorage.setItem('study-role', cloud.role || ''); } catch (e) { }
+  if (window.studyV2Refresh) window.studyV2Refresh();   // v2 (Nov 29): his login + the grown-up's choice   // do.html and fixup.html hide the top bar's links for him too
   $('syncRow').hidden = cloud.role !== 'grownup';
   $('acctWho').innerHTML = cloud.role === 'grownup' ? `Signed in as <b>${esc(cloud.user.email)}</b> (grown-up). Today’s words, results and recordings are shared with his device.`
     : cloud.role === 'kid' ? `This is <b>his device</b> (signed in as ${esc(shownName(cloud.user.email))}). It shows him “Start today’s words”. Set the words from your own device.`
@@ -3602,6 +3645,63 @@ function renderKidHome() {
   if (ch && ch.chores) { const mk = ymd(Date.now()).slice(0, 7), lim = ch.limit || 8, xs = Object.keys(ch.marks || {}).filter(s => s.slice(0, 7) === mk).reduce((n, s) => n + Object.values(ch.marks[s]).filter(m => m && m.s === 'x').length, 0);
     $('kidChores').innerHTML = `<h3 class="kid-h">My chores</h3><button type="button" class="kbtn" data-href="chores.html"><span>🧹 My Chores</span><small>${xs >= lim ? `No ${esc(ch.reward || 'reward')} this month` : `${esc(ch.reward || 'Reward')}: still on · ${xs} X${xs === 1 ? '' : '’s'} this month`}</small></button>`; }
   $('kidDone').hidden = true;
+  // v2 (Nov 29, 2026): the same day, drawn as one path with one big Next (renderKidHomeV2). Everything above still runs, so the order,
+  // the locks, the automatic Friday / Money / Clock / Extra help items and what counts as done are exactly v1's.
+  window.__kidDay = { sheets, words, fin, wordsDone, wordsTodo, total, nDone, href, href2, doneFor, doneLine, stageOf, chores: ch };
+  if (window.STUDY_V2) renderKidHomeV2(); else $('kidV2').hidden = true;
+}
+/* ---- v2 home (Nov 29, 2026; Dylan: "swap to v2"). One path down the left (done ✓, up next, later), one big Next on the right that opens
+   whatever v1 marks "Start here", points this month as a jar, chores. Every row and the Next button press the v1 button underneath
+   (hidden), so locks, "You already did this one!", redo, sight words and links all behave exactly as in v1. ---- */
+function renderKidHomeV2() {
+  const D = window.__kidDay, box = $('kidV2'); if (!D || !box) return;
+  box.hidden = false;
+  const ORDER = ['work', 'extra', 'quiz', 'test', 'words', 'mtest'];
+  const v1 = [...document.querySelectorAll('#kidSteps .kbtn')], shelf = [...document.querySelectorAll('#kidShelf .kbtn.done')];
+  const txt = (el, sel) => { const x = el && el.querySelector(sel); return x ? x.textContent.trim() : ''; };
+  const subOf = el => el ? [...el.querySelectorAll('small')].filter(x => !x.classList.contains('lk')).map(x => x.textContent.trim()).join(' · ') : '';
+  const rows = [];
+  D.sheets.forEach((a, i) => {
+    const done = D.doneFor(a), st = D.stageOf(a), sub = KID_CLASSES.indexOf(kidClassOf(a));
+    if (done) { const line = D.doneLine(a, done), el = shelf.find(b => b.dataset.again === D.href2(a)); rows.push({ st, sub, i, done: true, title: a.title, small: `Done! ⭐${line ? ' ' + line : ''}`, el }); return; }
+    const el = v1.find(b => b.dataset.href === D.href(a));
+    rows.push({ st, sub, i, done: false, title: txt(el, 'span') || a.title, small: subOf(el), el, locked: !!(el && el.classList.contains('locked')), next: !!(el && el.classList.contains('next')), lock: el ? el.dataset.lock || '' : '' });
+  });
+  if (D.words.length) {
+    const ks = $('kidStart');
+    rows.push(D.wordsDone ? { st: 'words', sub: 0, i: 1e6, done: true, title: '📝 Today’s sight words', small: txt(document.querySelector('#kidShelf [data-again="#words"]'), 'small'), el: document.querySelector('#kidShelf [data-again="#words"]') }
+      : { st: 'words', sub: 0, i: 1e6, done: false, title: '📝 Today’s sight words', small: `${D.words.length} word${D.words.length > 1 ? 's' : ''}`, el: ks, locked: ks.classList.contains('locked'), next: ks.classList.contains('next'), lock: ks.dataset.lock || '' });
+  }
+  rows.sort((x, y) => ORDER.indexOf(x.st) - ORDER.indexOf(y.st) || (x.st === 'work' ? x.sub - y.sub : 0) || x.i - y.i);
+  const nextRow = rows.find(r => r.next), todo = rows.filter(r => !r.done).length;
+  const now = new Date(), hr = now.getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  const P = monthPoints(now.getFullYear(), now.getMonth()), goal = +((store('spell-settings') || {}).goal || 0), cap = goal > 0 ? goal : pointsMax(now.getFullYear(), now.getMonth());
+  const pct = cap > 0 ? Math.max(0, Math.min(1, P.total / cap)) : 0, jarH = P.total > 0 ? Math.max(6, Math.round(84 * pct)) : 0;   // a little gold shows as soon as he has any points
+  const ch = D.chores, chSmall = txt($('kidChores'), 'small');
+  const rowHtml = (r, k) => `<li><button type="button" class="v2-row${r.done ? ' done' : r.next ? ' next' : r.locked ? ' later' : ''}" data-row="${k}">
+      <span class="v2-dot" aria-hidden="true">${r.done ? '✓' : k + 1}</span><span class="v2-tx"><b>${esc(r.title)}</b>${r.small ? `<small>${esc(r.small)}</small>` : ''}</span>
+      <span class="v2-tag">${r.done ? 'Done' : r.next ? 'Up next' : ''}</span></button></li>`;
+  box.innerHTML = `<div class="v2-left">
+      <p class="v2-day">${esc(now.toLocaleDateString(undefined, { weekday: 'long' }))} · ${greet}</p>
+      <h2 class="v2-hi">${kidName() ? `Hi ${esc(kidName())}!` : 'Your day'}</h2>
+      ${rows.length ? `<ol class="v2-path">${rows.map(rowHtml).join('')}</ol>` : '<p class="v2-none">Nothing yet. Ask a grown-up to add today’s work.</p>'}
+    </div>
+    <div class="v2-right">
+      ${!rows.length ? '' : !todo ? `<div class="v2-alldone"><b>All done today!</b><span>Great job. Go play!</span></div>`
+        : `<button type="button" class="v2-next" id="v2Next">Next →</button><p class="v2-count">${D.nDone} of ${D.total} done${nextRow ? ` · up next: ${esc(nextRow.title)}` : ''}</p>`}
+      <button type="button" class="v2-jar" id="v2Jar" aria-label="My points: ${P.total} this month">
+        <svg width="78" height="104" viewBox="0 0 96 128" aria-hidden="true"><rect x="28" y="4" width="40" height="12" rx="3" fill="#3A4B60"/><path d="M20 18 h56 v8 q12 6 12 20 v62 q0 12 -12 12 h-56 q-12 0 -12 -12 v-62 q0 -14 12 -20 z" fill="#0F1822" stroke="#3A4B60" stroke-width="3"/><rect x="11" y="${116 - jarH}" width="74" height="${jarH}" rx="8" fill="#FBBF24"/></svg>
+        <span><b>${P.total}</b><small>points this month</small>${goal > 0 ? `<small class="v2-goal">${Math.max(0, goal - P.total)} more to reach your goal</small>` : ''}</span>
+      </button>
+      ${ch && ch.chores && ch.chores.length ? `<button type="button" class="v2-chores" data-href="chores.html"><b>🧹 My chores</b><small>${esc(chSmall)}</small></button>` : ''}
+    </div>`;
+  box.querySelectorAll('[data-row]').forEach(b => b.onclick = () => {
+    const r = rows[+b.dataset.row]; if (!r || !r.el) return;
+    if (r.locked) { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); say(`First finish your ${r.lock || 'other work'}. Then this one opens.`, 0.95); return; }
+    r.el.click();
+  });
+  const nx = $('v2Next'); if (nx) nx.onclick = () => { const el = document.querySelector('#kidhome .kbtn.next, #kidStart.next'); if (el) el.click(); };
+  $('v2Jar').onclick = () => openPoints(false);
 }
 /* Tapping something he already finished: "You already did this one!" with OK, or Do it again (Dylan is fine with redos;
    Parent Review shows each one as First attempt / Redo 1 / Redo 2…). Weather is once a day, so no redo. */
