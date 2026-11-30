@@ -514,6 +514,7 @@ function L_silentE(w) {
    autoSchool (index.html) puts each on his day like the school sheets, but as 🛠️ Extra help (a.extra), not 📄 School.
    key must be unique; removing one on the Worksheets page keeps it off (autoSkip 'plan:<key>'). */
 const L_PLANNED = [
+  { key: 'spring-1130', day: '2026-11-30', tool: 'fixit', why: 'On Seasons Haiku (Draw and Write) he wrote “seing” for spring: he missed the spr at the start.', set: () => ({ words: 'spring: seing', trace: '2' }) },
   { key: 'fix-1118', day: '2026-11-18', tool: 'fixit', why: 'He wrote “era” for are and “awx” for wax in his handwriting sentences.', set: () => ({ words: 'are: era, wax: awx', trace: '2' }) },
   { key: 'whose-1118', day: '2026-11-18', tool: 'fillin', title: '🛠️ Who or whose?', why: 'His sentence “Whose are you” didn’t use whose the right way. Whose asks who something belongs to: Whose hat is this?',
     set: () => ({ heading: 'Who or Whose?', label: 'Whose asks who something belongs to', bank: 'whose, who', aloud: true,
