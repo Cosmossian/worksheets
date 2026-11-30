@@ -547,6 +547,18 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 #kidV2 .v2-jar span, #kidV2 .v2-chores { flex-direction: column; align-items: flex-start; }
 #kidV2 .v2-jar span { display: flex; } #kidV2 .v2-jar b { font: 700 34px Fredoka, sans-serif; } #kidV2 .v2-jar small, #kidV2 .v2-chores small { font: 600 15px Fredoka, sans-serif; color: var(--muted); }
 #kidV2 .v2-jar .v2-goal { color: var(--try); }
+/* Spell It Out (Nov 30): a free keyboard on his home screen; letters are said as he taps, 🔊 says his whole word */
+.sp-pad { position: fixed; inset: 0; z-index: 95; background: rgba(5,9,14,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 16px; }
+.sp-pad[hidden] { display: none; }
+.sp-word { min-height: 92px; min-width: min(640px, 92vw); max-width: 96vw; padding: 8px 22px; border-radius: 20px; background: #FFFFFF; color: #111827; font: 700 64px Fredoka, sans-serif; letter-spacing: 6px; display: flex; align-items: center; justify-content: center; overflow-wrap: anywhere; }
+.sp-word i { color: #9CA3AF; font-style: normal; font-size: 28px; letter-spacing: 0; font-weight: 600; }
+.sp-keys { display: grid; grid-template-columns: repeat(7, minmax(52px, 76px)); gap: 10px; }
+.sp-keys button { height: 66px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: 700 34px Fredoka, sans-serif; cursor: pointer; }
+.sp-keys button:active { transform: scale(.94); background: var(--study); color: #fff; }
+.sp-acts { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.sp-acts .btn { font: 700 22px Fredoka, sans-serif; padding: 14px 22px; border-radius: 16px; }
+.sp-close { position: absolute; top: 14px; right: 14px; }
+@media (max-width: 560px) { .sp-keys { grid-template-columns: repeat(6, 1fr); width: 100%; } .sp-word { font-size: 44px; } }
 #kidV2 .v2-chores { gap: 2px; } #kidV2 .v2-chores b { font: 700 22px Fredoka, sans-serif; }
 @media (max-width: 899px) { #kidV2 { flex-direction: column; align-items: stretch; } #kidV2 .v2-left { width: 100%; } #kidV2 .v2-right { flex: none; width: 100%; position: static; order: -1; } #kidV2 .v2-next { min-height: 110px; font-size: 38px; } }
 </style>
@@ -788,9 +800,16 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
   </div>
   <div class="kid-sheets kid-shelf" id="kidShelf" hidden></div>
   <div class="kid-sheets" id="kidChores" hidden></div>
+  <div class="kid-sheets" id="kidPadBox"><button type="button" class="kbtn" data-pad><span>🔤 Spell It Out</span><small>Tap letters to spell a word, then hear it</small></button></div>
   <div class="kid-hold"><button class="grownup" id="kidGrown">🔒 Grown-up screen <small>(hold)</small></button><button class="grownup" id="kidSwitch">↺ Switch user <small>(hold)</small></button><button class="grownup" id="kidUnlock" hidden>🔓 Any order today <small>(hold)</small></button><button class="grownup" id="kidTest">🧪 Test day <small>(hold)</small></button></div>
 </main>
 
+<div class="sp-pad" id="spPad" hidden role="dialog" aria-modal="true" aria-label="Spell It Out">
+  <button type="button" class="btn sp-close" id="spClose">✕ Close</button>
+  <div class="sp-word" id="spWord" aria-live="polite"></div>
+  <div class="sp-acts"><button type="button" class="btn primary" id="spSay">🔊 Say my word</button><button type="button" class="btn" id="spBack">⌫ Back</button><button type="button" class="btn" id="spClear">🗑 Start over</button></div>
+  <div class="sp-keys" id="spKeys"></div>
+</div>
 <!-- Grown-up: Parent Review (recordings + results, by day) -->
 <div class="replay" id="pointsWrap" hidden role="dialog" aria-modal="true" aria-label="Points">
   <div class="rp-top"><b id="ptsTitle">⭐ My points</b><span></span><button class="btn" id="ptsClose">✕ Close</button></div>
@@ -3737,6 +3756,7 @@ function renderKidHomeV2() {
         <span><b>${P.total}</b><small>points this month</small>${goal > 0 ? `<small class="v2-goal">${Math.max(0, goal - P.total)} more to reach your goal</small>` : ''}</span>
       </button>
       ${ch && ch.chores && ch.chores.length ? `<button type="button" class="v2-chores" data-href="chores.html"><b>🧹 My chores</b><small>${esc(chSmall)}</small></button>` : ''}
+      <button type="button" class="v2-chores" data-pad><b>🔤 Spell It Out</b><small>Tap letters to spell a word, then hear it</small></button>
     </div>`;
   box.querySelectorAll('[data-row]').forEach(b => b.onclick = () => {
     const r = rows[+b.dataset.row]; if (!r || !r.el) return;
@@ -3746,6 +3766,24 @@ function renderKidHomeV2() {
   const nx = $('v2Next'); if (nx) nx.onclick = () => { const el = document.querySelector('#kidhome .kbtn.next, #kidStart.next'); if (el) el.click(); };
   $('v2Jar').onclick = () => openPoints(false);
 }
+/* Nov 30, 2026 (Dylan: "a button that gives the keyboard so he can push letters to spell out words so if i ask him to spell something
+   he can spell it out. Then the voice will say what he spelt out too… like the whole word"): 🔤 Spell It Out, on his home screen (v1 and v2).
+   Each letter is said as he taps it (the same letter voices as everywhere else); 🔊 Say my word reads the whole word, just as he spelled it.
+   Nothing is graded or saved. */
+let spText = '';
+function spRender() { $('spWord').innerHTML = spText ? esc(spText) : '<i>Tap the letters</i>'; }
+function spOpen() { spText = ''; spRender(); $('spPad').hidden = false; say('Spell your word. Then tap Say my word.', 0.95); }
+$('spKeys').innerHTML = 'abcdefghijklmnopqrstuvwxyz'.split('').map(ch => `<button type="button" data-sp="${ch}" aria-label="${ch.toUpperCase()}">${ch}</button>`).join('');
+$('spKeys').onclick = e => {
+  const b = e.target.closest('[data-sp]'); if (!b || spText.length >= 20) return;
+  const ch = b.dataset.sp; spText += ch; spRender();
+  const r = lrec('l', ch); if (r) letterClip(r); else say(letterName(ch), 0.9);   // no big-letter pop-up here: his word is already big on screen
+};
+$('spBack').onclick = () => { spText = spText.slice(0, -1); spRender(); };
+$('spClear').onclick = () => { spText = ''; spRender(); };
+$('spSay').onclick = () => { if (!spText) return say('Tap some letters first.', 0.95); playWord(spText, 0.85); };
+$('spClose').onclick = () => { $('spPad').hidden = true; if (canTalk) speechSynthesis.cancel(); };
+document.addEventListener('click', e => { if (e.target.closest('[data-pad]')) spOpen(); });
 /* Tapping something he already finished: "You already did this one!" with OK, or Do it again (Dylan is fine with redos;
    Parent Review shows each one as First attempt / Redo 1 / Redo 2…). Weather is once a day, so no redo. */
 function kidAgain(a) {
