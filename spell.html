@@ -1847,6 +1847,7 @@ function trapTip(i) {
   let st = i; while (st > 0 && !'aeiouy'.includes(w[st - 1])) st--;   // the consonants just before it, like th in thing, s in sing
   const lead = w.slice(st, i);
   if (c === 'i' && next === 'ng') return `Tricky! Before n g, the i can sound like ee. But it’s the letter i, like in sit: ${lead ? lead + ', ' : ''}i, ng. Ring, sing, king are spelled the same way.`;
+  if (c === 'i' && next === 'nk') return `Tricky! Before n k, the i can sound like ee. But it’s the letter i, like in sit: ${lead ? lead + ', ' : ''}i, nk. Pink, sink, think are spelled the same way.`;
   if ('aeou'.includes(c) && (next === 'ng' || next === 'nk')) return `Tricky! Before ${next.split('').join(' ')}, the ${c} sounds a little different. It’s still ${c}, like in ${SHORT[c]}.`;
   if (c === 'u' && prev === 'q') return 'Q and u go together. After q, write u.';
   if (c === 'y' && i === w.length - 1 && w.length > 2 && !'aeiou'.includes(prev)) return 'At the end of a word, y can say ee, like in any and happy.';
