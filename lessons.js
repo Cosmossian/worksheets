@@ -514,6 +514,11 @@ function L_silentE(w) {
    autoSchool (index.html) puts each on his day like the school sheets, but as 🛠️ Extra help (a.extra), not 📄 School.
    key must be unique; removing one on the Worksheets page keeps it off (autoSkip 'plan:<key>'). */
 const L_PLANNED = [
+  { key: 'senses-1130', day: '2026-11-30', tool: 'compare', title: '🛠️ Haiku senses: see, hear or smell?', why: 'On the school quiz “6.11 Check-In: Seasons Haiku” (What helps readers hear something?) he picked “Red, yellow, orange, and brown” instead of “Acorns hit the ground.” Practice before he retakes it.',
+    set: () => ({ heading: 'Haiku senses: see, hear or smell?', inst: 'Read each haiku line out loud. Does it help you SEE something, HEAR something, or SMELL something? A sound is something you hear: acorns hitting the ground make a sound.',
+      cols: 'What does this line help you do? | see | hear | smell', rowHead: 'Haiku lines',
+      rows: 'Leaves begin to turn | see\nRed, yellow, orange, and brown | see\nAcorns hit the ground. | hear\nBirds sing in the trees | hear\nSnow falls soft and white | see\nThunder booms outside | hear\nWarm pies in the oven | smell\nRain taps on the roof | hear\nThe sun is bright and gold | see\nBees buzz by the flowers | hear',
+      bank: '', say: false }) },
   { key: 'heart-who-1201', day: '2026-11-30', tool: 'heart', title: '🛠️ Heart Word make-up: who', why: 'On Heart Word: what (11/30) he mapped w|h|at and picked wh as the heart part. Same skills on a new word: wh is one sound in one box.',
     set: () => ({ word: 'who', parts: 'wh*|o*', row: 'who how why who hot when who what who him' }) },
   { key: 'heart-what-1201', day: '2026-11-30', tool: 'heart', title: '🛠️ Heart Word make-up: what', why: 'On Heart Word: what (11/30) he got 1 of 3 right the first time (mapped w|h|at, picked wh as the heart part). A clean first try: wh is one sound, the a is the heart part.',
