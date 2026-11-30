@@ -227,7 +227,7 @@ function renderLetters() {
 }
 async function playLetter(kind) {
   if (playing) { try { playing.pause(); } catch (e) { } }
-  let src = `sounds/${kind}-${sel}.mp3?v=2`;
+  let src = `sounds/${kind}-${sel}.mp3?v=3`;
   if (voiceKeys.has(`${kind}:${sel}`)) { const { data } = await client().from('study_audio').select('data').eq('key', `voice:${kind}:${sel}`).maybeSingle(); if (data && data.data) src = data.data; }
   playing = new Audio(src); playing.play().catch(() => { });
 }

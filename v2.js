@@ -47,12 +47,12 @@
     ch = String(ch || '').toLowerCase();
     const mine = voices && voices[kind + ':' + ch]; if (mine) return mine;
     if (!window.STUDY_V2 || !/^[a-z]$/.test(ch) || (kind !== 'l' && kind !== 'ls')) return '';
-    return `${BASE}sounds/${kind}-${ch}.mp3?v=2`;   // ?v=2 (Nov 30): letter clips re-cut, so iPads fetch the new ones
+    return `${BASE}sounds/${kind}-${ch}.mp3?v=3`;   // ?v=2 (Nov 30): letter clips re-cut, so iPads fetch the new ones
   };
   // warm the browser's cache once a day so the letters play right away (about 400 KB)
   if (window.STUDY_V2 && PAGE === 'spell.html') setTimeout(() => {
-    try { if (LS("study-v2-warm") === new Date().toDateString() + ":2") return; localStorage.setItem("study-v2-warm", new Date().toDateString() + ":2"); } catch (e) { }
-    'abcdefghijklmnopqrstuvwxyz'.split('').forEach(c => ['l', 'ls'].forEach(k => fetch(`${BASE}sounds/${k}-${c}.mp3?v=2`).catch(() => { })));
+    try { if (LS("study-v2-warm") === new Date().toDateString() + ":3") return; localStorage.setItem("study-v2-warm", new Date().toDateString() + ":3"); } catch (e) { }
+    'abcdefghijklmnopqrstuvwxyz'.split('').forEach(c => ['l', 'ls'].forEach(k => fetch(`${BASE}sounds/${k}-${c}.mp3?v=3`).catch(() => { })));
   }, 4000);
   /* the letter, big, while it's said */
   let bubT = 0;
