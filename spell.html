@@ -3572,7 +3572,7 @@ async function pullTodayResults(day = '') {   // day (YYYY-MM-DD, for a grown-up
    from his own device; then his list is pulled again. At most every 2 minutes (Nov 30; was 10), and again when the day changes. */
 let autoSchoolAt = 0, autoSchoolDay = '';
 function autoSchoolKid() {
-  if (cloud.role !== 'kid' || !cloudMember() || sessionStorage.getItem('study-testday')) return;
+  if (!cloudMember() || sessionStorage.getItem('study-testday')) return;   // Nov 30: on a grown-up's device too (was his iPad only), so his day opened anywhere picks up new sheets
   const d = ymd(Date.now()); if (d === autoSchoolDay && Date.now() - autoSchoolAt < 120000) return;   // Nov 30: every 2 minutes (was 10), so sheets added during the day show up sooner
   autoSchoolAt = Date.now(); autoSchoolDay = d;
   const old = $('autoSchoolFrame'); if (old) old.remove();

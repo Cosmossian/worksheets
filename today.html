@@ -256,14 +256,23 @@ async function loadVoices() {
 const go = d => { const u = new URL(location.href); if (d === ymd(Date.now())) u.searchParams.delete('d'); else u.searchParams.set('d', d); history.replaceState(null, '', u); day = d; loadDay(); };
 $('prevDay').onclick = () => { const x = new Date(day + 'T12:00:00'); x.setDate(x.getDate() - 1); go(ymd(x)); };
 $('nextDay').onclick = () => { const x = new Date(day + 'T12:00:00'); x.setDate(x.getDate() + 1); if (ymd(x) <= ymd(Date.now())) go(ymd(x)); };
-$('refresh').onclick = () => loadDay();
+/* Nov 30, 2026: opening this page (or ↻ Refresh) also puts today's school sheets and planned extra help on his list (the same hidden
+   do.html?autoschool=1 his start screen uses), so they don't wait for his iPad. */
+function addPlanned() {
+  const old = document.getElementById('autoSchoolFrame'); if (old) old.remove();
+  const f = document.createElement('iframe'); f.id = 'autoSchoolFrame'; f.hidden = true; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+  f.src = 'do.html?autoschool=1&t=' + Date.now(); document.body.appendChild(f);
+  setTimeout(() => { if (f.isConnected) f.remove(); }, 60000);
+}
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.studyAutoSchool != null) { const f = document.getElementById('autoSchoolFrame'); if (f) f.remove(); } });
+$('refresh').onclick = () => { loadDay(); addPlanned(); };
 (async () => {
   renderLetters();
   let who = null; try { who = await signedInGrownup(); } catch (e) { }
   if (who === 'kid') { location.replace('spell.html'); return; }
   if (!who) { location.replace('spell.html?next=' + encodeURIComponent('today.html')); return; }
   document.body.classList.remove('authwait');
-  loadDay(); loadVoices();
+  loadDay(); loadVoices(); addPlanned();
   setInterval(() => { if (!document.hidden && day === ymd(Date.now())) loadDay(); }, 60000);
 })();
 </script>
