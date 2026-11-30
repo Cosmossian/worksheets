@@ -797,6 +797,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
   <button class="btn big primary" id="kidStart">Start today’s words</button>
   </div>
   <div class="kid-sheets kid-mtest" id="kidMtest" hidden></div>
+  <div class="kid-sheets" id="kidSkills" hidden></div>
   </div>
   <div class="kid-sheets kid-shelf" id="kidShelf" hidden></div>
   <div class="kid-sheets" id="kidChores" hidden></div>
@@ -3628,7 +3629,9 @@ function renderKidHome() {
   const t0d = ymd(Date.now());
   const isQuiz = a => a.tool === 'quiz' || /\bquiz(zes)?\b/i.test(a.title || '');
   const isTest = a => /\btests?\b/i.test(a.title || '');
-  const stageOf = a => a.tool === 'mtest' ? 'mtest' : isExtra(a) ? 'extra' : isQuiz(a) ? 'quiz' : isTest(a) ? 'test' : 'work';
+  // Nov 30, 2026 (Dylan: "I want this after his school assigned work… his sight words last… his money assignment last as well"):
+  // the daily Money + Telling Time (dk) go at the very end, after the sight words (and Friday's Mastered Words Test)
+  const stageOf = a => a.dk ? 'skills' : a.tool === 'mtest' ? 'mtest' : isExtra(a) ? 'extra' : isQuiz(a) ? 'quiz' : isTest(a) ? 'test' : 'work';
   const isLeft = a => a.tool !== 'spellq' && !RECUR.includes(a.tool) && sheetDay(a) < t0d;
   const todoAll = sheets.filter(a => !doneFor(a)), fin = sheets.filter(a => doneFor(a));
   const wordsDone = words.length > 0 && today.length > 0, wordsTodo = words.length > 0 && !wordsDone;
@@ -3639,7 +3642,8 @@ function renderKidHome() {
     { k: 'quiz', el: 'kidQuiz', title: '📝 Quiz', short: 'quiz' },
     { k: 'test', el: 'kidTests', title: '🧪 Test', short: 'test' },
     { k: 'words', title: 'Sight words', short: 'sight words' },
-    { k: 'mtest', el: 'kidMtest', title: '⭐ Mastered Words Test', short: 'Mastered Words Test' }
+    { k: 'mtest', el: 'kidMtest', title: '⭐ Mastered Words Test', short: 'Mastered Words Test' },
+    { k: 'skills', el: 'kidSkills', title: '🪙 Money and time', short: 'Money and Telling Time' }
   ];
   STAGES.forEach(st => { st.list = st.k === 'words' ? [] : todoAll.filter(a => stageOf(a) === st.k); st.on = st.k === 'words' ? wordsTodo : st.list.length > 0; });
   const present = STAGES.filter(st => st.on);
@@ -3718,7 +3722,7 @@ function renderKidHome() {
 function renderKidHomeV2() {
   const D = window.__kidDay, box = $('kidV2'); if (!D || !box) return;
   box.hidden = false;
-  const ORDER = ['work', 'extra', 'quiz', 'test', 'words', 'mtest'];
+  const ORDER = ['work', 'extra', 'quiz', 'test', 'words', 'mtest', 'skills'];
   const v1 = [...document.querySelectorAll('#kidSteps .kbtn')], shelf = [...document.querySelectorAll('#kidShelf .kbtn.done')];
   const txt = (el, sel) => { const x = el && el.querySelector(sel); return x ? x.textContent.trim() : ''; };
   const subOf = el => el ? [...el.querySelectorAll('small')].filter(x => !x.classList.contains('lk')).map(x => x.textContent.trim()).join(' · ') : '';

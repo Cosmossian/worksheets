@@ -1383,8 +1383,8 @@ document.getElementById('classes').addEventListener('click', e => {
 /* Review Child's Day: what his start screen shows today, straight from the Study database */
 let dayView = null;   // the day Review Child's Day is showing (YYYY-MM-DD)
 /* Nov 20: the steps of his day, in order (each locked on his device until the one before it is done; spell.html renderKidHome) */
-const DAY_STAGE_NAMES = { 1: 'Worksheets', 2: 'Extra help', 3: 'Quiz', 4: 'Test', 5: 'Sight words', 6: 'Last' };
-const dayStage = a => a.tool === 'mtest' ? 6 : (a.tool === 'fixit' || a.tool === 'relearn' || a.extra) ? 2 : (a.tool === 'quiz' || /\bquiz(zes)?\b/i.test(a.title || '')) ? 3 : /\btests?\b/i.test(a.title || '') ? 4 : 1;
+const DAY_STAGE_NAMES = { 1: 'Worksheets', 2: 'Extra help', 3: 'Quiz', 4: 'Test', 5: 'Sight words', 6: 'Mastered Words Test', 7: 'Last: Money and time' };   // Nov 30: Money + Telling Time last
+const dayStage = a => a.dk ? 7 : a.tool === 'mtest' ? 6 : (a.tool === 'fixit' || a.tool === 'relearn' || a.extra) ? 2 : (a.tool === 'quiz' || /\bquiz(zes)?\b/i.test(a.title || '')) ? 3 : /\btests?\b/i.test(a.title || '') ? 4 : 1;
 async function openDay(ds) {
   const wrap = document.getElementById('dayWrap'), list = document.getElementById('dayList'), td = dayOf(Date.now());
   ds = typeof ds === 'string' ? ds : td; dayView = ds;
@@ -1440,11 +1440,11 @@ async function openDay(ds) {
         if (list.some(a => a.tool === kind && sheetDay(a) === ds)) return;   // a grown-up assigned one for that day: that one shows instead
         const id = `${kind}-auto-${ds}`, tries = L.filter(x => x.kind === 'sheet' && x.aid === id).sort((a, b) => b.t - a.t), mine = tries[0];
         const on = DK_on(S.routines, kind);
-        if (!on && !mine) { if (!over) items.push({ stage: 1, off: true, title: esc(DK_KINDS[kind].title), sub: 'Turned off (Math → ' + esc(DK_KINDS[kind].title) + ' → ✓ On to put it back).', st: 'off his device', ok: false, acts: `<button class="btn btn-small" data-goto="${kind}">Open it</button>` }); return; }
+        if (!on && !mine) { if (!over) items.push({ stage: 7, off: true, title: esc(DK_KINDS[kind].title), sub: 'Turned off (Math → ' + esc(DK_KINDS[kind].title) + ' → ✓ On to put it back).', st: 'off his device', ok: false, acts: `<button class="btn btn-small" data-goto="${kind}">Open it</button>` }); return; }
         const lvl = mine && mine.extra && mine.extra.dk ? mine.extra.dk.level : DK_state(view, kind).level, dk = mine && mine.extra && mine.extra.dk;
         const k = 'dk-' + kind; window.__autoFix = window.__autoFix || {};
         window.__autoFix[k] = { id: 'try', tool: kind, title: `${DK_KINDS[kind].title} · Level ${lvl}`, data: { level: lvl, daily: false } };
-        items.push({ stage: 1, title: `${esc(DK_KINDS[kind].title)} · Level ${lvl}`, sub: `Math · every school day by itself · ${esc(DK_KINDS[kind].levels[lvl - 1].name)}${!mine && !over ? `<br>${esc(DK_status(kind, view))}` : ''}`,
+        items.push({ stage: 7, title: `${esc(DK_KINDS[kind].title)} · Level ${lvl}`, sub: `Math · every school day by itself · ${esc(DK_KINDS[kind].levels[lvl - 1].name)}${!mine && !over ? `<br>${esc(DK_status(kind, view))}` : ''}`,
           st: mine ? `✓ done${mine.grade ? `: ${mine.grade.letter} (${mine.grade.pct}%)` : ''}${dk ? ` · level ${dk.level}: ${dk.right} of ${dk.total}` : ''}${tries.length > 1 ? ` · ${tries.length} tries` : ''}` : future ? 'coming up' : over ? '✗ Not completed' : 'not done yet',
           ok: !!mine, miss: !mine && over, acts: `<button class="btn btn-small" data-tryauto="${k}">Try it</button><button class="btn btn-small" data-goto="${kind}">Level &amp; on/off</button>` });
       });
