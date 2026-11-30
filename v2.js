@@ -4,12 +4,8 @@
    v2 is a new way his day LOOKS and FEELS. It runs on the same pages, the same worksheets and the same Study database as v1, so his
    sight words, mastered words, points, money/clock levels and results are exactly the same in both. Nothing is copied or reset.
 
-   Which version a device shows:
-     1. This device's own choice, if it has one (localStorage study-v2-device = 'on' | 'off'). /worksheets/v2/ sets 'on';
-        ?v2=0 on any Study page sets 'off'. Used to preview v2 on a grown-up's device.
-     2. Otherwise, on his login: the choice on the grown-up's Today page (study state "ui" → localStorage study-ui {kid: 'v1'|'v2'}).
-     3. Otherwise v1.
-   v1 is untouched when v2 is off: everything below only runs with body.v2.
+   Which version a device shows: v2, always (Nov 30, 2026). Before that a device could pick v1 or v2 (study-v2-device, and the
+   grown-up's choice on the Today page); both are ignored now.
 
    What this file adds in v2:
      - Letters always from fixed sound files (sounds/l-<letter>.mp3 = "G.", sounds/ls-<letter>.mp3 = "G. Like goat."), never the
@@ -31,10 +27,9 @@
       const u = new URL(location.href); u.searchParams.delete('v2'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash);
     }
   } catch (e) { }
-  function v2On() {
-    const d = LS('study-v2-device'); if (d === 'on') return true; if (d === 'off') return false;
-    return LS('study-role') === 'kid' && ((J('study-ui') || {}).kid === 'v2');
-  }
+  // Nov 30, 2026 (Dylan: "push it all to v2"): v2 everywhere, for good. The v1/v2 switch on the Today page is gone; old device
+  // choices (study-v2-device) and the "ui" kid choice no longer matter.
+  function v2On() { return true; }
   window.STUDY_V2 = v2On();
   const mark = () => document.body && document.body.classList.toggle('v2', !!window.STUDY_V2);
   mark();

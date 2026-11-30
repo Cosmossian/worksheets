@@ -93,13 +93,6 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
       <section class="card"><h3>His day, in order</h3><div id="timeline"><p class="empty">Loading…</p></div></section>
     </div>
     <div class="side-col">
-      <section class="card"><h3>His iPad: v1 or v2</h3><div class="pad">
-        <p class="help">Both use the same words, mastered words, points, levels and results. Switch anytime; nothing is lost either way. His iPad picks it up the next time his start screen opens (or within a minute).</p>
-        <div class="seg" role="group" aria-label="His iPad shows"><button type="button" data-ver="v1">v1 (current)</button><button type="button" data-ver="v2">v2 (new)</button></div>
-        <p class="note" id="verNote"></p>
-        <p class="help" style="margin-top:14px">This device: <span id="devState"></span></p>
-        <div class="acts"><button type="button" class="btn" id="devV2">Preview v2 here</button><button type="button" class="btn" id="devAuto">Back to normal here</button></div>
-      </div></section>
       <section class="card"><h3>Sound board</h3><div class="pad">
         <p class="help">Every letter he can hear in v2. Green = your own recording (it wins). Tap a green letter to remove it. The rest are the built-in clips, the same on every device. Record your own in Parent Settings → Letter voices.</p>
         <div class="letters" id="letters"></div>
@@ -196,23 +189,8 @@ document.addEventListener('click', async e => {
   loadDay();
 });
 
-/* ---------- v1 / v2 switch ---------- */
-function renderVersion() {
-  const v = uiState.kid === 'v2' ? 'v2' : 'v1';
-  document.querySelectorAll('[data-ver]').forEach(b => b.classList.toggle('on', b.dataset.ver === v));
-  const d = LS('study-v2-device');
-  $('devState').textContent = d === 'on' ? 'showing v2 (preview)' : d === 'off' ? 'always v1' : 'normal (grown-up screens)';
-}
-document.querySelectorAll('[data-ver]').forEach(b => b.onclick = async () => {
-  const v = b.dataset.ver; $('verNote').textContent = 'Saving…';
-  const data = { ...uiState, kid: v, at: Date.now() };
-  const { error } = await client().from('study_state').upsert({ key: 'ui', data, updated_at: new Date().toISOString() });
-  if (error) { $('verNote').textContent = 'Couldn’t save. Try again.'; return; }
-  uiState = data; try { localStorage.setItem('study-ui', JSON.stringify(data)); } catch (e) { }
-  renderVersion(); $('verNote').textContent = v === 'v2' ? '✓ His iPad will show v2.' : '✓ His iPad will show v1.';
-});
-$('devV2').onclick = () => { try { localStorage.setItem('study-v2-device', 'on'); } catch (e) { } location.href = 'spell.html'; };
-$('devAuto').onclick = () => { try { localStorage.removeItem('study-v2-device'); } catch (e) { } renderVersion(); };
+/* Nov 30, 2026: v2 everywhere (v2.js); the v1/v2 switch that was here is gone. */
+function renderVersion() { }
 
 /* ---------- sound board ---------- */
 let sel = 'g', playing = null;
