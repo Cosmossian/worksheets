@@ -653,8 +653,8 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
     <small class="note">Separate with commas. <button class="linkbtn" id="useSight" hidden></button></small>
     <div class="bankbox" id="mistakeBox">
       <div class="bank-h"><b>🎯 Mistakes he keeps making</b><small>last 14 days</small></div>
-      <small class="note" style="display:block">The Study counts the <i>kind</i> of spelling mistake (like i before ng in “thing”) from the Spelling Helper and the sight word test. When one kind reaches this many, its practice shows at the bottom of his day as <b>Extra practice (optional)</b>: never locked, never required.</small>
-      <div class="seg" id="trapSeg" role="group" aria-label="Mistakes before optional practice" style="margin:8px 0"><button type="button" data-trap="2">2</button><button type="button" data-trap="3">3</button><button type="button" data-trap="4">4</button><button type="button" data-trap="5">5</button><button type="button" data-trap="0">Off</button></div>
+      <small class="note" style="display:block">The Study counts the <i>kind</i> of spelling mistake (like i before ng in “thing”) from the Spelling Helper and the sight word test. When one kind reaches this many, it’s marked <b>suggested</b> here. He only sees a practice when you turn it on; it shows at the bottom of his day as <b>Extra practice</b> (never locked, never counted), and goes away when he’s done it.</small>
+      <small class="note">Suggest a practice after this many of the same kind:</small><div class="seg" id="trapSeg" role="group" aria-label="Mistakes before a practice is suggested" style="margin:8px 0"><button type="button" data-trap="2">2</button><button type="button" data-trap="3">3</button><button type="button" data-trap="4">4</button><button type="button" data-trap="5">5</button><button type="button" data-trap="0">Off</button></div>
       <div id="trapList"></div>
       <div class="bank-h" style="margin-top:12px"><b>Words he missed on sight word tests</b><small>last 30 days</small></div>
       <div id="missList"></div>
@@ -2075,11 +2075,19 @@ function renderMistakes() {
   const T = store('study-traps') || { ev: [] }, since = Date.now() - 14 * 864e5, by = {};
   (T.ev || []).filter(e => e.t > since).forEach(e => { (by[e.p] = by[e.p] || { n: 0, words: new Set(), fresh: 0 }); by[e.p].n++; by[e.p].words.add(e.w); if (e.t > ((T.cleared || {})[e.p] || 0)) by[e.p].fresh++; });
   const kinds = Object.keys(by).sort((a, b) => by[b].n - by[a].n);
-  $('trapList').innerHTML = kinds.length ? kinds.map(k => `<div class="rv-chip" style="margin:4px 0"><b>${esc(TRAP_NAMES[k] || k)}</b> · ${by[k].n} time${by[k].n > 1 ? 's' : ''}: ${[...by[k].words].slice(0, 8).map(esc).join(', ')}${OPT_PACKS[k] ? (N > 0 && by[k].fresh >= N ? ' · <b style="color:#34D399">practice is on his day (optional)</b>' : N > 0 ? ` · practice after ${N - by[k].fresh} more` : '') : ' · no practice pack yet'}</div>`).join('') : '<small class="note">None counted yet. (Counting started Nov 30.)</small>';
+  const on = optOnFor(), cl = T.cleared || {}, packs = Object.keys(OPT_PACKS);
+  const all = [...new Set([...kinds, ...packs.filter(k => on[k])])];
+  const state = k => !OPT_PACKS[k] ? '<small class="note"> · no practice made for this one yet</small>' : on[k] && !(cl[k] > on[k]) ? '' : cl[k] > (on[k] || 0) && on[k] ? ' · <span style="color:#34D399">✓ he did it</span>' : '';
+  const tog = k => OPT_PACKS[k] ? `<span class="seg" style="margin-left:8px;vertical-align:middle"><button type="button" data-opt="${k}" data-v="1" aria-pressed="${!!(on[k] && !(cl[k] > on[k]))}">On</button><button type="button" data-opt="${k}" data-v="0" aria-pressed="${!(on[k] && !(cl[k] > on[k]))}">Off</button></span>` : '';
+  $('trapList').innerHTML = all.length ? all.map(k => { const b = by[k] || { n: 0, words: new Set(), fresh: 0 }, sug = N > 0 && b.fresh >= N && OPT_PACKS[k] && !(on[k] && !(cl[k] > on[k]));
+    return `<div style="margin:8px 0"><b>${esc(TRAP_NAMES[k] || k)}</b>${sug ? ' <b style="color:#F59E0B">· suggested</b>' : ''} · ${b.n} time${b.n === 1 ? '' : 's'}${b.words.size ? ': ' + [...b.words].slice(0, 8).map(esc).join(', ') : ''}${state(k)}${tog(k)}${OPT_PACKS[k] ? `<br><small class="note">Practice: ${OPT_PACKS[k].map(x => esc(x[1].replace(/^🎯\s*/, ''))).join(' · ')}</small>` : ''}</div>`; }).join('')
+    : `<small class="note">None counted yet (counting started Nov 30). You can still turn on a practice:</small>${packs.map(k => `<div style="margin:6px 0">${esc(TRAP_NAMES[k])}${tog(k)}</div>`).join('')}`;
   const miss = {}; allLog('spell-check-log').filter(c => c.t > Date.now() - 30 * 864e5).forEach(c => (c.results || []).filter(r => !r.ok).forEach(r => { const w = String(r.word || '').toLowerCase(); (miss[w] = miss[w] || { n: 0, his: [] }); miss[w].n++; if (r.typed && !miss[w].his.includes(r.typed)) miss[w].his.push(r.typed); }));
   const mw = Object.keys(miss).sort((a, b) => miss[b].n - miss[a].n);
   $('missList').innerHTML = mw.length ? mw.slice(0, 20).map(w => `<div style="margin:3px 0"><b>${esc(w)}</b> · missed ${miss[w].n}× · he wrote ${miss[w].his.slice(0, 3).map(x => `<s>${esc(x)}</s>`).join(', ')}</div>`).join('') : '<small class="note">None in the last 30 days.</small>';
 }
+$('trapList').addEventListener('click', e => { const b = e.target.closest('[data-opt]'); if (!b) return; const k = b.dataset.opt, on = { ...optOnFor() };
+  if (b.dataset.v === '1') on[k] = Date.now(); else delete on[k]; settings.optOn = on; store('spell-settings', settings); renderMistakes(); });
 $('trapSeg').addEventListener('click', e => { const b = e.target.closest('[data-trap]'); if (!b) return; settings.trapN = +b.dataset.trap; store('spell-settings', settings); renderMistakes(); });
 function renderBankBox() {
   try { renderMistakes(); } catch (e) { }
@@ -3585,15 +3593,16 @@ function autoSkills(ds, assigned) {
 const OPT_PACKS = { ing: [['fix', '🎯 -ing and -ink words'], ['chain', '🎯 Word Chains: -ing and -ink'], ['sort', '🎯 ee or i? Listen and sort']],
   qu: [['fix', '🎯 qu words']], ck: [['fix', '🎯 -ck words'], ['sort', '🎯 -ck or -ke? Listen and sort']], yend: [['fix', '🎯 Words that end in y']], vce: [['det', '🎯 Silent e Detective']] };
 const optN = () => { const n = (store('spell-settings') || {}).trapN; return n == null ? 3 : +n; };
+/* Nov 30 (Dylan: "I don't want him to see the extra practice, I want it to be something I toggle on or off for him"): he only sees a
+   pack the grown-up turned on in Parent Settings (spell-settings optOn[kind] = when). The mistake count only suggests it to the grown-up.
+   When he's done every sheet in it, it hides again until the grown-up turns it on again. */
+const optOnFor = () => (store('spell-settings') || {}).optOn || {};
 function autoOptional() {
-  const N = optN(); if (!(N > 0)) return [];
-  const T = store('study-traps') || { ev: [], cleared: {} }, since = Date.now() - 14 * 864e5, logs = allLog('sheet-log');
-  const out = []; let changed = false;
+  const on = optOnFor(), T = store('study-traps') || { ev: [], cleared: {} }, logs = allLog('sheet-log'), out = [];
+  let changed = false;
   Object.keys(OPT_PACKS).forEach(p => {
-    const ev = (T.ev || []).filter(e => e.p === p && e.t > Math.max(since, (T.cleared || {})[p] || 0)).sort((a, b) => a.t - b.t);
-    if (ev.length < N) return;
-    const start = ymd(ev[N - 1].t), words = [...new Set(ev.map(e => e.w))];
-    const items = OPT_PACKS[p].map(([k, title]) => ({ id: `opt-${p}-${k}-${start}`, title, optional: true, kind: p, why: `${ev.length} mistakes like this lately: ${words.slice(0, 5).join(', ')}` }));
+    const t = on[p]; if (!t || ((T.cleared || {})[p] || 0) > t) return;
+    const items = OPT_PACKS[p].map(([k, title]) => ({ id: `opt-${p}-${k}-${ymd(t)}`, title, optional: true, kind: p }));
     items.forEach(a => { a.done = logs.filter(l => l.aid === a.id).sort((x, y) => y.t - x.t)[0] || null; });
     if (items.every(a => a.done)) { if (cloud.role === 'kid' && !TESTDAY()) { T.cleared = { ...(T.cleared || {}), [p]: Math.max(...items.map(a => a.done.t)) }; changed = true; } return; }
     out.push(...items);
