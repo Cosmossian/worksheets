@@ -2207,7 +2207,9 @@ async function autoSchoolHere() {
     } catch (e) { console.warn('autoschool', t, e); }
   });
   (typeof L_PLANNED === 'undefined' ? [] : L_PLANNED).forEach(p => {
-    if (p.day !== today || skip.has(`plan:${p.key}`) || list.some(a => a.planned === p.key)) return;
+    const had = list.find(a => a.planned === p.key);   // Nov 30: moved to today in lessons.js → move the one already on his list
+    if (had && p.day === today && had.day !== today && had.day > today) { had.day = today; added++; return; }
+    if (p.day !== today || skip.has(`plan:${p.key}`) || had) return;
     try { const sn = L_plannedSnap(p); if (sn.ok) add({ tool: p.tool, title: sn.title, day: p.day, data: sn.data, extra: true, planned: p.key }); } catch (e) { }
   });
   if (!added) return 0;
