@@ -516,6 +516,33 @@ function L_silentE(w) {
 /* Planned extra help (Nov 18, 2026, Dylan: "create assignments for extra help so we can push to the ipad now").
    autoSchool (index.html) puts each on his day like the school sheets, but as 🛠️ Extra help (a.extra), not 📄 School.
    key must be unique; removing one on the Worksheets page keeps it off (autoSkip 'plan:<key>'). */
+/* Nov 30, 2026 (Dylan: options 1, 2 and 3 "as like optional help… it auto adds if he gets more than x wrong"): practice packs for a
+   kind of mistake. spell.html counts his mistakes by kind (trapAt) and, past the grown-up's number, puts the pack in "🎯 Extra practice
+   (optional)" at the bottom of his day. Ids: opt-<kind>-<k>-<day it started>; do.html builds each one from here. */
+const L_OPT_PACKS = {
+  ing: { name: 'i before ng / nk', items: [
+    { k: 'fix', tool: 'fixit', title: '🎯 -ing and -ink words', set: () => ({ words: 'thing, sing, ring, king, bring, pink, sink, think', trace: '2' }) },
+    { k: 'chain', tool: 'chains', title: '🎯 Word Chains: -ing and -ink', set: () => ({ lesson: 'Extra practice', concept: 'ing, ink', words: 'sing, ring, king, wing, wink, pink, sink, think', heart: '', chains: 'sing, ring, king, wing\nwing, wink, pink, sink, think', sentences: 'The king can sing.\nI think the ink is pink.' }) },
+    { k: 'sort', tool: 'sort', title: '🎯 ee or i? Listen and sort', set: () => ({ heading: 'ee or i?', heads: 'ee, i', words: 'green, sing, feet, sink, seen, king, sheep, think', spell: true, say: false }) }
+  ] },
+  qu: { name: 'q and u go together', items: [
+    { k: 'fix', tool: 'fixit', title: '🎯 qu words', set: () => ({ words: 'quack, quick, quit, quilt, queen, quiz', trace: '2' }) }
+  ] },
+  ck: { name: 'ck after a short vowel', items: [
+    { k: 'fix', tool: 'fixit', title: '🎯 -ck words', set: () => ({ words: 'duck, back, sick, rock, kick, truck', trace: '2' }) },
+    { k: 'sort', tool: 'sort', title: '🎯 -ck or -ke? Listen and sort', set: () => ({ heading: '-ck or -ke?', heads: '–ck, –ke', words: 'back, bake, lick, like, duck, poke, sock, cake', spell: true, say: false }) }
+  ] },
+  yend: { name: 'y at the end saying ee', items: [
+    { k: 'fix', tool: 'fixit', title: '🎯 Words that end in y', set: () => ({ words: 'happy, any, many, funny, puppy, baby', trace: '2' }) }
+  ] },
+  vce: { name: 'quiet e', items: [
+    { k: 'det', tool: 'silente', title: '🎯 Silent e Detective', set: () => ({ pairs: 'hat, hate\nkit, kite\nhop, hope\ncub, cube', heart: 'there, are, have, were', words: 'cake, cat, kite, kit, home, hop, cute, cut, the, she' }) }
+  ] }
+};
+function L_optFind(id) {   // opt-<kind>-<k>-<YYYY-MM-DD> → { pack, item, day }
+  const m = /^opt-([a-z]+)-([a-z]+)-(\d{4}-\d{2}-\d{2})$/.exec(String(id || '')); if (!m) return null;
+  const pack = L_OPT_PACKS[m[1]], item = pack && pack.items.find(x => x.k === m[2]); return item ? { pack, item, day: m[3] } : null;
+}
 const L_PLANNED = [
   { key: 'tricky-1201', day: '2026-12-01', tool: 'heart', title: '🛠️ Tricky parts: what, was, said, of, the', why: 'On Heart Word make-up: what (11/30) he picked t, then a, for the heart part, and tapped “when” for “what”. The question now says what a heart part is (the part that doesn’t sound the way it looks), with a tip, then 4 more words to practice it.',
     set: () => ({ word: 'what', parts: 'wh|a*|t', row: 'when what wait what that want what hat what', tip: 'In cat, the a says /a/. In what, the a says /u/.',
@@ -1698,7 +1725,7 @@ LT.chains.run = () => {
   if (word) PARTS.push({ name: 'Heart Word', run: heartW });
   if (d.chains.length) PARTS.push({ name: 'Word Chains', run: chainsP });
   if (d.sentences.length) PARTS.push({ name: 'Sentences', run: sentP });
-  return { intro: `${d.lesson ? d.lesson + ': ' : ''}new words, ${hearts.length > 1 ? `heart words (${word})` : 'a heart word'}, word chains and sentences.` };
+  return { intro: `${d.lesson ? d.lesson + ': ' : ''}new words, ${hearts.length > 1 ? `heart words (${word})` : hearts.length ? 'a heart word, ' : ''}${hearts.length > 1 ? ', ' : ''}word chains and sentences.` };
 };
 
 /* ---------- Heart Word ---------- */

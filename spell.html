@@ -566,7 +566,14 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 .sp-acts .btn { font: 700 22px Fredoka, sans-serif; padding: 14px 22px; border-radius: 16px; }
 .sp-close { position: absolute; top: 14px; right: 14px; }
 @media (max-width: 560px) { .sp-keys { grid-template-columns: repeat(6, 1fr); width: 100%; } .sp-word { font-size: 44px; } }
-#kidV2 .v2-chores { gap: 2px; } #kidV2 .v2-chores b { font: 700 22px Fredoka, sans-serif; }
+#kidV2 .v2-chores { gap: 2px; }
+/* 🎯 Extra practice (optional), Nov 30: quieter than his day, at the bottom */
+#kidV2 .v2-opt { margin-top: 22px; padding: 14px 16px; border: 2px dashed var(--line); border-radius: 18px; }
+#kidV2 .v2-opt h3 { margin: 0 0 10px; font: 700 20px Fredoka, sans-serif; color: var(--ink); } #kidV2 .v2-opt h3 small { font-weight: 600; font-size: 14px; color: var(--muted); margin-left: 6px; }
+#kidV2 .v2-optb { display: block; width: 100%; text-align: left; margin: 0 0 8px; padding: 12px 16px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+#kidV2 .v2-optb b { display: block; font: 700 18px Fredoka, sans-serif; } #kidV2 .v2-optb small { color: var(--muted); font: 600 13px Fredoka, sans-serif; }
+#kidV2 .v2-optb.done { opacity: .7; } #kidV2 .v2-optb.done b { color: #34D399; }
+.kid-opt .kbtn.opt { border-style: dashed; } #kidV2 .v2-chores b { font: 700 22px Fredoka, sans-serif; }
 @media (max-width: 899px) { #kidV2 { flex-direction: column; align-items: stretch; } #kidV2 .v2-left { width: 100%; } #kidV2 .v2-right { flex: none; width: 100%; position: static; order: -1; } #kidV2 .v2-next { min-height: 110px; font-size: 38px; } }
 </style>
 </head>
@@ -644,6 +651,14 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
     <label class="lbl" for="dailyIn">Today’s words</label>
     <textarea class="big" id="dailyIn" rows="2" placeholder="first, while, more, against" autocapitalize="off" spellcheck="false"></textarea>
     <small class="note">Separate with commas. <button class="linkbtn" id="useSight" hidden></button></small>
+    <div class="bankbox" id="mistakeBox">
+      <div class="bank-h"><b>🎯 Mistakes he keeps making</b><small>last 14 days</small></div>
+      <small class="note" style="display:block">The Study counts the <i>kind</i> of spelling mistake (like i before ng in “thing”) from the Spelling Helper and the sight word test. When one kind reaches this many, its practice shows at the bottom of his day as <b>Extra practice (optional)</b>: never locked, never required.</small>
+      <div class="seg" id="trapSeg" role="group" aria-label="Mistakes before optional practice" style="margin:8px 0"><button type="button" data-trap="2">2</button><button type="button" data-trap="3">3</button><button type="button" data-trap="4">4</button><button type="button" data-trap="5">5</button><button type="button" data-trap="0">Off</button></div>
+      <div id="trapList"></div>
+      <div class="bank-h" style="margin-top:12px"><b>Words he missed on sight word tests</b><small>last 30 days</small></div>
+      <div id="missList"></div>
+    </div>
     <div class="bankbox" id="bankBox" hidden>
       <label class="check-row"><input type="checkbox" id="bankAuto"><span>Keep <b id="bankSize">6</b> words: when he spells a word right on the quiz, it moves to <b>Passed</b> and the next word from the bank takes its place</span></label>
       <div class="bank-h"><b>Up next in the bank</b><small id="bankCount"></small></div>
@@ -806,6 +821,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
   </div>
   <div class="kid-sheets kid-mtest" id="kidMtest" hidden></div>
   <div class="kid-sheets" id="kidSkills" hidden></div>
+  <div class="kid-sheets kid-opt" id="kidOptional" hidden></div>
   </div>
   <div class="kid-sheets kid-shelf" id="kidShelf" hidden></div>
   <div class="kid-sheets" id="kidChores" hidden></div>
@@ -905,7 +921,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
     <p class="review-note" id="reviewNote" hidden>Tap each word you missed to see and hear how it’s spelled.</p>
     <p class="summary sent-note" id="resSent"></p>
     <div class="row" style="justify-content:center">
-      <button class="btn big primary" id="reviewedBtn" hidden disabled>I looked at my mistakes →</button>
+      <button class="btn big primary" id="reviewedBtn" hidden disabled>I looked at my mistakes ✓ Finished</button>
       <button class="btn big primary" id="resDone">Finished</button>
     </div>
   </div>
@@ -1815,6 +1831,7 @@ function press(ch, keyEl) {
     if (triedSet.has(ch)) { setMsg('You tried that one already. Listen, and try a different letter.', 'try'); playPart(plan.parts[plan.letters[pos].partIdx]); return; }
     if (now - lastTry < COOL_MS + 400) { setMsg('Slow down. Listen first, then pick.', 'try'); return; }
     lastTry = now; tries++; stats.tries++; triedSet.add(ch);
+    { const tr = trapAt(plan.letters.map(x => String(x.ch)).join(''), pos); if (tr) noteTrap(tr.id, plan.letters.map(x => String(x.ch)).join(''), 'Spelling Helper'); }   // Nov 30: mistake kinds
     const tk = document.querySelector(`.key[data-k="${ch}"]`); if (tk) tk.classList.add('tried');   // stays red until he gets this letter
     $('keys').classList.add('cool'); setTimeout(() => $('keys').classList.remove('cool'), COOL_MS);
     const unlockedNow = canHelp() && (level === 0 ? tries === needFirst() : tries === triesAtHelp + needStep());
@@ -1841,19 +1858,35 @@ function updateHelpBtn(flash) {
 }
 /* Nov 30, 2026 (Dylan, after he got stuck 5 minutes on the i in "anything": "apply a fix"): Help me names the trap when it's a known
    one (the sound he hears isn't the letter he expects), and a box he's already missed 3+ times goes straight to the 3 bright letters. */
-function trapTip(i) {
-  const w = plan.letters.map(x => String(x.ch).toLowerCase()).join(''), c = w[i], prev = w[i - 1] || '', next = w.slice(i + 1, i + 3);
+function trapAt(w, i) {   // Nov 30: { id, tip } when the letter at i is a known trap in word w (id: the kind of mistake, counted below)
+  w = String(w || '').toLowerCase(); const c = w[i], prev = w[i - 1] || '', next = w.slice(i + 1, i + 3);
   const SHORT = { a: 'cat', e: 'bed', i: 'sit', o: 'hot', u: 'cup' };
   let st = i; while (st > 0 && !'aeiouy'.includes(w[st - 1])) st--;   // the consonants just before it, like th in thing, s in sing
   const lead = w.slice(st, i);
-  if (c === 'i' && next === 'ng') return `Tricky! Before n g, the i can sound like ee. But it’s the letter i, like in sit: ${lead ? lead + ', ' : ''}i, ng. Ring, sing, king are spelled the same way.`;
-  if (c === 'i' && next === 'nk') return `Tricky! Before n k, the i can sound like ee. But it’s the letter i, like in sit: ${lead ? lead + ', ' : ''}i, nk. Pink, sink, think are spelled the same way.`;
-  if ('aeou'.includes(c) && (next === 'ng' || next === 'nk')) return `Tricky! Before ${next.split('').join(' ')}, the ${c} sounds a little different. It’s still ${c}, like in ${SHORT[c]}.`;
-  if (c === 'u' && prev === 'q') return 'Q and u go together. After q, write u.';
-  if (c === 'y' && i === w.length - 1 && w.length > 2 && !'aeiou'.includes(prev)) return 'At the end of a word, y can say ee, like in any and happy.';
-  if (c === 'k' && prev === 'c') return 'After a short vowel, the k sound is spelled c k, like in duck.';
-  if (c === 'e' && i === w.length - 1 && L_vowelBefore(w, i)) return 'This e is quiet. It makes the vowel say its name.';
-  return '';
+  if (c === 'i' && next === 'ng') return { id: 'ing', tip: `Tricky! Before n g, the i can sound like ee. But it’s the letter i, like in sit: ${lead ? lead + ', ' : ''}i, ng. Ring, sing, king are spelled the same way.` };
+  if (c === 'i' && next === 'nk') return { id: 'ing', tip: `Tricky! Before n k, the i can sound like ee. But it’s the letter i, like in sit: ${lead ? lead + ', ' : ''}i, nk. Pink, sink, think are spelled the same way.` };
+  if ('aeou'.includes(c) && c && (next === 'ng' || next === 'nk')) return { id: 'ngk', tip: `Tricky! Before ${next.split('').join(' ')}, the ${c} sounds a little different. It’s still ${c}, like in ${SHORT[c]}.` };
+  if (c === 'u' && prev === 'q') return { id: 'qu', tip: 'Q and u go together. After q, write u.' };
+  if (c === 'y' && i === w.length - 1 && w.length > 2 && !'aeiou'.includes(prev)) return { id: 'yend', tip: 'At the end of a word, y can say ee, like in any and happy.' };
+  if (c === 'k' && prev === 'c') return { id: 'ck', tip: 'After a short vowel, the k sound is spelled c k, like in duck.' };
+  if (c === 'c' && next[0] === 'k' && i > 0 && 'aeiou'.includes(prev)) return { id: 'ck', tip: 'After a short vowel, the k sound is spelled c k, like in duck.' };
+  if (c === 'e' && i === w.length - 1 && L_vowelBefore(w, i)) return { id: 'vce', tip: 'This e is quiet. It makes the vowel say its name.' };
+  return null;
+}
+function trapTip(i) { const r = trapAt(plan.letters.map(x => String(x.ch)).join(''), i); return r ? r.tip : ''; }
+/* Mistake kinds (Nov 30, Dylan: "the sight word stuff tracks when he messes up words like that. It auto adds if he gets more than x
+   wrong"): on his device, a wrong letter at a trap in the Spelling Helper, or a sight word test word he misspelled at a trap, adds one
+   mistake of that kind (once per word per kind per day). Saved as study state "traps"; the optional practice below reads it. */
+const TRAP_NAMES = { ing: 'i before ng / nk (thing, pink)', ngk: 'a, e, o, u before ng / nk (bank, song)', qu: 'q and u (quack)', ck: 'ck after a short vowel (duck)', yend: 'y at the end saying ee (happy)', vce: 'quiet e (cake)' };
+function noteTrap(id, w, src) {
+  if (!id || cloud.role !== 'kid' || TESTDAY()) return;
+  const T = store('study-traps') || { ev: [], cleared: {} }, day = ymd(Date.now()), word = String(w || '').toLowerCase();
+  T.ev = T.ev || []; if (T.ev.some(e => e.p === id && e.w === word && ymd(e.t) === day)) return;
+  T.ev.push({ p: id, w: word, t: Date.now(), src }); T.ev = T.ev.slice(-120); store('study-traps', T);
+}
+function noteCheckTraps(results) {   // sight word test: where his spelling went wrong at a trap
+  (results || []).filter(r => !r.ok).forEach(r => { const w = String(r.word || '').toLowerCase(), his = String(r.typed || '').toLowerCase();
+    for (let i = 0; i < w.length; i++) { const t = trapAt(w, i); if (t && his[i] !== w[i]) { noteTrap(t.id, w, 'sight word test'); } } });
 }
 function L_vowelBefore(w, i) { return i >= 2 && 'aeiou'.includes(w[i - 2]) && !'aeiou'.includes(w[i - 1]); }
 function help() {
@@ -2034,7 +2067,22 @@ function renderDailyOn() { const on = dailyOn(), b = $('dailyOn'); b.textContent
 $('dailyReset').onclick = () => { const d = store('spell-daily') || {}; d.resetAt = Date.now(); store('spell-daily', d); syncNote('Reset ✓ His start screen starts today fresh, with the same words.'); };
 $('dailyEmail').onchange = () => { settings.email = $('dailyEmail').checked; store('spell-settings', settings); $('emailLine').hidden = !settings.email; if (settings.email && (store('spell-check-outbox') || []).length) sendOutbox(); };
 $('dailyOn').onclick = () => { const d = store('spell-daily') || {}; d.on = !dailyOn(); store('spell-daily', d); renderDailyOn(); syncNote(d.on ? 'Today’s words are on his device.' : 'Today’s words are off his device.'); };
+/* Nov 30, 2026: 🎯 Mistakes he keeps making (study state "traps", optional practice) + words he missed on sight word tests (no Fix-Up
+   after the test any more; Dylan: "something to remember what he messed up on so we can incorporate different help later") */
+function renderMistakes() {
+  if (!$('mistakeBox')) return;
+  const N = optN(); document.querySelectorAll('#trapSeg [data-trap]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.trap === N));
+  const T = store('study-traps') || { ev: [] }, since = Date.now() - 14 * 864e5, by = {};
+  (T.ev || []).filter(e => e.t > since).forEach(e => { (by[e.p] = by[e.p] || { n: 0, words: new Set(), fresh: 0 }); by[e.p].n++; by[e.p].words.add(e.w); if (e.t > ((T.cleared || {})[e.p] || 0)) by[e.p].fresh++; });
+  const kinds = Object.keys(by).sort((a, b) => by[b].n - by[a].n);
+  $('trapList').innerHTML = kinds.length ? kinds.map(k => `<div class="rv-chip" style="margin:4px 0"><b>${esc(TRAP_NAMES[k] || k)}</b> · ${by[k].n} time${by[k].n > 1 ? 's' : ''}: ${[...by[k].words].slice(0, 8).map(esc).join(', ')}${OPT_PACKS[k] ? (N > 0 && by[k].fresh >= N ? ' · <b style="color:#34D399">practice is on his day (optional)</b>' : N > 0 ? ` · practice after ${N - by[k].fresh} more` : '') : ' · no practice pack yet'}</div>`).join('') : '<small class="note">None counted yet. (Counting started Nov 30.)</small>';
+  const miss = {}; allLog('spell-check-log').filter(c => c.t > Date.now() - 30 * 864e5).forEach(c => (c.results || []).filter(r => !r.ok).forEach(r => { const w = String(r.word || '').toLowerCase(); (miss[w] = miss[w] || { n: 0, his: [] }); miss[w].n++; if (r.typed && !miss[w].his.includes(r.typed)) miss[w].his.push(r.typed); }));
+  const mw = Object.keys(miss).sort((a, b) => miss[b].n - miss[a].n);
+  $('missList').innerHTML = mw.length ? mw.slice(0, 20).map(w => `<div style="margin:3px 0"><b>${esc(w)}</b> · missed ${miss[w].n}× · he wrote ${miss[w].his.slice(0, 3).map(x => `<s>${esc(x)}</s>`).join(', ')}</div>`).join('') : '<small class="note">None in the last 30 days.</small>';
+}
+$('trapSeg').addEventListener('click', e => { const b = e.target.closest('[data-trap]'); if (!b) return; settings.trapN = +b.dataset.trap; store('spell-settings', settings); renderMistakes(); });
 function renderBankBox() {
+  try { renderMistakes(); } catch (e) { }
   const b = sightBank(); $('bankBox').hidden = !b || cloud.role === 'kid'; if (!b) return;
   $('bankAuto').checked = b.auto !== false; $('bankSize').textContent = b.size || 6;
   $('bankCount').textContent = `${b.bank.length} word${b.bank.length === 1 ? '' : 's'}`;
@@ -2622,6 +2670,7 @@ function showResults() {
   const g = gradeFor(right, n);
   rec.grade = { pct: g.pct, letter: g.letter }; store('spell-check-latest', rec);
   const clog = store('spell-check-log') || []; clog.push(rec); store('spell-check-log', clog.slice(-30));
+  noteCheckTraps(results);   // Nov 30: mistake kinds
   cloudPutLog('check', rec.id, rec.t, rec);
   const ob = store('spell-check-outbox') || []; const me = ob.find(x => x.id === rec.id); if (me) { me.grade = rec.grade; store('spell-check-outbox', ob); }
   const mast = daily.only ? null : applyMastery(results, rec.id);
@@ -2653,17 +2702,17 @@ $('resList').addEventListener('click', async e => {
   daily.looked.add(w);
   const done = daily.missed.every(m => daily.looked.has(m));
   $('reviewedBtn').disabled = !done;
-  $('reviewNote').textContent = done ? 'Great looking! Now let’s practice them.' : 'Tap each word you missed to see and hear how it’s spelled.';
+  $('reviewNote').textContent = done ? 'Great looking! You’re all done.' : 'Tap each word you missed to see and hear how it’s spelled.';
   const e2 = ++sayEpoch, live = () => e2 === sayEpoch;   // tapping another word stops this one
   await playWord(w, 0.85); await wait(250); if (!live()) return;
   await say([...w.replace(/\s+/g, '')].map(letterName).join(', '), 0.7); await wait(250); if (!live()) return;   // "w, h, i, l, e"
   await playWord(w, 0.85);
 });
-$('reviewedBtn').onclick = () => {
-  if (!daily || !daily.lastRec) return;
-  const missed = daily.lastRec.results.filter(r => !r.ok).slice(0, 6);
-  location.href = 'fixup.html?w=' + encodeURIComponent(missed.map(r => `${r.word}:${r.typed}`).join('|')) + '&from=' + encodeURIComponent('Sight word check · ' + shortDate(daily.lastRec.t)) + '&cid=' + encodeURIComponent(daily.lastRec.id);
-};
+/* Nov 30, 2026 (Dylan: "get rid of the fix it portion after he takes the test. He just did all the practice he doesn't need a fix it.
+   Just maybe something to remember what he messed up on"): after looking at each mistake he's done; no Spelling Fix-Up. What he
+   missed stays in his sight word check results (word + what he wrote), counted in Parent Settings → "Words he keeps missing" and by
+   the mistake-pattern tracker (optional practice). The grown-up's "Make a Spelling Fix-Up sheet" link in Parent Review still works. */
+$('reviewedBtn').onclick = () => $('resDone').click();
 $('resDone').onclick = () => show('setup');
 
 function emailBody(rec) {
@@ -3212,7 +3261,7 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 const KID_DOMAIN = 'kids.thatonedrawer.com';   // usernames become <username>@kids.thatonedrawer.com behind the scenes (never emailed)
 const loginEmail = id => { id = id.trim().toLowerCase(); return id.includes('@') ? id : `${id}@${KID_DOMAIN}`; };
 const shownName = email => email.endsWith('@' + KID_DOMAIN) ? email.slice(0, -KID_DOMAIN.length - 1) : email;
-const SYNC = { 'study-wordfix': 'wordfix', 'sight-bank': 'sightbank', 'study-points': 'points', 'study-profile': 'profile', 'spell-queue': 'spellq', 'spell-daily': 'daily', 'spell-settings': 'settings', 'spell-sounds': 'sounds', 'spell-history': 'history', 'spell-recent': 'recent', 'study-sheets': 'sheets', 'study-chores': 'chores', 'study-routines': 'routines', 'study-skills': 'skills', 'study-ui': 'ui' };   // ui: which version his iPad shows, v1 or v2 (Nov 29; set on the grown-up's Today page, today.html)   // routines/skills: daily Money + Telling Time (Nov 28; dailyskills.js)   // sheets: on-screen worksheets assigned from the Worksheets page
+const SYNC = { 'study-traps': 'traps', 'study-wordfix': 'wordfix', 'sight-bank': 'sightbank', 'study-points': 'points', 'study-profile': 'profile', 'spell-queue': 'spellq', 'spell-daily': 'daily', 'spell-settings': 'settings', 'spell-sounds': 'sounds', 'spell-history': 'history', 'spell-recent': 'recent', 'study-sheets': 'sheets', 'study-chores': 'chores', 'study-routines': 'routines', 'study-skills': 'skills', 'study-ui': 'ui' };   // ui: which version his iPad shows, v1 or v2 (Nov 29; set on the grown-up's Today page, today.html)   // routines/skills: daily Money + Telling Time (Nov 28; dailyskills.js)   // sheets: on-screen worksheets assigned from the Worksheets page
 const cloud = { sb: null, user: null, role: null, pulling: false, timers: {} };
 const cloudMember = () => !!(cloud.sb && cloud.user && cloud.role);
 function cloudClient() {
@@ -3528,6 +3577,30 @@ function autoSkills(ds, assigned) {
 /* Nov 10, 2026 (Dylan: "is it auto assigned for today as well"): 🛠️ Extra help puts itself on his day. Any spelling word he missed
    on today's on-screen worksheets (this device's results; not the school's own sheets, Nov 16) becomes a Fix My Spelling Mistakes sheet (hear it, trace it, spell it),
    until he has spelled it in one after the miss. Skipped when a grown-up assigned one for today. Saved as study-fixit-auto for do.html. */
+/* Nov 30, 2026 (Dylan: "I like options 1, 2, and 3. But I want it as like optional help… auto adds if he gets more than x wrong… I don't
+   want to add a lot to his day"): 🎯 Extra practice (optional). When he's made the same kind of mistake (study state "traps") as many times
+   as Parent Settings says (3 to start; 0 = off) in the last 14 days, that kind's practice pack (lessons.js L_OPT_PACKS; same titles here)
+   shows at the bottom of his day. Optional: never locks anything, never counts toward "done", and it's not on the Today page's list.
+   When he's done every sheet in the pack, the count for that kind starts over. */
+const OPT_PACKS = { ing: [['fix', '🎯 -ing and -ink words'], ['chain', '🎯 Word Chains: -ing and -ink'], ['sort', '🎯 ee or i? Listen and sort']],
+  qu: [['fix', '🎯 qu words']], ck: [['fix', '🎯 -ck words'], ['sort', '🎯 -ck or -ke? Listen and sort']], yend: [['fix', '🎯 Words that end in y']], vce: [['det', '🎯 Silent e Detective']] };
+const optN = () => { const n = (store('spell-settings') || {}).trapN; return n == null ? 3 : +n; };
+function autoOptional() {
+  const N = optN(); if (!(N > 0)) return [];
+  const T = store('study-traps') || { ev: [], cleared: {} }, since = Date.now() - 14 * 864e5, logs = allLog('sheet-log');
+  const out = []; let changed = false;
+  Object.keys(OPT_PACKS).forEach(p => {
+    const ev = (T.ev || []).filter(e => e.p === p && e.t > Math.max(since, (T.cleared || {})[p] || 0)).sort((a, b) => a.t - b.t);
+    if (ev.length < N) return;
+    const start = ymd(ev[N - 1].t), words = [...new Set(ev.map(e => e.w))];
+    const items = OPT_PACKS[p].map(([k, title]) => ({ id: `opt-${p}-${k}-${start}`, title, optional: true, kind: p, why: `${ev.length} mistakes like this lately: ${words.slice(0, 5).join(', ')}` }));
+    items.forEach(a => { a.done = logs.filter(l => l.aid === a.id).sort((x, y) => y.t - x.t)[0] || null; });
+    if (items.every(a => a.done)) { if (cloud.role === 'kid' && !TESTDAY()) { T.cleared = { ...(T.cleared || {}), [p]: Math.max(...items.map(a => a.done.t)) }; changed = true; } return; }
+    out.push(...items);
+  });
+  if (changed) store('study-traps', T);
+  return out;
+}
 const FIXIT_TITLE = '🛠️ Let’s fix our mistakes from earlier';
 function autoFixit(ds, assigned) {
   if (assigned.some(a => a.tool === 'fixit')) return null;
@@ -3720,6 +3793,10 @@ function renderKidHome() {
     $(st.el).innerHTML = `<h3 class="kid-h">${esc(st.label)}</h3>${body}`;
   });
   STAGES.forEach(st => { if (st.el) $(st.el).hidden = !st.on; });
+  // 🎯 Extra practice (optional), Nov 30: at the bottom, never locked, not counted
+  const opt = autoOptional();
+  $('kidOptional').hidden = !opt.length;
+  $('kidOptional').innerHTML = opt.length ? `<h3 class="kid-h">🎯 Extra practice <small>(optional)</small></h3>${opt.map(a => `<button type="button" class="kbtn opt${a.done ? ' done' : ''}" data-href="do.html?a=${encodeURIComponent(a.id)}"><span>${a.done ? '✓ ' : ''}${esc(a.title.replace(/^🎯\s*/, ''))}</span><small>${a.done ? 'Done! You can do it again.' : 'Only if you want to'}</small></button>`).join('')}` : '';
   // sight words: the Start button, locked until the steps before it are done
   const ws = STAGES.find(st => st.k === 'words');
   $('kidWordsH').textContent = ws.label || 'Today’s sight words';
@@ -3756,7 +3833,7 @@ function renderKidHome() {
   $('kidDone').hidden = true;
   // v2 (Nov 29, 2026): the same day, drawn as one path with one big Next (renderKidHomeV2). Everything above still runs, so the order,
   // the locks, the automatic Friday / Money / Clock / Extra help items and what counts as done are exactly v1's.
-  window.__kidDay = { sheets, words, fin, wordsDone, wordsTodo, total, nDone, href, href2, doneFor, doneLine, stageOf, chores: ch };
+  window.__kidDay = { sheets, words, fin, wordsDone, wordsTodo, total, nDone, href, href2, doneFor, doneLine, stageOf, chores: ch, opt };
   if (window.STUDY_V2) renderKidHomeV2(); else $('kidV2').hidden = true;
 }
 /* ---- v2 home (Nov 29, 2026; Dylan: "swap to v2"). One path down the left (done ✓, up next, later), one big Next on the right that opens
@@ -3794,6 +3871,7 @@ function renderKidHomeV2() {
       <p class="v2-day">${esc(now.toLocaleDateString(undefined, { weekday: 'long' }))} · ${greet}</p>
       <h2 class="v2-hi">${kidName() ? `Hi ${esc(kidName())}!` : 'Your day'}</h2>
       ${rows.length ? `<ol class="v2-path">${rows.map(rowHtml).join('')}</ol>` : '<p class="v2-none">Nothing yet. Ask a grown-up to add today’s work.</p>'}
+      ${(D.opt || []).length ? `<div class="v2-opt"><h3>🎯 Extra practice <small>only if you want to</small></h3>${D.opt.map(a => `<button type="button" class="v2-optb${a.done ? ' done' : ''}" data-href="do.html?a=${encodeURIComponent(a.id)}"><b>${a.done ? '✓ ' : ''}${esc(a.title.replace(/^🎯\s*/, ''))}</b><small>${a.done ? 'Done! You can do it again.' : 'Optional'}</small></button>`).join('')}</div>` : ''}
     </div>
     <div class="v2-right">
       ${!rows.length ? '' : !todo ? `<div class="v2-alldone"><b>All done today!</b><span>Great job. Go play!</span></div>`
