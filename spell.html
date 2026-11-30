@@ -2000,7 +2000,8 @@ function renderBankBox() {
   $('confChips').innerHTML = rows(conf, m => m.confirmedAt || m.at, '✓✓');
 }
 $('bankAuto').onchange = () => { const b = sightBank(); if (!b) return; b.auto = $('bankAuto').checked; store('sight-bank', b); };
-$('bankAddBtn').onclick = () => { const b = sightBank(); if (!b) return; const add = parseList($('bankAdd').value).filter(w => !b.bank.includes(w) && !b.current.some(c => c.w === w) && !b.mastered.some(m => m.w === w) && !(b.learning || []).some(l => l.w === w)); b.bank.push(...add); if (add.length >= (b.size || 6)) sightCycleOff(b); store('sight-bank', b);   // Nov 30: a word or two joins the cycle at the front; a whole new list goes back to the normal bank $('bankAdd').value = ''; renderBankBox(); };
+// Nov 30: a word or two added while the cycle is on joins it at the front; a whole new list (6+) goes back to the normal bank
+$('bankAddBtn').onclick = () => { const b = sightBank(); if (!b) return; const add = parseList($('bankAdd').value).filter(w => !b.bank.includes(w) && !b.current.some(c => c.w === w) && !b.mastered.some(m => m.w === w) && !(b.learning || []).some(l => l.w === w)); b.bank.push(...add); if (add.length >= (b.size || 6)) sightCycleOff(b); store('sight-bank', b); $('bankAdd').value = ''; renderBankBox(); };
 $('bankAdd').onkeydown = e => { if (e.key === 'Enter') $('bankAddBtn').click(); };
 $('bankBox').addEventListener('click', e => {
   const b = sightBank(); if (!b) return;
