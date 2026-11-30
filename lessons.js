@@ -514,6 +514,10 @@ function L_silentE(w) {
    autoSchool (index.html) puts each on his day like the school sheets, but as 🛠️ Extra help (a.extra), not 📄 School.
    key must be unique; removing one on the Worksheets page keeps it off (autoSkip 'plan:<key>'). */
 const L_PLANNED = [
+  { key: 'heart-who-1201', day: '2026-12-01', tool: 'heart', title: '🛠️ Heart Word make-up: who', why: 'On Heart Word: what (11/30) he mapped w|h|at and picked wh as the heart part. Same skills on a new word: wh is one sound in one box.',
+    set: () => ({ word: 'who', parts: 'wh*|o*', row: 'who how why who hot when who what who him' }) },
+  { key: 'heart-what-1201', day: '2026-12-01', tool: 'heart', title: '🛠️ Heart Word make-up: what', why: 'On Heart Word: what (11/30) he got 1 of 3 right the first time (mapped w|h|at, picked wh as the heart part). A clean first try: wh is one sound, the a is the heart part.',
+    set: () => ({ word: 'what', parts: 'wh|a*|t', row: 'that what want what hat was what wait when what' }) },
   { key: 'silente-1201', day: '2026-11-30', tool: 'silente', title: '🛠️ Silent e Detective: not every e is silent', why: 'In “There are five cones at the gate.” (Lesson 59 Word Chains, 11/30) he tapped there along with five, cones and gate: he picks any word with an e in it.',
     set: () => ({ pairs: 'hat, hate\nfin, fine\nnot, note\ncut, cute\nrid, ride', heart: 'there, are, have, were, where',
       words: 'there, gate, the, five, are, bike, she, home, were, ten, tune, have, bed, cake, we, slide' }) },
