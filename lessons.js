@@ -514,6 +514,8 @@ function L_silentE(w) {
    autoSchool (index.html) puts each on his day like the school sheets, but as 🛠️ Extra help (a.extra), not 📄 School.
    key must be unique; removing one on the Worksheets page keeps it off (autoSkip 'plan:<key>'). */
 const L_PLANNED = [
+  { key: 'quack-1130', day: '2026-11-30', tool: 'fixit', title: '🛠️ Fix it: quack (q and u go together)', why: 'On the school quiz “6.11 Quiz: Spelling List 4” he wrote “qack” for quack (lock and rock were right). Q almost always has a u with it: qu. Practice before he retakes it.',
+    set: () => ({ words: 'quack: qack, quick, quit, quilt', trace: '2' }) },
   { key: 'senses-1130', day: '2026-11-30', tool: 'compare', title: '🛠️ Haiku senses: see, hear or smell?', why: 'On the school quiz “6.11 Check-In: Seasons Haiku” (What helps readers hear something?) he picked “Red, yellow, orange, and brown” instead of “Acorns hit the ground.” Practice before he retakes it.',
     set: () => ({ heading: 'Haiku senses: see, hear or smell?', inst: 'Read each haiku line out loud. Does it help you SEE something, HEAR something, or SMELL something? A sound is something you hear: acorns hitting the ground make a sound.',
       cols: 'What does this line help you do? | see | hear | smell', rowHead: 'Haiku lines',
