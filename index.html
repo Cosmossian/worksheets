@@ -327,14 +327,46 @@ body.schoolmode .tabs { display: none; }
 .previewbar { display: flex; gap: 8px; justify-content: space-between; }
 .schoolhead { background: #3A2E0C; border: 1px solid #B7791F; color: #FDE68A; border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; font: 700 15px Fredoka, sans-serif; }
 @media (max-width: 900px) { .rightcol { order: -1; } }
-@media print { .rightcol { display: block; } .schoollist, .previewbar, .folders { display: none !important; } .workspace.school .preview { display: block !important; } }
+/* ---------- v2 Worksheets picker (Nov 30, 2026, Dylan: "clean up the worksheets tab… a lot of tabs… make it v2affied") ----------
+   One search box, a Most used row, School sheets, and every worksheet under its subject (folded). It replaces the subject row, the
+   School Assigned / Templates buttons and the long row of worksheet tabs (still in the page, hidden; the rest of the page works the same). */
+body.wsv2 .classes, body.wsv2 .folders, body.wsv2 .tabs { display: none !important; }
+.wsp { padding: 4px 24px 14px; display: flex; flex-direction: column; gap: 12px; }
+.wsp-top { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.wsp-cur { flex: 1; min-width: 240px; display: flex; align-items: center; gap: 12px; background: var(--surface); border: 2px solid var(--study); border-radius: 18px; padding: 10px 16px; }
+.wsp-cur b { font: 700 22px Fredoka, sans-serif; } .wsp-cur small { display: block; font: 600 14px Fredoka, sans-serif; color: var(--muted); }
+.wsp-cur .wsp-ic { font-size: 28px; }
+.wsp-search { flex: 1; min-width: 240px; position: relative; }
+.wsp-search input { width: 100%; box-sizing: border-box; font: 600 18px Fredoka, sans-serif; padding: 14px 16px 14px 46px; border-radius: 18px; border: 2px solid var(--line); background: var(--field); color: var(--ink); }
+.wsp-search input:focus { border-color: var(--study); outline: none; }
+.wsp-search span { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 18px; pointer-events: none; }
+.wsp-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.wsp-row > b { font: 700 14px Fredoka, sans-serif; color: var(--muted); margin-right: 4px; }
+.wsp-chip { font: 700 16px Fredoka, sans-serif; padding: 9px 16px; border-radius: 999px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.wsp-chip:hover { border-color: var(--field-line); } .wsp-chip.on { background: var(--study); border-color: var(--study); color: #fff; }
+.wsp-chip.school { border-color: #B7791F; background: #2A2109; color: #FDE68A; } .wsp-chip.school.on { background: #B7791F; color: #fff; }
+.wsp-chip i { font-style: normal; font: 700 11px Fredoka, sans-serif; color: #34D399; background: #0F2E25; border-radius: 999px; padding: 1px 7px; }
+.wsp-chip.on i { background: rgba(255,255,255,.18); color: #fff; }
+.wsp-all { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 6px 14px; }
+.wsp-all > summary { font: 700 16px Fredoka, sans-serif; cursor: pointer; padding: 8px 0; color: var(--ink); list-style: none; } .wsp-all > summary::-webkit-details-marker { display: none; }
+.wsp-all > summary::before { content: '▸ '; color: var(--muted); } .wsp-all[open] > summary::before { content: '▾ '; }
+.wsp-sub { display: grid; grid-template-columns: 170px 1fr; gap: 8px 14px; padding: 8px 0; border-top: 1px solid var(--line); align-items: start; }
+.wsp-sub > h4 { margin: 8px 0 0; font: 700 16px Fredoka, sans-serif; color: var(--muted); }
+.wsp-hits { display: flex; flex-direction: column; gap: 6px; }
+.wsp-hit { text-align: left; display: flex; gap: 12px; align-items: center; background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 10px 14px; color: var(--ink); cursor: pointer; }
+.wsp-hit:hover { border-color: var(--study); } .wsp-hit b { font: 700 17px Fredoka, sans-serif; } .wsp-hit small { display: block; color: var(--muted); font-size: 13px; line-height: 1.3; }
+.wsp-hit .wsp-tag { margin-left: auto; font: 700 12px Fredoka, sans-serif; color: var(--muted); white-space: nowrap; }
+.wsp-none { color: var(--muted); padding: 6px 2px; }
+@media (max-width: 700px) { .wsp { padding: 4px 12px 12px; } .wsp-sub { grid-template-columns: 1fr; } }
+@media print { .wsp { display: none !important; } .rightcol { display: block; } .schoollist, .previewbar, .folders { display: none !important; } .workspace.school .preview { display: block !important; } }
 </style>
 </head>
-<body class="authwait">
+<body class="authwait wsv2">
 <header class="app-header">
   <h1>The Study</h1>
-  <div class="hdr-btns"><button type="button" class="hdr-btn" data-href="today.html">📋 Today (v2)</button><button class="hdr-btn day" id="dayBtn">👀 Review Child’s Day</button><button type="button" class="hdr-btn" data-href="spell.html#review">Parent Review</button><button type="button" class="hdr-btn" data-href="spell.html#settings">⚙️ Parent Settings</button><button class="hdr-btn" id="switchUser">↺ Switch user</button></div>
+  <div class="hdr-btns"><button type="button" class="hdr-btn" data-href="today.html">📋 Today</button><button class="hdr-btn day" id="dayBtn">👀 Review Child’s Day</button><button type="button" class="hdr-btn" data-href="spell.html#review">Parent Review</button><button type="button" class="hdr-btn" data-href="spell.html#settings">⚙️ Parent Settings</button><button class="hdr-btn" id="switchUser">↺ Switch user</button></div>
 </header>
+<section class="wsp" id="wsp" aria-label="Pick a worksheet"></section>
 <nav class="classes" id="classes" aria-label="Classes"></nav>
 <div class="autonote" id="autoNote" hidden></div>
 <div class="folders" id="folders" role="group" aria-label="School Assigned or Templates"></div>
@@ -1277,7 +1309,71 @@ function renderClasses() {
   document.querySelectorAll('.tabs [data-tool]:not([data-day])').forEach(b => { const tag = b.querySelector('.onday'); if (on.tools.has(b.dataset.tool)) { if (!tag) b.insertAdjacentHTML('beforeend', '<span class="onday">✓ On his day</span>'); } else if (tag) tag.remove(); });
   document.querySelectorAll('.tabs [data-day]').forEach(a => { const tag = a.querySelector('.onday'); if (on[a.dataset.day]) { if (!tag) a.insertAdjacentHTML('beforeend', '<span class="onday">✓ On his day</span>'); } else if (tag) tag.remove(); });
   document.querySelectorAll('.tabs [data-tool]').forEach(b => { b.hidden = !inCls(b.dataset.tool, cls); });
+  renderPicker();
 }
+/* ---------- v2 Worksheets picker (Nov 30, 2026) ---------- */
+const WSP_ICON = Object.fromEntries(CLASSES.map(c => [c.id, c.icon]));
+const WSP_FIRST = ['fixit', 'heart', 'silente', 'chains', 'story', 'letter', 'daily', 'coins'];   // Most used until the page learns his grown-up's own
+let wspQuery = '';
+function wspName(t) {
+  const b = document.querySelector(`.tabs [data-tool="${t}"]`);
+  if (b) { const c = b.cloneNode(true); c.querySelectorAll('.onday').forEach(x => x.remove()); const n = c.textContent.trim(); if (n) return n; }
+  return (LT[t] && LT[t].name) || t;
+}
+const wspTools = () => [...new Set(CLASSES.flatMap(c => c.tools))].filter(t => t !== 'mtest');
+const wspHelp = t => String((LT[t] && LT[t].help) || '').replace(/<[^>]+>/g, '');
+function wspUse(t) { try { const u = JSON.parse(localStorage.getItem('ws-use') || '{}'); u[t] = (u[t] || 0) + 1; localStorage.setItem('ws-use', JSON.stringify(u)); } catch (e) { } }
+function wspMost() {
+  let u = {}; try { u = JSON.parse(localStorage.getItem('ws-use') || '{}'); } catch (e) { }
+  const all = wspTools(), used = all.filter(t => u[t]).sort((a, b) => u[b] - u[a]);
+  return [...new Set([...used, ...WSP_FIRST.filter(t => all.includes(t))])].slice(0, 8);
+}
+function wspOpen(t) {
+  wspUse(t); wspQuery = ''; state.wspAllOpen = false; state.cls = classOf(t);
+  state.folders = { ...(state.folders || {}), [state.cls]: 'templates' }; state.tool = t; showPv = false; schoolOpen = false;
+  save(); history.replaceState(null, '', '#' + t); renderPanel(); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function wspSchool() {
+  wspQuery = ''; const cls = state.cls || classOf(state.tool);
+  state.folders = { ...(state.folders || {}), [cls]: 'school' }; state.schoolAll = true; showPv = false; schoolOpen = false;
+  save(); renderPanel();
+}
+function renderPicker() {
+  const el = document.getElementById('wsp'); if (!el) return;
+  const on = onDay || { tools: new Set(), daily: false, spellq: false };
+  const isOn = t => on.tools.has(t) || (t === 'daily' && on.daily) || (t === 'helper' && on.spellq);
+  const cls = state.cls || classOf(state.tool), school = folderOf(cls) === 'school', cur = state.tool;
+  const c = CLASSES.find(x => x.id === classOf(cur)) || CLASSES[3];
+  const chip = t => `<button type="button" class="wsp-chip${!school && t === cur ? ' on' : ''}" data-wsp="${t}">${esc(wspName(t))}${isOn(t) ? '<i>✓ on his day</i>' : ''}</button>`;
+  const hit = t => `<button type="button" class="wsp-hit" data-wsp="${t}"><span>${WSP_ICON[classOf(t)] || '📄'}</span><span><b>${esc(wspName(t))}</b>${wspHelp(t) ? `<small>${esc(wspHelp(t).slice(0, 120))}${wspHelp(t).length > 120 ? '…' : ''}</small>` : ''}</span><span class="wsp-tag">${isOn(t) ? '✓ on his day' : esc((CLASSES.find(x => x.id === classOf(t)) || {}).name || '')}</span></button>`;
+  const q = wspQuery.trim().toLowerCase();
+  let body;
+  if (q) {
+    const words = q.split(/\s+/), hay = t => `${wspName(t)} ${wspHelp(t)} ${(CLASSES.find(x => x.id === classOf(t)) || {}).name || ''} ${t}`.toLowerCase();
+    const hits = wspTools().filter(t => words.every(w => hay(t).includes(w))).sort((a, b) => (wspName(b).toLowerCase().includes(q) ? 1 : 0) - (wspName(a).toLowerCase().includes(q) ? 1 : 0));
+    body = `<div class="wsp-hits">${hits.map(hit).join('') || `<p class="wsp-none">No worksheet matches “${esc(wspQuery)}”. Try a word like spelling, silent e, money or story.</p>`}</div>`;
+  } else {
+    body = `<div class="wsp-row"><b>Most used</b>${wspMost().map(chip).join('')}</div>
+      <div class="wsp-row"><button type="button" class="wsp-chip school${school ? ' on' : ''}" data-wsp-school>📄 School sheets by date</button></div>
+      <details class="wsp-all" id="wspAll"${state.wspAllOpen ? ' open' : ''}><summary>All worksheets (${wspTools().length}), by subject</summary>
+        ${CLASSES.filter(x => x.tools.length).map(x => `<div class="wsp-sub"><h4>${x.icon} ${esc(x.name)}</h4><div class="wsp-row">${x.tools.filter(t => t !== 'mtest').map(chip).join('')}</div></div>`).join('')}
+      </details>`;
+  }
+  const focused = document.activeElement && document.activeElement.id === 'wspQ';
+  el.innerHTML = `<div class="wsp-top">
+      <div class="wsp-cur"><span class="wsp-ic">${school ? '📄' : c.icon}</span><span><small>${school ? 'Now showing' : 'Now editing · ' + esc(c.name)}</small><b>${school ? 'School sheets by date' : esc(wspName(cur))}</b></span></div>
+      <label class="wsp-search"><span aria-hidden="true">🔎</span><input id="wspQ" type="search" placeholder="Find a worksheet (spelling, silent e, money, story…)" value="${esc(wspQuery)}" autocomplete="off" spellcheck="false"></label>
+    </div>${body}`;
+  const inp = document.getElementById('wspQ');
+  if (focused) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+}
+document.getElementById('wsp').addEventListener('input', e => { if (e.target.id !== 'wspQ') return; wspQuery = e.target.value; renderPicker(); });
+document.getElementById('wsp').addEventListener('keydown', e => { if (e.target.id === 'wspQ' && e.key === 'Escape') { wspQuery = ''; renderPicker(); } });
+document.getElementById('wsp').addEventListener('click', e => {
+  const t = e.target.closest('[data-wsp]'); if (t) return wspOpen(t.dataset.wsp);
+  if (e.target.closest('[data-wsp-school]')) return wspSchool();
+});
+document.getElementById('wsp').addEventListener('toggle', e => { if (e.target.id === 'wspAll') { state.wspAllOpen = e.target.open; save(); } }, true);
 document.getElementById('classes').addEventListener('click', e => {
   const b = e.target.closest('[data-cls]'); if (!b) return;
   const c = CLASSES.find(x => x.id === b.dataset.cls);
