@@ -1521,9 +1521,45 @@ const dailyWords = () => { const b = sightBank(); return b && b.current.length ?
 function bankSetCurrent(words) {   // the grown-up typed today's words: keep each word's start day, new ones start today
   const b = sightBank(); if (!b) return;
   const keep = Object.fromEntries(b.current.map(x => [x.w, x.since]));
+  if (b.cycleOn) { const passed = new Set(b.mastered.map(m => m.w)); b.learning = [...(b.learning || []).filter(l => !words.includes(l.w)), ...b.current.filter(c => !words.includes(c.w) && !passed.has(c.w))]; }   // Nov 30: in the cycle, words taken off today stay in it
   b.current = words.map(w => ({ w, since: keep[w] || ymd(Date.now()) }));
   b.bank = b.bank.filter(w => !words.includes(w)); b.mastered = b.mastered.filter(m => !words.includes(m.w));
   store('sight-bank', b);
+}
+/* Nov 30, 2026 (Dylan: "He has 0 words left in his bank… cycle through the unmastered words. 6 a day like we were doing"):
+   when the bank runs out, his 6 words cycle through every word that isn't Mastered yet: the words he's still learning plus the
+   Passed ones (right on a daily quiz, not yet confirmed on a Mastered Words Test). 6 new ones each school day, oldest first, going
+   round and round. A word leaves the cycle when the Mastered Words Test confirms it. Words that come back to the bank (a miss on
+   the Mastered Words Test) join the cycle at the front. Adding words to the bank by hand ends the cycle (the words he's still learning
+   go to the end of the bank). Picked once a day on his device (when his start screen opens), then synced. */
+function sightCycle() {
+  const b = sightBank(), today = ymd(Date.now()); if (!b || b.auto === false || !isWeekday(today)) return false;
+  b.learning = b.learning || [];
+  if (!b.cycleOn && (b.bank.length || !(b.mastered.some(m => !m.confirmed) || b.learning.length))) return false;
+  if (b.cycle && b.cycle.day === today) return false;
+  if ((store('spell-check-log') || []).some(r => ymd(r.t) === today)) return false;   // he already took today's quiz: new words start next school day
+  const size = b.size || 6, since = {};
+  b.current.forEach(c => { since[c.w] = c.since; }); b.learning.forEach(l => { since[l.w] = l.since; });
+  const passed = b.mastered.filter(m => !m.confirmed).sort((x, y) => (x.at || '').localeCompare(y.at || '') || x.w.localeCompare(y.w)).map(m => m.w);
+  const isPassed = new Set(passed);
+  const back = b.bank.filter(w => !isPassed.has(w)); b.bank = [];   // came back from the Mastered Words Test: front of the cycle
+  const learn = [...new Set([...back, ...b.learning.map(l => l.w), ...b.current.map(c => c.w)])].filter(w => !isPassed.has(w));
+  const pool = [...new Set([...learn, ...passed])]; if (!pool.length) return false;
+  const shown = new Set(b.current.map(c => c.w));
+  let q = ((b.cycle && b.cycle.queue) || []).filter(w => pool.includes(w));
+  back.forEach(w => { if (!q.includes(w)) q.unshift(w); });
+  if (q.length < Math.min(size, pool.length)) { const rest = pool.filter(w => !q.includes(w)); q = [...q, ...rest.filter(w => !shown.has(w)), ...rest.filter(w => shown.has(w))]; }
+  const pick = q.slice(0, size); q = q.slice(size);
+  b.current = pick.map(w => ({ w, since: since[w] || today }));
+  b.learning = learn.filter(w => !pick.includes(w)).map(w => ({ w, since: since[w] || today }));
+  b.cycleOn = true; b.cycle = { day: today, queue: q };
+  store('sight-bank', b); return true;
+}
+function sightCycleOff(b) {   // words added to the bank by hand: back to the normal bank, his still-learning words at the end
+  if (!b.cycleOn) return;
+  const have = new Set([...b.bank, ...b.current.map(c => c.w)]);
+  b.bank.push(...(b.learning || []).map(l => l.w).filter(w => !have.has(w)));
+  b.learning = []; b.cycleOn = false; delete b.cycle;
 }
 /* Points: a list of every gain and loss, so a grown-up can show him exactly where his points came from */
 const pointsLog = () => ((store('study-points') || {}).log || []);
@@ -1608,7 +1644,12 @@ function applyMastery(results, checkId) {
   results.forEach(r => {
     const w = r.word.toLowerCase(), cur = b.current.find(c => c.w === w); if (!cur) return;
     const n = schoolDay(cur.since);
-    if (r.ok) {
+    const was = b.mastered.find(m => m.w === w);   // Nov 30: a Passed word back in the cycle (word bank empty)
+    if (r.ok && was) {
+      gained += 1; was.at = day;   // fresh again, so it's in this week's Mastered Words Test
+      entries.push({ t, day, pts: 1, kind: 'quiz', word: w, why: `Review: still spelled “${w}” right on the quiz`, ref: checkId });
+      b.current = b.current.filter(c => c.w !== w);
+    } else if (r.ok) {
       const pts = wordPoints(cur.since); gained += pts;
       entries.push({ t, day, pts, kind: 'quiz', word: w, why: `Spelled “${w}” right on the quiz, day ${n} on his list`, ref: checkId });
       b.current = b.current.filter(c => c.w !== w); b.mastered.push({ w, at: day, confirmed: false });
@@ -1948,7 +1989,7 @@ function renderBankBox() {
   const b = sightBank(); $('bankBox').hidden = !b || cloud.role === 'kid'; if (!b) return;
   $('bankAuto').checked = b.auto !== false; $('bankSize').textContent = b.size || 6;
   $('bankCount').textContent = `${b.bank.length} word${b.bank.length === 1 ? '' : 's'}`;
-  $('bankChips').innerHTML = b.bank.map((w, i) => `<span class="chip">${i === 0 ? '<i>next</i>' : ''}${esc(w)}<button data-unbank="${esc(w)}" aria-label="Remove ${esc(w)} from the bank">✕</button></span>`).join('') || '<small class="note">The bank is empty. Add words below.</small>';
+  $('bankChips').innerHTML = b.bank.map((w, i) => `<span class="chip">${i === 0 ? '<i>next</i>' : ''}${esc(w)}<button data-unbank="${esc(w)}" aria-label="Remove ${esc(w)} from the bank">✕</button></span>`).join('') || (b.cycleOn ? `<small class="note">The bank is empty, so his 6 words cycle through every word that isn’t Mastered yet (${(b.learning || []).length + b.current.length} still learning, ${b.mastered.filter(m => !m.confirmed).length} Passed): 6 new ones each school day. Adding words here goes back to the normal bank.</small>` : '<small class="note">The bank is empty. Add words below.</small>');
   const passed = b.mastered.filter(m => !m.confirmed), conf = b.mastered.filter(m => m.confirmed);
   const fmt = d => { const [y, m, dd] = String(d || '').split('-'); return y ? `${m}/${dd}/${y.slice(2)}` : 'Before'; };
   const rows = (list, dateOf, mark) => { const by = {}; list.forEach(m => (by[dateOf(m) || ''] = by[dateOf(m) || ''] || []).push(m));
@@ -1959,7 +2000,7 @@ function renderBankBox() {
   $('confChips').innerHTML = rows(conf, m => m.confirmedAt || m.at, '✓✓');
 }
 $('bankAuto').onchange = () => { const b = sightBank(); if (!b) return; b.auto = $('bankAuto').checked; store('sight-bank', b); };
-$('bankAddBtn').onclick = () => { const b = sightBank(); if (!b) return; const add = parseList($('bankAdd').value).filter(w => !b.bank.includes(w) && !b.current.some(c => c.w === w) && !b.mastered.some(m => m.w === w)); b.bank.push(...add); store('sight-bank', b); $('bankAdd').value = ''; renderBankBox(); };
+$('bankAddBtn').onclick = () => { const b = sightBank(); if (!b) return; const add = parseList($('bankAdd').value).filter(w => !b.bank.includes(w) && !b.current.some(c => c.w === w) && !b.mastered.some(m => m.w === w) && !(b.learning || []).some(l => l.w === w)); b.bank.push(...add); if (add.length) sightCycleOff(b); store('sight-bank', b); $('bankAdd').value = ''; renderBankBox(); };
 $('bankAdd').onkeydown = e => { if (e.key === 'Enter') $('bankAddBtn').click(); };
 $('bankBox').addEventListener('click', e => {
   const b = sightBank(); if (!b) return;
@@ -3538,7 +3579,7 @@ const KID_CLASSES = [
 ];
 const kidClassOf = a => KID_CLASSES.find(c => c.tools.includes(a.tool)) || KID_CLASSES.at(-1);
 function renderKidHome() {
-  pullTodayResults(); autoSchoolKid();
+  pullTodayResults(); autoSchoolKid(); sightCycle();
   const d = store('spell-daily') || {}, words = d.on === false || !isWeekday(ymd(Date.now())) ? [] : dailyWords();   // sight words: Monday to Friday
   const today = withToday('spell-check-log', store('spell-check-log') || []).filter(r => new Date(r.t).toDateString() === new Date().toDateString() && r.t > (d.resetAt || 0));   // "Reset today" starts his day fresh
   $('kidHi').textContent = kidName() ? `Hi ${kidName()}! 👋` : 'Hi! 👋';
