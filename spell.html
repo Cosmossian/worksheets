@@ -2890,7 +2890,12 @@ const RV_ONLY = (() => { try { const q = new URLSearchParams(location.search); r
 if (RV_ONLY) {
   document.body.classList.add('rv-embed');
   // tell the Today page how tall to make the drop-down (taller while ▶ Replay or See every answer is open)
-  const tell = () => { const big = [...document.querySelectorAll('.replay, .ph-wrap')].some(el => !el.hidden && getComputedStyle(el).display !== 'none'); window.parent.postMessage({ rvEmbed: RV_ONLY, big, h: big ? 0 : Math.max(60, Math.ceil(document.getElementById('reviewList').getBoundingClientRect().bottom + window.scrollY) + 12) }, location.origin); };   // the bottom of his card (scrollHeight came out ~16px)
+  // ▶ Replay / See every answer: the card's own frame goes full screen (works even if the Today page around it is an older copy)
+  let wasBig = false;
+  const fullFrame = big => { const f = window.frameElement; if (!f || big === wasBig) return; wasBig = big;
+    if (big) { f.dataset.oldStyle = f.getAttribute('style') || ''; f.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1000;border:0;background:#0E151D'; try { f.ownerDocument.body.style.overflow = 'hidden'; } catch (e) { } }
+    else { f.setAttribute('style', f.dataset.oldStyle || ''); try { f.ownerDocument.body.style.overflow = ''; } catch (e) { } } };
+  const tell = () => { const big = [...document.querySelectorAll('.replay, .ph-wrap')].some(el => !el.hidden && getComputedStyle(el).display !== 'none'); fullFrame(big); window.parent.postMessage({ rvEmbed: RV_ONLY, big, h: big ? 0 : Math.max(60, Math.ceil(document.getElementById('reviewList').getBoundingClientRect().bottom + window.scrollY) + 12) }, location.origin); };   // the bottom of his card (scrollHeight came out ~16px)
   new MutationObserver(() => requestAnimationFrame(tell)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'open'] });
   setInterval(tell, 1500); window.addEventListener('load', tell); new ResizeObserver(() => tell()).observe(document.body);
 }
