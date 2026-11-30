@@ -3569,11 +3569,11 @@ async function pullTodayResults(day = '') {   // day (YYYY-MM-DD, for a grown-up
   } catch (e) { } finally { todayPulling = false; }
 }
 /* Nov 19, 2026: school sheets go on his day by themselves. do.html?autoschool=1 (it has lessons.js) adds today's to his list
-   from his own device; then his list is pulled again. At most every 10 minutes, and again when the day changes. */
+   from his own device; then his list is pulled again. At most every 2 minutes (Nov 30; was 10), and again when the day changes. */
 let autoSchoolAt = 0, autoSchoolDay = '';
 function autoSchoolKid() {
   if (cloud.role !== 'kid' || !cloudMember() || sessionStorage.getItem('study-testday')) return;
-  const d = ymd(Date.now()); if (d === autoSchoolDay && Date.now() - autoSchoolAt < 600000) return;
+  const d = ymd(Date.now()); if (d === autoSchoolDay && Date.now() - autoSchoolAt < 120000) return;   // Nov 30: every 2 minutes (was 10), so sheets added during the day show up sooner
   autoSchoolAt = Date.now(); autoSchoolDay = d;
   const old = $('autoSchoolFrame'); if (old) old.remove();
   const f = document.createElement('iframe'); f.id = 'autoSchoolFrame'; f.hidden = true; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
