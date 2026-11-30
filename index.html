@@ -87,7 +87,7 @@ textarea { resize: vertical; min-height: 44px; }
 .btn-small { font-size: 14px; padding: 6px 12px; min-height: 36px; background: #2A3A4E; color: var(--ink); }
 .btn-small:hover { background: #34475E; } .btn-print:hover { background: #4A8BE6; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
-body.authwait .tabs, body.authwait .classes, body.authwait .workspace, body.authwait .hdr-btns { visibility: hidden; }
+body.authwait .tabs, body.authwait .classes, body.authwait .workspace, body.authwait .hdr-btns, body.authwait .study-nav, body.authwait .wsp { visibility: hidden; }
 .onscreen { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
 .onscreen h3 { margin: 0 0 4px; font: 700 18px Fredoka, sans-serif; color: var(--navy); }
 .btn-assign { background: #0F9F8F; color: #FFFFFF; } .btn-assign:hover { background: #12B5A3; }
@@ -364,7 +364,7 @@ body.wsv2 .classes, body.wsv2 .folders, body.wsv2 .tabs { display: none !importa
 <body class="authwait wsv2">
 <header class="app-header">
   <h1>The Study</h1>
-  <div class="hdr-btns"><button type="button" class="hdr-btn" data-href="today.html">📋 Today</button><button class="hdr-btn day" id="dayBtn">👀 Review Child’s Day</button><button type="button" class="hdr-btn" data-href="spell.html#review">Parent Review</button><button type="button" class="hdr-btn" data-href="spell.html#settings">⚙️ Parent Settings</button><button class="hdr-btn" id="switchUser">↺ Switch user</button></div>
+  <nav class="study-nav" data-cur="worksheets" aria-label="The Study"></nav>
 </header>
 <section class="wsp" id="wsp" aria-label="Pick a worksheet"></section>
 <nav class="classes" id="classes" aria-label="Classes"></nav>
@@ -421,7 +421,7 @@ body.wsv2 .classes, body.wsv2 .folders, body.wsv2 .tabs { display: none !importa
     <div class="preview" id="preview" aria-label="Worksheet preview"></div>
   </div>
 </main>
-<script src="study-ui.js?v=3"></script>
+<script src="study-ui.js?v=4"></script>
 <script src="v2.js?v=9"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -1539,13 +1539,14 @@ async function openDay(ds) {
       const b = e.target.closest('[data-tryday]'); if (!b) return; const a = S.sheets.list[+b.dataset.tryday]; lsSet('study-sheet-try', { ...a, id: 'try' }); window.open('do.html?try=1', '_blank'); };
   } catch (e) { list.innerHTML = `<p class="help">Couldn’t load his day right now (${esc(e.message || e)}).</p>`; }
 }
-document.getElementById('dayBtn').onclick = () => openDay();
+/* Nov 30: 👀 Review Child's Day is in the shared top bar (study-ui.js studyNav), which calls openDay(); index.html#day opens it on arrival */
+if (location.hash === '#day') setTimeout(() => openDay(), 600);
 document.getElementById('dayPrev').onclick = () => openDay(addDays(dayView, -1));
 document.getElementById('dayNext').onclick = () => openDay(addDays(dayView, 1));
 document.getElementById('dayToday').onclick = () => openDay();
 document.getElementById('dayClose').onclick = () => { document.getElementById('dayWrap').hidden = true; };
 document.getElementById('dayWrap').onclick = e => { if (e.target.id === 'dayWrap') e.target.hidden = true; };
-document.getElementById('switchUser').onclick = async () => { try { const sb = sbClient(); if (sb) await sb.auth.signOut(); } catch (e) { } location.href = 'spell.html'; };
+window.__switchUser = async () => { try { const sb = sbClient(); if (sb) await sb.auth.signOut(); } catch (e) { } location.href = 'spell.html'; };
 
 const EMBED = { daily: 'Daily Sight Words', helper: 'Spelling Helper', chores: 'Chore Chart' };
 const embedSrc = t => t === 'chores' ? 'chores.html?embed=1' : `spell.html?embed=1#${t}`;

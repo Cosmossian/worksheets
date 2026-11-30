@@ -12,6 +12,33 @@
       TAPS.take() on the result they save; Parent Review shows it under "🕒 Every tap, in order".
    4. Styles for the hold-to-talk button (speakNow in do.html / spell.html) and the Parent Review tap list. */
 (function () {
+/* ---------- 5. The grown-up's top bar (Nov 30, 2026, Dylan: "make all the buttons on each page of the study the same across the page")
+   Any <nav class="study-nav" data-cur="…"></nav> gets the same buttons in the same order, the page you're on lit up:
+   📋 Today · 🧩 Worksheets · 👀 Review Child's Day · 🗂️ Parent Review · ⚙️ Parent Settings · ↺ Switch user. */
+window.studyNav = function () {
+  const ITEMS = [['today', '📋 Today', 'today.html'], ['worksheets', '🧩 Worksheets', 'index.html'], ['day', '👀 Review Child’s Day', 'index.html#day'],
+    ['review', '🗂️ Parent Review', 'spell.html#review'], ['settings', '⚙️ Parent Settings', 'spell.html#settings'], ['switch', '↺ Switch user', '']];
+  if (!document.getElementById('studyNavCss')) {
+    const st = document.createElement('style'); st.id = 'studyNavCss';
+    st.textContent = `.study-nav { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      .study-nav button { font: 600 15px Fredoka, sans-serif; color: #E5ECF4; background: #1C2836; border: 2px solid #2B3A4D; border-radius: 999px; padding: 8px 15px; cursor: pointer; white-space: nowrap; }
+      .study-nav button:hover { border-color: #3A4B60; } .study-nav button.on { background: #3C7DD9; border-color: #3C7DD9; color: #fff; }
+      @media (max-width: 700px) { .study-nav { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 4px; } }`;
+    document.head.appendChild(st);
+  }
+  document.querySelectorAll('nav.study-nav').forEach(n => {
+    const cur = n.dataset.cur || '';
+    n.innerHTML = ITEMS.map(([k, label, href]) => `<button type="button" class="${k === cur ? 'on' : ''}"${k === cur ? ' aria-current="page"' : ''} data-nav="${k}"${href && k !== cur ? ` data-href="${href}"` : ''}>${label}</button>`).join('');
+  });
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.study-nav [data-nav]'); if (!b) return;
+  const k = b.dataset.nav;
+  if (k === 'switch') { e.preventDefault(); e.stopImmediatePropagation(); try { localStorage.removeItem('study-auth'); } catch (er) { } location.href = 'spell.html'; return; }   // signs out on this device
+  if (k === 'day' && typeof window.openDay === 'function') { e.preventDefault(); e.stopImmediatePropagation(); window.openDay(); return; }   // on the Worksheets page: open it right here
+  if (b.classList.contains('on') && (k === 'review' || k === 'settings') && window.studyNavGo) { e.preventDefault(); e.stopImmediatePropagation(); window.studyNavGo(k); }
+}, true);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => window.studyNav()); else window.studyNav();
   /* ---------- 1. Hard reload ---------- */
   const tidy = () => {   // take ?_r= back out of the address so it doesn't pile up (or end up in a bookmark)
     try { const u = new URL(location.href); if (u.searchParams.has('_r')) { u.searchParams.delete('_r'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } } catch (e) { }

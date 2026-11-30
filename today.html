@@ -70,18 +70,14 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
 .row[data-rv] { cursor: pointer; } .row[data-rv] .bd b::after { content: '  ▾ details'; font: 600 13px Fredoka, sans-serif; color: var(--muted); }
 .row[data-rv].open { background: #142744; } .row[data-rv].open .bd b::after { content: '  ▴ hide'; }
 .rv-drop { padding: 6px 14px 14px; border-bottom: 1px solid var(--line); background: #0F1822; }
-.rv-drop iframe { width: 100%; height: 160px; border: 0; display: block; background: transparent; }
+.rv-drop iframe.full { position: fixed; inset: 0; width: 100vw; height: 100vh !important; z-index: 1000; background: #0E151D; }
+.rv-drop iframe { width: 100%; height: 220px; border: 0; display: block; background: transparent; }
 </style>
 </head>
 <body class="authwait">
 <header class="app-header">
   <h1>The Study</h1>
-  <div class="hdr-btns">
-    <button type="button" class="hdr-btn on" aria-current="page">📋 Today</button>
-    <button type="button" class="hdr-btn" data-href="index.html">Worksheets</button>
-    <button type="button" class="hdr-btn" data-href="spell.html#review">Parent Review</button>
-    <button type="button" class="hdr-btn" data-href="spell.html#settings">⚙️ Parent Settings</button>
-  </div>
+  <nav class="study-nav" data-cur="today" aria-label="The Study"></nav>
 </header>
 <main>
   <div class="dayrow">
@@ -106,7 +102,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     </div>
   </div>
 </main>
-<script src="study-ui.js?v=3"></script>
+<script src="study-ui.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -158,7 +154,8 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || !e.data || !e.data.rvEmbed) return;
-  document.querySelectorAll('#timeline .rv-drop iframe').forEach(f => { if (f.dataset.key === e.data.rvEmbed && e.data.h > 0) f.style.height = Math.min(4000, e.data.h) + 'px'; });
+  // ▶ Replay / See every answer open: the drop-down takes the whole screen (Dylan: "its incredibly small"); closed: back to its card's height
+  document.querySelectorAll('#timeline .rv-drop iframe').forEach(f => { if (f.dataset.key !== e.data.rvEmbed) return; f.classList.toggle('full', !!e.data.big); document.body.style.overflow = document.querySelector('.rv-drop iframe.full') ? 'hidden' : ''; if (!e.data.big && e.data.h > 0) f.style.height = Math.min(4000, e.data.h) + 'px'; });
 });
 function draw(logs, agenda, S) {
   const by = k => logs.filter(r => r.kind === k).map(r => ({ ...r.data, _t: new Date(r.t).getTime(), _key: r.key }));
