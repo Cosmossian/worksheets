@@ -213,12 +213,15 @@ const LT = {
     fields: () => [
       { k: 'word', label: 'Word', type: 'text' },
       { k: 'parts', label: 'Its sounds (one box each)', type: 'text', help: 'Split with | and put * after the heart part: th|eir* for their, s|ai*|d for said.' },
-      { k: 'row', label: 'Find the word in this row', type: 'area', help: 'Words separated by spaces.' }
+      { k: 'row', label: 'Find the word in this row', type: 'area', help: 'Words separated by spaces.' },
+      { k: 'tip', label: 'Tip when he picks the wrong part (optional)', type: 'text', help: 'How the tricky part sounds compared with how it looks, like: In cat, a says /a/. In what, the a says /u/.' },
+      { k: 'more', label: 'More tricky-part practice (optional)', type: 'area', rows: 4, help: 'One word per line: word | its sounds with * | tip. Like: said | s|ai*|d | ai usually says /ay/, like in rain. In said it says /e/.' }
     ],
     acts: mode => mode === 'own' ? [['row', '🎲 Make a new row']] : [],
     act: (a, c) => { if (a === 'row') c.row = L_heartRow(c.word || 'said'); },
     title: c => `Heart Word: ${(c.word || '').trim() || '…'}`,
-    data: c => { const w = (c.word || '').trim(); let parts = L_parts(c.parts); if (parts.map(p => p.t).join('').toLowerCase() !== w.toLowerCase()) parts = [{ t: w, heart: true }]; return { word: w, parts, row: String(c.row || '').split(/\s+/).filter(Boolean) }; },
+    data: c => { const w = (c.word || '').trim(); let parts = L_parts(c.parts); if (parts.map(p => p.t).join('').toLowerCase() !== w.toLowerCase()) parts = [{ t: w, heart: true }]; const more = L_lines(c.more).map(l => l.split('|').map(x => x.trim())).filter(x => x.length >= 3).map(x => ({ w: x[0], parts: L_parts(x.slice(1, x.length - 1).join('|')), tip: x[x.length - 1] })).filter(m => m.w && m.parts.map(p => p.t).join('').toLowerCase() === m.w.toLowerCase() && m.parts.some(p => p.heart));
+      return { word: w, parts, row: String(c.row || '').split(/\s+/).filter(Boolean), tip: String(c.tip || '').trim(), more }; },
     check: d => d.word ? (d.row.some(x => x.toLowerCase() === d.word.toLowerCase()) ? '' : `Put “${d.word}” in the row at least once.`) : 'Type the word first.'
   },
   letter: {
@@ -514,6 +517,9 @@ function L_silentE(w) {
    autoSchool (index.html) puts each on his day like the school sheets, but as 🛠️ Extra help (a.extra), not 📄 School.
    key must be unique; removing one on the Worksheets page keeps it off (autoSkip 'plan:<key>'). */
 const L_PLANNED = [
+  { key: 'tricky-1201', day: '2026-12-01', tool: 'heart', title: '🛠️ Tricky parts: what, was, said, of, the', why: 'On Heart Word make-up: what (11/30) he picked t, then a, for the heart part, and tapped “when” for “what”. The question now says what a heart part is (the part that doesn’t sound the way it looks), with a tip, then 4 more words to practice it.',
+    set: () => ({ word: 'what', parts: 'wh|a*|t', row: 'when what wait what that want what hat what', tip: 'In cat, the a says /a/. In what, the a says /u/.',
+      more: 'was | w|a*|s | In cat, the a says /a/. In was, the a says /u/.\nsaid | s|ai*|d | In rain, ai says /ay/. In said, it says /e/.\nof | o*|f* | In of, the o says /u/ and the f says /v/. Both are tricky!\nthe | th|e* | In he, the e says /ee/. In the, it says /u/.' }) },
   { key: 'quack-1130', day: '2026-11-30', tool: 'fixit', title: '🛠️ Fix it: quack (q and u go together)', why: 'On the school quiz “6.11 Quiz: Spelling List 4” he wrote “qack” for quack (lock and rock were right). Q almost always has a u with it: qu. Practice before he retakes it.',
     set: () => ({ words: 'quack: qack, quick, quit, quilt', trace: '2' }) },
   { key: 'senses-1130', day: '2026-11-30', tool: 'compare', title: '🛠️ Haiku senses: see, hear or smell?', why: 'On the school quiz “6.11 Check-In: Seasons Haiku” (What helps readers hear something?) he picked “Red, yellow, orange, and brown” instead of “Acorns hit the ground.” Practice before he retakes it.',
@@ -1724,13 +1730,16 @@ LT.heart.run = () => {
     const hearts = parts.map((p, i) => p.heart ? i : -1).filter(i => i >= 0);
     if (hearts.length && hearts.length < parts.length) {
       const sel = new Set(), hp = []; let t2 = 0;
-      app.innerHTML = L_exactTag() + head(`Which part is the heart part, the part you have to learn by heart? Tap it.`) + `<div class="ls-tiles" id="hp">${parts.map((p, i) => `<button class="t" data-p="${i}">${L_esc(p.t)}</button>`).join('')}</div><div class="message" id="msg"></div>`;
-      say('Which part is the heart part? Tap it.', 0.95);
+      /* Nov 30, 2026 (Dylan: "This question is kind of confusing… make it make more sense"): say what a heart part IS (the part that
+         doesn't sound the way it looks), let him hear the word, and after a wrong tap give the word's tip (d.tip) */
+      app.innerHTML = L_exactTag() + head(`Say <b>${L_esc(w)}</b>. Which part is <b>tricky</b>? It doesn’t sound the way it looks, so you learn it by heart ♥. Tap it.`) + `<button class="btn" id="hearW2">${SPK}Hear it</button><div class="ls-tiles" id="hp">${parts.map((p, i) => `<button class="t" data-p="${i}">${L_esc(p.t)}</button>`).join('')}</div><div class="message" id="msg"></div>`;
+      $('hearW2').onclick = () => playWord(w);
+      await say(`Say ${w}. Which part doesn’t sound the way it looks? Tap it.`, 0.95);
       await new Promise(res => {
         $('hp').onclick = e => {
           const b = e.target.closest('[data-p]'); if (!b) return; const i = +b.dataset.p; if (sel.has(i)) return; hp.push(parts[i].t);
           if (hearts.includes(i)) { sel.add(i); b.classList.add('pick'); b.insertAdjacentHTML('beforeend', `<i class="hrt">${L_HEART(30)}</i>`); if (hearts.every(h => sel.has(h))) { setMsg('Yes! That’s the heart part.', 'good'); fb('Yes!', 1); $('hp').onclick = null; nextUp(1200).then(res); } }
-          else { t2++; shakeEl(b); setMsg(`“${parts[i].t}” sounds the way it looks. Which part is tricky?`, 'try'); }
+          else { t2++; shakeEl(b); const m = `“${parts[i].t}” sounds the way it looks. ${d.tip ? d.tip + ' ' : ''}Which part is tricky?`; setMsg(m, 'try'); say(m, 0.95); }
         };
       });
       mark('Map the Word', `Heart part of ${w}`, t2 === 0, hp[0], hearts.map(i => parts[i].t).join(', '), null, { text: `Which part of “${w}” is the heart part?`, choices: parts.map(p => p.t) }, hp);
@@ -1771,7 +1780,24 @@ LT.heart.run = () => {
     mark('Find the Word', `Every “${w}” in the row`, wrong.length === 0, wrong[0] || target, target, null, { text: row.join(' ') }, wrong.length ? wrong : [target]);
     partDone(wrong.length ? `Found all ${need} (${wrong.length} wrong tap${wrong.length > 1 ? 's' : ''}).` : `Found all ${need}, no wrong taps!`);
   };
-  PARTS = [{ name: 'Map the Word', run: mapP }, { name: 'Write It 3 Times', run: write3 }, { name: 'Write a Sentence', run: sentence }, { name: 'Find the Word', run: findP }];
+  /* Nov 30: more tricky-part practice (d.more): for each word, hear it, tap the part that doesn't sound the way it looks */
+  const trickyP = async () => {
+    for (const m of d.more) {
+      const hs = m.parts.map((p, i) => p.heart ? i : -1).filter(i => i >= 0), sel = new Set(), taps = []; let wr = 0;
+      app.innerHTML = L_exactTag() + head(`Say <b>${L_esc(m.w)}</b>. Which part doesn’t sound the way it looks? Tap it.`) + `<button class="btn" id="hearM">${SPK}Hear it</button><div class="ls-tiles" id="tp">${m.parts.map((p, i) => `<button class="t" data-p="${i}">${L_esc(p.t)}</button>`).join('')}</div><div class="message" id="msg"></div>`;
+      $('hearM').onclick = () => playWord(m.w); await playWord(m.w);
+      await new Promise(res => {
+        $('tp').onclick = e => {
+          const b = e.target.closest('[data-p]'); if (!b) return; const i = +b.dataset.p; if (sel.has(i)) return; taps.push(m.parts[i].t);
+          if (hs.includes(i)) { sel.add(i); b.classList.add('pick'); b.insertAdjacentHTML('beforeend', `<i class="hrt">${L_HEART(30)}</i>`); if (hs.every(h => sel.has(h))) { const ok = `Yes! ${m.tip}`; setMsg(ok, 'good'); fb('Yes!', 1); $('tp').onclick = null; say(ok, 0.95).then(() => wait(600)).then(res); } else setMsg('Yes! Is another part tricky too?', 'good'); }
+          else { wr++; shakeEl(b); const t = `“${m.parts[i].t}” sounds the way it looks. ${wr >= 2 ? m.tip + ' ' : ''}Try again.`; setMsg(t, 'try'); say(t, 0.95); }
+        };
+      });
+      mark('Tricky Parts', m.w, wr === 0, taps[0], hs.map(i => m.parts[i].t).join(', '), null, { text: `Which part of “${m.w}” doesn’t sound the way it looks?`, choices: m.parts.map(p => p.t) }, taps);
+    }
+    partDone('Tricky parts done!');
+  };
+  PARTS = [{ name: 'Map the Word', run: mapP }, ...(d.more && d.more.length ? [{ name: 'Tricky Parts', run: trickyP }] : []), { name: 'Write It 3 Times', run: write3 }, { name: 'Write a Sentence', run: sentence }, { name: 'Find the Word', run: findP }];
   return { intro: `Learn the heart word “${w}”.` };
 };
 
