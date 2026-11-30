@@ -144,6 +144,10 @@ button.res { width: 100%; font: inherit; color: inherit; cursor: pointer; }
 .app-header .review-btn { margin-left: auto; }
 .rv-day { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
 .rv-day h3 { margin: 0 0 8px; font: 700 21px Fredoka, sans-serif; color: var(--navy); }
+/* Nov 30, 2026 (Dylan: "parent review should just be drop downs under Today"): spell.html?embed=review&day=…&only=<sheet:id>#review
+   shows just that one item's Parent Review card, inside the Today page's drop-down (today.html) */
+body.rv-embed .app-header, body.rv-embed #reviewPts, body.rv-embed #reviewCal, body.rv-embed #review .card > h2, body.rv-embed #review .card > .help, body.rv-embed #review .card > .row, body.rv-embed .rv-asg, body.rv-embed #v2Help { display: none !important; }
+body.rv-embed { background: transparent; } body.rv-embed #review { padding: 0; margin: 0; max-width: none; } body.rv-embed #review .card { background: transparent; border: 0; padding: 0; margin: 0; box-shadow: none; }
 .rv-sec { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
 .rv-sec h4 { margin: 0 0 6px; font: 700 17px Fredoka, sans-serif; }
 .ans { margin-top: 0; }
@@ -2877,6 +2881,14 @@ $('rpNext').onclick = () => { if (!rp) return; if (rp.i < rp.steps.length - 1) {
 $('rpClose').onclick = () => { $('replay').hidden = true; rp = null; if (canTalk) speechSynthesis.cancel(); };
 document.addEventListener('keydown', e => { if ($('replay').hidden) return; if (e.key === 'ArrowRight') $('rpNext').click(); else if (e.key === 'ArrowLeft') $('rpBack').click(); else if (e.key === 'Escape') $('rpClose').click(); });
 let calSel = null;   // the day picked on Parent Review's calendar (today at first)
+const RV_ONLY = (() => { try { const q = new URLSearchParams(location.search); return q.get('embed') === 'review' && window.parent !== window ? (q.get('only') || '') : ''; } catch (e) { return ''; } })();
+if (RV_ONLY) {
+  document.body.classList.add('rv-embed');
+  // tell the Today page how tall to make the drop-down (taller while ▶ Replay or See every answer is open)
+  const tell = () => { const big = [...document.querySelectorAll('.replay, .ph-wrap')].some(el => !el.hidden && el.offsetParent !== null); window.parent.postMessage({ rvEmbed: RV_ONLY, h: big ? Math.max(720, document.body.scrollHeight) : document.getElementById('reviewList').scrollHeight + 8 }, location.origin); };
+  new MutationObserver(() => requestAnimationFrame(tell)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'open'] });
+  setInterval(tell, 1500);
+}
 async function renderReview(noPull) {
   const P0 = pointsSummary();
   { const cmR = calMonth.review || [new Date().getFullYear(), new Date().getMonth()], PM = monthPoints(cmR[0], cmR[1]), XM = pointsMax(cmR[0], cmR[1]), g = pointsGoal();
@@ -2898,6 +2910,7 @@ async function renderReview(noPull) {
   sheets.forEach(x => add(x.t, { t: x.t, kind: 'sheet', x }));
   const BUGS = bugList(); BUGS.forEach(x => add(x.t, { t: x.t, kind: 'bug', x }));
   const order = Object.values(days).sort((a, b) => b.t - a.t).filter(d => ymd(d.t) === calSel);   // only the day picked on the calendar
+  if (RV_ONLY) order.forEach(d => { d.items = d.items.filter(it => (it.kind === 'sheet' ? 'sheet:' : it.kind === 'fix' ? 'fix:' : it.kind === 'check' ? 'check:' : it.kind + ':') + (it.x && it.x.id) === RV_ONLY); });   // Today page drop-down: just this one
   const agendas = store('study-days') || {}, cm = calMonth.review || (calMonth.review = [new Date().getFullYear(), new Date().getMonth()]);
   $('reviewCal').innerHTML = monthCal(cm[0], cm[1], ds => { const s = dayStatus(ds, agendas); return { ...s, cls: s.cls + (ds === calSel ? ' sel' : '') }; }, 'review') + `<div class="cal-key"><span class="done">Done</span><span class="miss">Not done</span><span class="none">Nothing assigned</span><small>Gold ring = today. Tap a day to see what he did that day.</small></div>`;
   $('reviewDay').textContent = new Date(calSel + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) + (calSel === ymd(Date.now()) ? ' (today)' : '');
@@ -2918,7 +2931,7 @@ async function renderReview(noPull) {
       const all = allLogs.filter(l => l.aid === a.id && (RECUR.includes(a.tool) ? ymd(l.t) === calSel : ymd(l.t) <= calSel)).sort((x, y) => y.t - x.t), d = all[0], g = d && d.grade;
       const st = d ? `<span class="ok">✓ done${g ? `: ${esc(g.letter)} (${g.pct}%)` : ''}${all.length > 1 ? ` · ${all.length} tries (1 + ${all.length - 1} redo${all.length > 2 ? 's' : ''})` : ''}</span>` : OPTIONAL.includes(a.tool) ? '<span class="wait">extra (not required)</span>' : calSel < td ? '<span class="no">✗ Not completed</span>' : calSel === td ? '<span class="wait">not done yet</span>' : '<span class="wait">coming up</span>';
       return `<div class="rv-asg-row"><span>${esc(a.title)}${bugTag(a.id)}</span>${st}</div>`; }).join('')}${swRow}</div>` : '';
-  const bugBanner = bugBannerHtml(BUGS);
+  const bugBanner = RV_ONLY ? '' : bugBannerHtml(BUGS);
   if (!order.length) { $('reviewList').innerHTML = bugBanner + asgHtml + (asgHtml ? '' : '<p class="rv-empty">Nothing on this day.</p>'); return; }
   // Nov 10 (Dylan: "First attempt" then "Redo 1", "Redo 2"…): number each try at the same assignment, in time order.
   // Worksheets / Fix-Ups by assignment id (Daily Steps by assignment and day), the sight word check by day.

@@ -66,6 +66,11 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
 .lpanel .big { font: 700 34px Fredoka, sans-serif; }
 .empty { padding: 18px; color: var(--muted); }
 .err { color: var(--try); }
+/* Nov 30, 2026 (Dylan: "parent review should just be drop downs under Today"): tap a finished row to see its Parent Review card here */
+.row[data-rv] { cursor: pointer; } .row[data-rv] .bd b::after { content: '  ▾ details'; font: 600 13px Fredoka, sans-serif; color: var(--muted); }
+.row[data-rv].open { background: #142744; } .row[data-rv].open .bd b::after { content: '  ▴ hide'; }
+.rv-drop { padding: 6px 14px 14px; border-bottom: 1px solid var(--line); background: #0F1822; }
+.rv-drop iframe { width: 100%; height: 160px; border: 0; display: block; background: transparent; }
 </style>
 </head>
 <body class="authwait">
@@ -142,6 +147,19 @@ async function loadDay() {
     draw(logs || [], (dayRow && dayRow.data) || null, S);
   } catch (e) { $('loadErr').hidden = false; $('loadErr').textContent = 'Couldn’t reach the Study database right now. Try ↻ Refresh.'; console.warn(e); }
 }
+let drawnDay = '';
+document.addEventListener('click', e => {
+  const row = e.target.closest('#timeline .row[data-rv]'); if (!row || e.target.closest('button, a')) return;
+  const next = row.nextElementSibling;
+  if (next && next.classList.contains('rv-drop')) { next.remove(); row.classList.remove('open'); return; }
+  const key = row.dataset.rv, d = document.createElement('div'); d.className = 'rv-drop';
+  d.innerHTML = `<iframe title="Parent Review" data-key="${esc(key)}" src="spell.html?embed=review&day=${encodeURIComponent(day)}&only=${encodeURIComponent(key)}#review"></iframe>`;
+  row.after(d); row.classList.add('open');
+});
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || !e.data.rvEmbed) return;
+  document.querySelectorAll('#timeline .rv-drop iframe').forEach(f => { if (f.dataset.key === e.data.rvEmbed && e.data.h > 0) f.style.height = Math.min(4000, e.data.h) + 'px'; });
+});
 function draw(logs, agenda, S) {
   const by = k => logs.filter(r => r.kind === k).map(r => ({ ...r.data, _t: new Date(r.t).getTime(), _key: r.key }));
   const sheets = by('sheet').filter(r => !r.testing), fixups = by('fixup'), checks = by('check'), bugs = by('bug').filter(b => !b.testing), help = by('help').filter(h => !h.testing);
@@ -162,17 +180,19 @@ function draw(logs, agenda, S) {
   const html = out.map(x => {
     const r = x.r;
     if (x.kind === 'sheet') { const miss = (r.missed || []).map(m => m.word).filter(Boolean); const skipped = (r.parts || []).filter(p => /skipped/i.test(String(p[1] || ''))).map(p => p[0]);
-      return `<div class="row"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${esc(r.title || 'Worksheet')}</b>${miss.length ? `<p>Missed: ${esc(miss.join(', '))}</p>` : ''}${skipped.length ? `<p>⏭ Skipped (stuck 5 min): ${esc(skipped.join(', '))}</p>` : ''}</div>${skipped.length ? '<span class="st warn">Skipped part</span>' : gradeTag(r.grade)}</div>`; }
-    if (x.kind === 'fixup') return `<div class="row"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>Spelling Fix-Up</b><p>${esc((r.words || []).map(w => w.w || w).join(', '))}</p></div>${gradeTag(r.grade)}</div>`;
+      return `<div class="row" data-rv="sheet:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${esc(r.title || 'Worksheet')}</b>${miss.length ? `<p>Missed: ${esc(miss.join(', '))}</p>` : ''}${skipped.length ? `<p>⏭ Skipped (stuck 5 min): ${esc(skipped.join(', '))}</p>` : ''}</div>${skipped.length ? '<span class="st warn">Skipped part</span>' : gradeTag(r.grade)}</div>`; }
+    if (x.kind === 'fixup') return `<div class="row" data-rv="fix:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>Spelling Fix-Up</b><p>${esc((r.words || []).map(w => w.w || w).join(', '))}</p></div>${gradeTag(r.grade)}</div>`;
     if (x.kind === 'check') { const res = r.results || [], ok = res.filter(z => z.ok).length, p = pctOf(ok, res.length), miss = res.filter(z => !z.ok).map(z => `${z.word} (${z.typed || '—'})`);
-      return `<div class="row"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>📝 Sight word check</b><p>${ok} of ${res.length} right${miss.length ? ` · missed ${esc(miss.join(', '))}` : ''}</p></div>${gradeTag({ letter: letterOf(p), pct: p })}</div>`; }
+      return `<div class="row" data-rv="check:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>📝 Sight word check</b><p>${ok} of ${res.length} right${miss.length ? ` · missed ${esc(miss.join(', '))}` : ''}</p></div>${gradeTag({ letter: letterOf(p), pct: p })}</div>`; }
     if (x.kind === 'bug') return `<div class="row bug"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>🐞 ${esc(r.label || 'Bug report')}</b><p>${esc([r.title, r.part, r.q].filter(Boolean).join(' · '))}${r.lastSaid ? ` · last thing said: “${esc(r.lastSaid)}”` : ''}${r.auto ? (r.skipped ? ' · he tapped Skip' : ' · he didn’t skip') : ''}</p>
         <div class="acts"><button type="button" class="btn" data-href="spell.html#review">👀 See his screen &amp; listen (Parent Review)</button><button type="button" class="btn${r.fixed ? '' : ' primary'}" data-fix="${esc(r.id)}">${r.fixed ? '✓ Marked fixed' : 'Mark fixed'}</button></div></div><span class="st ${r.fixed ? 'ok' : 'bad'}">${r.fixed ? 'Fixed' : 'Bug'}</span></div>`;
     if (x.kind === 'help') { const brk = r.what === 'break';
       return `<div class="row help"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${brk ? '🧘 Took a stretch break' : `🙋 “${esc(r.label)}”`}</b><p>${esc([r.title, r.part].filter(Boolean).join(' · ') || 'On his start screen')}${brk && r.secs ? ` · ${Math.max(1, Math.round(r.secs / 60))} min` : ''}</p></div><span class="st warn">${brk ? 'Break' : 'Asked for you'}</span></div>`; }
     return '';
   }).join('') + notYet.map(it => `<div class="row"><span class="tm">${day === ymd(Date.now()) ? 'Still to do' : 'Not done'}</span><div class="bd"><b>${esc(it.title || it.tool)}</b></div><span class="st dim">Not started</span></div>`).join('');
+ if (!document.querySelector('#timeline .rv-drop') || drawnDay !== day)   // a drop-down is open: don't redraw under it (that would reload it)
   $('timeline').innerHTML = html || `<p class="empty">${agenda ? 'Nothing done yet.' : 'Nothing on his day yet. His iPad saves the day’s list when his start screen opens.'}</p>`;
+  drawnDay = day;
   const doneN = items.filter(it => resultFor(it)).length;
   const pts = (((S.points || {}).log) || []), ptsDay = pts.filter(e => e.day === day).reduce((a, e) => a + (e.pts || 0), 0), ptsMonth = pts.filter(e => String(e.day).slice(0, 7) === day.slice(0, 7)).reduce((a, e) => a + (e.pts || 0), 0);
   const tile = (k, v, cls = '') => `<div class="tile"><small>${k}</small><b${cls ? ` style="color:var(--${cls})"` : ''}>${v}</b></div>`;
