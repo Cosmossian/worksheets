@@ -555,7 +555,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <script src="testclock.js?v=1"></script>
 <script src="listen.js?v=4"></script>
 <script src="study-ui.js?v=3"></script>
-<script src="v2.js?v=2"></script>
+<script src="v2.js?v=3"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
 <header class="app-header">
   <h1 id="appTitle">Spelling Helper</h1>
@@ -3200,7 +3200,8 @@ async function cloudPull() {
     if (vrows) {
       const fresh = {}; vrows.forEach(r => { fresh[r.key.replace(/^voice:/, '')] = r.data; });
       if (vrows.length || cloud.role === 'kid') { Object.keys(voices).forEach(k => delete voices[k]); Object.assign(voices, fresh); localStorage.setItem('spell-voice', JSON.stringify(voices)); }
-      else cloudSyncVoices();   // nothing in the cloud yet: send this device's
+      else if (!Object.keys(store('study-voices-sent') || {}).length) cloudSyncVoices();   // nothing in the cloud yet: send this device's
+      else { Object.keys(voices).forEach(k => delete voices[k]); localStorage.setItem('spell-voice', '{}'); localStorage.setItem('study-voices-sent', '{}'); }   // Nov 30: recordings removed elsewhere stay removed
     }
     // his recordings are only kept 7 days (here and in the cloud)
     cloud.sb.from('study_audio').delete().eq('kind', 'clip').lt('created_at', new Date(Date.now() - 7 * 864e5).toISOString()).then(() => { });

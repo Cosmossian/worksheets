@@ -101,7 +101,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
         <div class="acts"><button type="button" class="btn" id="devV2">Preview v2 here</button><button type="button" class="btn" id="devAuto">Back to normal here</button></div>
       </div></section>
       <section class="card"><h3>Sound board</h3><div class="pad">
-        <p class="help">Every letter he can hear in v2. Green = your own recording (it wins). The rest are the built-in clips, the same on every device. Record your own in Parent Settings → Letter voices.</p>
+        <p class="help">Every letter he can hear in v2. Green = your own recording (it wins). Tap a green letter to remove it. The rest are the built-in clips, the same on every device. Record your own in Parent Settings → Letter voices.</p>
         <div class="letters" id="letters"></div>
         <div class="lpanel" id="lpanel"></div>
       </div></section>
@@ -219,11 +219,11 @@ let sel = 'g', playing = null;
 const NAMES = { a: 'ay', b: 'bee', c: 'see', d: 'dee', e: 'ee', f: 'eff', g: 'jee', h: 'aitch', i: 'eye', j: 'jay', k: 'kay', l: 'el', m: 'em', n: 'en', o: 'oh', p: 'pee', q: 'cue', r: 'ar', s: 'ess', t: 'tee', u: 'you', v: 'vee', w: 'double you', x: 'ex', y: 'why', z: 'zee' };
 const KEYWORD = { a: 'apple', b: 'ball', c: 'cat', d: 'dog', e: 'egg', f: 'fish', g: 'goat', h: 'hat', i: 'igloo', j: 'jam', k: 'kite', l: 'lion', m: 'moon', n: 'nest', o: 'octopus', p: 'pig', q: 'queen', r: 'red', s: 'sun', t: 'top', u: 'umbrella', v: 'van', w: 'web', x: 'fox', y: 'yo-yo', z: 'zebra' };
 function renderLetters() {
-  $('letters').innerHTML = 'abcdefghijklmnopqrstuvwxyz'.split('').map(c => `<button type="button" data-l="${c}" class="${voiceKeys.has('l:' + c) ? 'mine' : ''}${c === sel ? ' sel' : ''}" aria-label="${c.toUpperCase()}">${c}</button>`).join('');
+  $('letters').innerHTML = 'abcdefghijklmnopqrstuvwxyz'.split('').map(c => `<button type="button" data-l="${c}" class="${voiceKeys.has('l:' + c) || voiceKeys.has('ls:' + c) ? 'mine' : ''}${c === sel ? ' sel' : ''}" aria-label="${c.toUpperCase()}">${c}</button>`).join('');
   const mine = voiceKeys.has('l:' + sel), mineS = voiceKeys.has('ls:' + sel);
-  $('lpanel').innerHTML = `<div class="big">${sel.toUpperCase()}${sel}</div>
+  $('lpanel').innerHTML = `<div class="big">${sel}</div>
     <p class="help" style="margin:4px 0 8px">Name: “${NAMES[sel]}” · ${mine ? '<span style="color:var(--good)">your recording</span>' : 'built-in clip'}<br>Sound strip: “${sel.toUpperCase()}. Like ${KEYWORD[sel]}.” · ${mineS ? '<span style="color:var(--good)">your recording</span>' : 'built-in clip'}</p>
-    <div class="acts"><button type="button" class="btn primary" data-play="l">▶ Name</button><button type="button" class="btn" data-play="ls">▶ Sound strip</button><button type="button" class="btn" data-href="spell.html#settings">Record my own</button></div>`;
+    <div class="acts"><button type="button" class="btn primary" data-play="l">▶ Name</button><button type="button" class="btn" data-play="ls">▶ Sound strip</button><button type="button" class="btn" data-href="spell.html#settings">Record my own</button></div>${mine || mineS ? `<div class="acts" style="margin-top:8px">${mine ? '<button type="button" class="btn" data-unrec="l">🗑 Remove my Name recording</button>' : ''}${mineS ? '<button type="button" class="btn" data-unrec="ls">🗑 Remove my Sound strip recording</button>' : ''}</div><p class="help" id="unrecMsg" style="margin-top:6px"></p>` : ''}`;
 }
 async function playLetter(kind) {
   if (playing) { try { playing.pause(); } catch (e) { } }
@@ -232,7 +232,21 @@ async function playLetter(kind) {
   playing = new Audio(src); playing.play().catch(() => { });
 }
 $('letters').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; sel = b.dataset.l; renderLetters(); playLetter('l'); };
-$('lpanel').onclick = e => { const b = e.target.closest('[data-play]'); if (b) playLetter(b.dataset.play); };
+/* Nov 30, 2026 (Dylan: "it has my recording for one still. I want that removed"): remove a grown-up letter recording here.
+   Deletes it from the Study database (every device goes back to the built-in clip on its next pull) and from this device's copy. */
+async function removeRecording(kind) {
+  const key = `${kind}:${sel}`, msg = t => { const m = $('unrecMsg'); if (m) m.textContent = t; };
+  msg('Removing…');
+  const { error } = await client().from('study_audio').delete().eq('key', 'voice:' + key);
+  if (error) { msg('Couldn’t remove it. Check you’re signed in as the grown-up, then try again.'); return; }
+  try {
+    const v = JSON.parse(localStorage.getItem('spell-voice') || '{}'); delete v[key]; localStorage.setItem('spell-voice', JSON.stringify(v));
+    const sent = JSON.parse(localStorage.getItem('study-voices-sent') || '{}'); delete sent[key]; localStorage.setItem('study-voices-sent', JSON.stringify(sent));
+  } catch (e) { }
+  voiceKeys.delete(key); renderLetters();
+  const m = $('unrecMsg'); if (m) m.textContent = `Removed. “${sel}” now uses the built-in clip.`;
+}
+$('lpanel').onclick = e => { const u = e.target.closest('[data-unrec]'); if (u) { removeRecording(u.dataset.unrec); return; } const b = e.target.closest('[data-play]'); if (b) playLetter(b.dataset.play); };
 async function loadVoices() {
   try { const { data } = await client().from('study_audio').select('key').eq('kind', 'voice').like('key', 'voice:l%'); voiceKeys = new Set((data || []).map(r => r.key.replace(/^voice:/, ''))); } catch (e) { }
   renderLetters();

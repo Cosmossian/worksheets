@@ -15,7 +15,7 @@
      - Letters always from fixed sound files (sounds/l-<letter>.mp3 = "G.", sounds/ls-<letter>.mp3 = "G. Like goat."), never the
        iPad's voice, so C/G, "a" = "eye" and "capital F" can't happen. A grown-up's own recording of a letter still wins.
        (Made once with the open-source Kokoro voice, af_heart; checked letter by letter.)
-     - The letter shows big on screen while it's said (window.v2Letter).
+     - The letter shows big on screen while it's said (window.v2Letter), just as it was shown to him (a, not Aa).
      - 🙋 I need help on every page of his: Come help me / I'm confused / I need a break (a 2-minute stretch break). Each one is
        saved as study_log kind 'help' so it shows on the grown-up's Today page, and emailed to the grown-up (results mailer) so the phone buzzes.
      - The worksheet frame: part dots with "Part N of M", the part title as a band at the top. */
@@ -60,7 +60,7 @@
     if (!window.STUDY_V2 || !/^[a-z]$/i.test(String(ch || ''))) return;
     let b = document.getElementById('v2Letter');
     if (!b) { b = document.createElement('div'); b.id = 'v2Letter'; b.setAttribute('aria-hidden', 'true'); b.setAttribute('data-free', ''); document.body.appendChild(b); }
-    b.textContent = String(ch).toUpperCase() + String(ch).toLowerCase();
+    b.textContent = String(ch);   // Nov 30: just the letter as he sees it (was “Aa” for every letter)
     b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
     clearTimeout(bubT); bubT = setTimeout(() => b.classList.remove('show'), 1500);
   };
