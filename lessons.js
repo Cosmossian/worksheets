@@ -1085,7 +1085,10 @@ async function L_pad({ text, guide = true, fsMax = 150, H = 230, need = 0.45, la
     size();
     const font = s => `700 ${s}px Andika, sans-serif`;
     let fs = fsMax, tw = 0, x0 = 24, gRows = [], spans = [], coreD = null, nearD = null;
-    const geo = r => { const base = r * rowH + rowH * 0.68; return { top: base - fs * 0.74, mid: base - fs * 0.5, base }; };
+    /* Nov 30, 2026 (Dylan: "the same size across top and bottom not where the top gets smaller… across the site"): the dashed line is
+       halfway, so the top half and the bottom half are the same height (like Spelling Fix-Up's box and his school paper). Small letters
+       still come up to the dashed line; the top line moved up (was fs * 0.74, which made the top half about half as tall). */
+    const geo = r => { const base = r * rowH + rowH * 0.68, half = Math.min(fs * 0.5, (base - r * rowH - 4) / 2); return { top: base - 2 * half, mid: base - half, base }; };
     const make = (h = Ht) => { const c = document.createElement('canvas'); c.width = Wd; c.height = h; const g = c.getContext('2d'); g.font = font(fs); return [c, g]; };
     const layout = () => {   // guide text → rows (a sentence wraps by words), each centered; the letter spans remember their row
       fs = guide && gMulti ? gSizes[gStep] : fsMax; ctx.font = font(fs); if (guide && gMulti) rowH = Math.max(150, Math.round(fs * 1.55));
@@ -1113,7 +1116,7 @@ async function L_pad({ text, guide = true, fsMax = 150, H = 230, need = 0.45, la
         ctx.lineWidth = 2; ctx.strokeStyle = '#1E3A5F'; ctx.setLineDash([]);
         [g.top, g.base].forEach(y => { ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(Wd - 8, y); ctx.stroke(); });
         ctx.strokeStyle = '#94A3B8'; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(8, g.mid); ctx.lineTo(Wd - 8, g.mid); ctx.stroke(); ctx.setLineDash([]);
-        if (nRows > 1) { ctx.fillStyle = '#94A3B8'; ctx.font = '700 16px Fredoka, sans-serif'; ctx.fillText(String(r + 1), 10, g.top - 8); }
+        if (nRows > 1) { ctx.fillStyle = '#94A3B8'; ctx.font = '700 16px Fredoka, sans-serif'; ctx.fillText(String(r + 1), 10, Math.max(r * rowH + 16, g.top - 8)); }
       }
     };
     const draw = () => {
