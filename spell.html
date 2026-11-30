@@ -1839,6 +1839,20 @@ function updateHelpBtn(flash) {
   b.querySelector('.left').innerHTML = ok || level >= 3 ? '' : Array.from({ length: dots }, (_, i) => `<i class="${i < used ? 'used' : ''}"></i>`).join('');
   b.setAttribute('aria-label', ok ? 'Help me' : `Help me is locked. Try ${left} more time${left > 1 ? 's' : ''} first`);
 }
+/* Nov 30, 2026 (Dylan, after he got stuck 5 minutes on the i in "anything": "apply a fix"): Help me names the trap when it's a known
+   one (the sound he hears isn't the letter he expects), and a box he's already missed 3+ times goes straight to the 3 bright letters. */
+function trapTip(i) {
+  const w = plan.letters.map(x => String(x.ch).toLowerCase()).join(''), c = w[i], prev = w[i - 1] || '', next = w.slice(i + 1, i + 3);
+  const SHORT = { a: 'cat', e: 'bed', i: 'sit', o: 'hot', u: 'cup' };
+  if (c === 'i' && next === 'ng') return 'Tricky! Before n g, the i can sound like ee. But it’s the letter i, like in sit: th, i, ng. Ring, sing, king are spelled the same way.';
+  if ('aeou'.includes(c) && (next === 'ng' || next === 'nk')) return `Tricky! Before ${next.split('').join(' ')}, the ${c} sounds a little different. It’s still ${c}, like in ${SHORT[c]}.`;
+  if (c === 'u' && prev === 'q') return 'Q and u go together. After q, write u.';
+  if (c === 'y' && i === w.length - 1 && w.length > 2 && !'aeiou'.includes(prev)) return 'At the end of a word, y can say ee, like in any and happy.';
+  if (c === 'k' && prev === 'c') return 'After a short vowel, the k sound is spelled c k, like in duck.';
+  if (c === 'e' && i === w.length - 1 && L_vowelBefore(w, i)) return 'This e is quiet. It makes the vowel say its name.';
+  return '';
+}
+function L_vowelBefore(w, i) { return i >= 2 && 'aeiou'.includes(w[i - 2]) && !'aeiou'.includes(w[i - 1]); }
 function help() {
   if (pos >= plan.letters.length) return;
   const L = plan.letters[pos], P = plan.parts[L.partIdx];
@@ -1852,11 +1866,14 @@ function help() {
     return;
   }
   level = remember && level === 0 ? 2 : Math.min(level + 1, 3);   // Remember-it mode skips the slow replay: he's heard it before
+  if (level === 1 && triedSet.size >= 3) level = 2;   // Nov 30: already missed this box 3+ times: the slow replay won't help, go to the 3 bright letters
+  const tip = trapTip(pos);
   triesAtHelp = tries; stats.helps++; helpUsedAt.add(pos); updateHelpBtn();
   if (level >= 3) stats.ghost++;   // Nov 11: needed the faint letter to copy = deep help (warm-up before the quiz)
   highlightPart(L.partIdx);
   if (level === 1) {
     if (L.quiet) { setMsg('This letter is quiet. You can’t hear it! Tap Help me again for a hint.', 'part'); return; }
+    if (tip) { setMsg(tip, 'part'); say(tip, 0.9).then(() => playPart(P, P.unit ? 0.7 : 0.5)); return; }
     setMsg(P.unit ? 'Listen to this sound. Which letters make it?' : 'Listen to just this part. What sound do you hear next?', 'part');
     playPart(P, P.unit ? 0.7 : 0.5);
   } else if (level === 2) {
@@ -1868,8 +1885,8 @@ function help() {
     $('keys').classList.add('narrow');
     mustHear = new Set(opts);
     document.querySelectorAll('.key').forEach(k => k.classList.toggle('listen', opts.includes(k.dataset.k)));
-    setMsg('It’s one of the 3 bright letters. Listen to each one first!', 'part');
-    playPart(P, P.unit ? 0.7 : 0.5);
+    setMsg(`${tip ? tip + ' ' : ''}It’s one of the 3 bright letters. Listen to each one first!`, 'part');
+    if (tip) say(tip, 0.9).then(() => playPart(P, P.unit ? 0.7 : 0.5)); else playPart(P, P.unit ? 0.7 : 0.5);
   } else {
     renderWord();
     setMsg('Look closely at the box. Find that letter and tap it!', 'part');
