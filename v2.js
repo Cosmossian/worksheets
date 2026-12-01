@@ -121,8 +121,12 @@
       const b = e.target.closest('[data-help]'); if (!b) return;
       const k = b.dataset.help, lab = HELP.find(x => x[0] === k)[2], t = Date.now();
       const rec = { id: t.toString(36), t, what: k, label: lab, ...where(), who: LS('study-role') || '', testing: (() => { try { return sessionStorage.getItem('study-testday') === '1' || new URLSearchParams(location.search).get('try') === '1'; } catch (x) { return false; } })() };
+      if (k === 'break') {
+        const last = +(LS(BREAK_LAST) || 0), next = last + BREAK_COOL;
+        if (!rec.testing && Date.now() < next) return breakWait(w, close, rec, last, next);   // Dec 1: one break every 2 hours
+        helpMail(rec); close(); sendHelp(rec); startBreak(rec); return;
+      }
       helpMail(rec);
-      if (k === 'break') { close(); sendHelp(rec); startBreak(rec); return; }
       const box = w.querySelector('.v2h-box'); box.innerHTML = '<h3>Sending…</h3>';
       const ok = await sendHelp(rec);
       box.innerHTML = `<div class="v2h-done" aria-hidden="true">✓</div><h3>${ok ? 'Your grown-up got your message.' : 'Saved! It will send when the internet is back.'}</h3><p>“${lab}”. Your work is saved.</p><button type="button" class="v2h-ok">OK</button>`;
@@ -130,17 +134,87 @@
       box.querySelector('.v2h-ok').onclick = close; setTimeout(() => { if (w.isConnected) close(); }, 8000);
     };
   };
-  function startBreak(rec) {
-    const MS = 2 * 60 * 1000, end = Date.now() + MS;
-    const w = document.createElement('div'); w.id = 'v2Break'; w.setAttribute('data-free', ''); w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Stretch break');
-    w.innerHTML = `<div class="v2b-in"><p class="v2b-h">Stretch break</p><div class="v2b-t">2:00</div><p class="v2b-s">Reach up high. Touch your toes. Get some water.</p><button type="button" class="v2b-back">I’m back</button><p class="v2b-n">Your work is saved. You’ll go right back to where you were.</p></div>`;
-    document.body.appendChild(w);
-    try { document.querySelectorAll('audio').forEach(a => a.pause()); } catch (e) { }
-    helpSay('Stretch break! Reach up high. Touch your toes. Get some water.');
-    const tick = () => { const s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); w.querySelector('.v2b-t').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (!s) { clearInterval(iv); w.querySelector('.v2b-s').textContent = 'Break’s over. Tap I’m back when you’re ready.'; helpSay('Break is over. Tap I’m back when you’re ready.'); } };
-    const iv = setInterval(tick, 500);
-    w.querySelector('.v2b-back').onclick = () => { clearInterval(iv); w.remove(); try { speechSynthesis.cancel(); } catch (e) { } sendHelp({ ...rec, ended: Date.now(), secs: Math.round((Date.now() - rec.t) / 1000) }); };
+  /* Dec 1, 2026 (Dylan: "I don't want him to be able to spam his break option… a 2 hour cool down between breaks unless parent
+     approved", and "lock the screen… a 2 minute count down overlay over everything"):
+     - One break every 2 hours (study-break-last on this device). Asking sooner shows when the next one can be, and is saved as a
+       "break-no" help record (no email) so the Today page shows he tried. A grown-up can allow one anyway: hold 2 s, then the PIN.
+     - The break covers every page for the full 2 minutes: no I'm back until the timer ends, taps and keys don't reach the page, and it
+       comes back if the page is reloaded or another page opens (study-break = {id, t, end}). A grown-up can end it early (hold + PIN). */
+  const BREAK_MS = 2 * 60 * 1000, BREAK_COOL = 2 * 60 * 60 * 1000, BREAK_LAST = 'study-break-last', BREAK_NOW = 'study-break';
+  const clock = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  async function pinOk(pin) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tod-study-pin:' + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('') === ((J('spell-settings') || {}).pin || ''); }
+  // a grown-up's OK: hold the button 2 s, then the Study PIN (his device only; no PIN set yet = the hold is enough)
+  function grownOk(btn, fn) {
+    let t = null; const cancel = () => { clearTimeout(t); btn.classList.remove('holding'); };
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.classList.add('holding'); t = setTimeout(() => { cancel(); askGrownPin().then(ok => ok && fn()); }, 2000); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, cancel));
+    btn.addEventListener('contextmenu', e => e.preventDefault());
   }
+  function askGrownPin() {
+    if (!(J('spell-settings') || {}).pin || LS('study-role') !== 'kid') return Promise.resolve(true);
+    return new Promise(res => {
+      let typed = '', bad = 0;
+      const w = document.createElement('div'); w.id = 'v2Pin'; w.setAttribute('data-free', ''); w.setAttribute('role', 'dialog');
+      w.innerHTML = `<div class="v2p-box"><h3>🔒 Grown-up PIN</h3><div class="v2p-dots"></div><p class="v2p-msg"></p><div class="v2p-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-n="${n}">${n}</button>`).join('')}<button type="button" data-x="cancel" class="sm">Cancel</button><button type="button" data-n="0">0</button><button type="button" data-x="back" class="sm">⌫</button></div></div>`;
+      document.body.appendChild(w);
+      const q = x => w.querySelector(x), draw = () => { q('.v2p-dots').innerHTML = [0, 1, 2, 3].map(i => `<span class="${i < typed.length ? 'on' : ''}"></span>`).join(''); };
+      const done = ok => { w.remove(); res(ok); };
+      w.addEventListener('click', async e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.x === 'cancel') return done(false);
+        if (b.dataset.x === 'back') { typed = typed.slice(0, -1); return draw(); }
+        if (bad >= 3 || typed.length >= 4) return;
+        typed += b.dataset.n; draw(); if (typed.length < 4) return;
+        if (await pinOk(typed)) return done(true);
+        bad++; typed = ''; setTimeout(draw, 250); q('.v2p-msg').textContent = bad >= 3 ? 'Too many tries.' : 'That’s not it. Try again.';
+        if (bad >= 3) setTimeout(() => done(false), 1500);
+      });
+      draw();
+    });
+  }
+  function breakWait(w, close, rec, last, next) {
+    const box = w.querySelector('.v2h-box');
+    box.innerHTML = `<div class="v2h-done" aria-hidden="true">⏳</div><h3>Not yet!</h3><p class="v2h-wait">You had a break at <b>${clock(last)}</b>.<br>Your next break can be at <b>${clock(next)}</b>.</p><p>Need one now? Ask a grown-up.</p>
+      <button type="button" class="v2h-ok">OK, back to work</button><button type="button" class="v2h-grown">🔒 Grown-up: allow a break <small>(hold)</small></button>`;
+    helpSay(`Not yet. Your next break can be at ${clock(next)}. Need one now? Ask a grown-up.`);
+    sendHelp({ ...rec, id: rec.id + 'n', what: 'break-no', label: 'Asked for a break too soon', nextAt: next });   // saved for the Today page; not emailed
+    box.querySelector('.v2h-ok').onclick = close;
+    grownOk(box.querySelector('.v2h-grown'), () => { const r = { ...rec, approved: true }; helpMail(r); close(); sendHelp(r); startBreak(r); });
+  }
+  let breakKeys = null;
+  function startBreak(rec, resume) {
+    if (document.getElementById('v2Break')) return;
+    const end = resume ? resume.end : Date.now() + BREAK_MS;
+    if (!resume) try { localStorage.setItem(BREAK_NOW, JSON.stringify({ id: rec.id, t: rec.t, end, approved: !!rec.approved })); if (!rec.testing) localStorage.setItem(BREAK_LAST, String(rec.t)); } catch (e) { }
+    const w = document.createElement('div'); w.id = 'v2Break'; w.setAttribute('data-free', ''); w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Stretch break');
+    w.innerHTML = `<div class="v2b-in"><p class="v2b-h">Stretch break</p><div class="v2b-t">2:00</div><p class="v2b-s">Reach up high. Touch your toes. Get some water.</p><button type="button" class="v2b-back" hidden>I’m back</button><p class="v2b-n">Your work is saved. You’ll go right back to where you were.</p></div><button type="button" class="v2b-grown">🔒 Grown-up: end the break <small>(hold)</small></button>`;
+    document.body.appendChild(w);
+    try { document.activeElement && document.activeElement.blur(); } catch (e) { }
+    // nothing else on the page while the break is on: keys stop here, taps land on the cover
+    breakKeys = e => { if (!document.getElementById('v2Break') || e.target.closest && e.target.closest('#v2Pin')) return; e.stopImmediatePropagation(); e.preventDefault(); };
+    ['keydown', 'keyup', 'keypress'].forEach(ev => window.addEventListener(ev, breakKeys, true));
+    try { document.querySelectorAll('audio, video').forEach(a => a.pause()); } catch (e) { }
+    if (!resume) helpSay('Stretch break! Reach up high. Touch your toes. Get some water.');
+    const finish = () => {
+      clearInterval(iv); w.remove(); ['keydown', 'keyup', 'keypress'].forEach(ev => window.removeEventListener(ev, breakKeys, true));
+      try { localStorage.removeItem(BREAK_NOW); speechSynthesis.cancel(); } catch (e) { }
+      const t0 = resume ? resume.t : rec.t; sendHelp({ ...rec, id: resume ? resume.id : rec.id, t: t0, what: 'break', label: 'I need a break', ended: Date.now(), secs: Math.round((Date.now() - t0) / 1000), approved: resume ? resume.approved : !!rec.approved });
+    };
+    const tick = () => {
+      const s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); w.querySelector('.v2b-t').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      if (!s) { clearInterval(iv); w.querySelector('.v2b-back').hidden = false; w.querySelector('.v2b-s').textContent = 'Break’s over. Tap I’m back when you’re ready.'; helpSay('Break is over. Tap I’m back when you’re ready.'); }
+    };
+    const iv = setInterval(tick, 500); tick();
+    w.querySelector('.v2b-back').onclick = finish;
+    grownOk(w.querySelector('.v2b-grown'), finish);
+  }
+  // a break that's still on (the page was reloaded, or he opened another page) comes right back
+  function resumeBreak() {
+    const b = J(BREAK_NOW); if (!b || !b.end) return;
+    if (Date.now() > b.end + 30 * 60 * 1000) { try { localStorage.removeItem(BREAK_NOW); } catch (e) { } return; }   // a stale one from long ago
+    startBreak({ id: b.id, t: b.t, what: 'break', label: 'I need a break', ...where(), who: LS('study-role') || '' }, b);
+  }
+  if (!EMBED) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', resumeBreak); else resumeBreak(); }
   function addHelp() {
     if (!window.STUDY_V2 || EMBED || PAGE === 'index.html' || PAGE === 'today.html') return;
     if (LS('study-role') !== 'kid' && LS('study-v2-device') !== 'on') return;   // grown-up screens don't need it (unless previewing v2)
@@ -182,6 +256,17 @@
     #v2Break .v2b-s { font:600 24px Fredoka, sans-serif; margin:0 0 20px; }
     #v2Break .v2b-n { font:500 16px Fredoka, sans-serif; opacity:.8; margin-top:14px; }
     #v2Break .v2b-back { font:700 26px Fredoka, sans-serif; color:#fff; background:#059669; border:3px solid #34D399; border-radius:20px; padding:14px 34px; cursor:pointer; }
+    #v2Break { z-index:2147483000; touch-action:none; user-select:none; -webkit-user-select:none; }
+    #v2Break .v2b-grown, #v2Help .v2h-grown { position:absolute; bottom:18px; left:50%; transform:translateX(-50%); font:600 15px Fredoka, sans-serif; color:#9AABBF; background:transparent; border:2px solid rgba(154,171,191,.35); border-radius:999px; padding:8px 16px; cursor:pointer; white-space:nowrap; }
+    #v2Help .v2h-grown { position:static; transform:none; display:block; margin:12px auto 0; }
+    .v2b-grown.holding, .v2h-grown.holding { background:#FBBF24 !important; color:#33270C !important; transition:background 2s linear; }
+    #v2Help .v2h-wait { font:600 22px Fredoka, sans-serif; line-height:1.5; margin:0 0 6px; }
+    #v2Pin { position:fixed; inset:0; z-index:2147483600; background:rgba(5,9,14,.9); display:grid; place-items:center; font-family:Fredoka, system-ui, sans-serif; }
+    #v2Pin .v2p-box { background:#16202B; color:#E5ECF4; border:3px solid #FBBF24; border-radius:22px; padding:18px 22px; text-align:center; }
+    #v2Pin h3 { margin:0 0 10px; font:700 24px Fredoka, sans-serif; }
+    #v2Pin .v2p-dots { display:flex; gap:12px; justify-content:center; margin-bottom:6px; } #v2Pin .v2p-dots span { width:18px; height:18px; border-radius:50%; border:2px solid #9AABBF; } #v2Pin .v2p-dots span.on { background:#FBBF24; border-color:#FBBF24; }
+    #v2Pin .v2p-msg { min-height:1.2em; color:#FCA5A5; margin:4px 0 8px; font-weight:600; }
+    #v2Pin .v2p-pad { display:grid; grid-template-columns:repeat(3,72px); gap:10px; } #v2Pin .v2p-pad button { height:62px; font:700 26px Fredoka, sans-serif; border-radius:14px; border:2px solid #2B3A4D; background:#1C2836; color:#E5ECF4; cursor:pointer; } #v2Pin .v2p-pad button.sm { font-size:16px; }
     #v2Letter { position:fixed; top:70px; right:18px; z-index:9500; pointer-events:none; min-width:120px; height:120px; padding:0 14px; border-radius:24px; display:flex; align-items:center; justify-content:center;
       font:700 76px/1 Andika, Fredoka, system-ui, sans-serif; color:#fff; background:#1C2836; border:4px solid #3C7DD9; opacity:0; transform:scale(.85); transition:opacity .15s, transform .15s; }
     #v2Letter.show { opacity:1; transform:scale(1); }

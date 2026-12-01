@@ -1322,7 +1322,7 @@ function L_drawPad() {
   return new Promise(done => {
     const PAL = [['#1F2937', 'black'], ['#DC2626', 'red'], ['#EA580C', 'orange'], ['#FACC15', 'yellow'], ['#16A34A', 'green'], ['#2563EB', 'blue'], ['#7C3AED', 'purple'], ['#92400E', 'brown'], ['#F9A8D4', 'pink'], ['#FFFFFF', 'eraser']];
     $('lsPad').innerHTML = `<div class="ls-palette" id="lsPal">${PAL.map(([c, n], i) => `<button data-c="${c}" aria-label="${n}" class="${i ? '' : 'on'}" style="background:${c}">${n === 'eraser' ? '🧽' : ''}</button>`).join('')}</div>
-      <div class="tracebox"><canvas id="lsCv"></canvas></div><div class="message" id="msg"></div>
+      <div class="tracebox"><canvas id="lsCv" data-noflat></canvas></div><div class="message" id="msg"></div>
       <div class="row acts"><button class="btn big" id="lsUndo">↶ Undo</button><button class="btn big" id="lsClear">↺ Start over</button><button class="btn big primary" id="lsDone">Done ✓</button></div>`;
     const cv = $('lsCv'), dpr = window.devicePixelRatio || 1, Wd = Math.min(960, window.innerWidth - 40), Ht = Math.round(Math.max(240, Math.min(520, window.innerHeight - 390, Wd * 0.62)));
     cv.width = Wd * dpr; cv.height = Ht * dpr; cv.style.width = Wd + 'px'; cv.style.height = Ht + 'px';

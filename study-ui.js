@@ -388,3 +388,77 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   `;
   (document.head || document.documentElement).appendChild(css);
 })();
+
+/* ---------- 📐 Lay the iPad flat to write (Dec 1, 2026, Dylan: "for the assignments that have him trace or write with his pen, is there
+   a way to detect if his ipad is FLAT like he is writing on paper? If not… a reminder on the page").
+   Every writing box (a .tracebox canvas: Sight Word Practice tracing, Handwriting and every L_pad; Fix-Up's Rainbow Write canvas.wl;
+   not the drawing pads, which have data-noflat) gets a reminder bar above it. If the iPad lets the page read its tilt
+   (deviceorientation; iPads ask once: "Allow motion and orientation access?" on his first tap of a page), the bar turns green when
+   it's flat, and when it's tilted up more than ~32° for a moment the box is covered with "Lay your iPad flat" until it's back down
+   (within ~22°), so he can't write on a tilted iPad. No tilt reading (not allowed, or a computer): only the reminder. ---------- */
+(function () {
+  const SEL = '.tracebox canvas:not([data-noflat]), canvas.wl';
+  let tilt = null, state = 'unknown', since = 0, spoke = 0, asked = false;
+  const FLAT = 22, UP = 32;
+  const css = document.createElement('style');
+  css.textContent = `
+    .flat-tip { display:flex; align-items:center; gap:10px; justify-content:center; font:700 17px Fredoka, system-ui, sans-serif; color:#FDE68A; background:#33270C; border:2px solid #92400E; border-radius:14px; padding:6px 14px; margin:6px auto 8px; width:fit-content; max-width:94vw; }
+    .flat-tip svg { flex:none; }
+    .flat-tip.ok { color:#A7F3D0; background:#0F2E25; border-color:#047857; }
+    .flat-tip.up { color:#FECACA; background:#3A1618; border-color:#B91C1C; }
+    .flat-host { position:relative; }
+    .flat-cover { position:absolute; inset:0; z-index:40; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; background:rgba(14,21,29,.9); border-radius:16px; color:#fff; font:700 28px Fredoka, system-ui, sans-serif; touch-action:none; }
+    .flat-cover small { font:600 18px Fredoka, system-ui, sans-serif; color:#CBD5E1; }
+    .flat-host.tilted .flat-cover { display:flex; }
+    .flat-cover .flat-anim { animation: flatDown 1.6s ease-in-out infinite; transform-origin:50% 100%; }
+    @keyframes flatDown { 0%,20% { transform:perspective(300px) rotateX(-55deg); } 70%,100% { transform:perspective(300px) rotateX(-8deg); } }`;
+  document.head.appendChild(css);
+  const IPAD = (w = 46) => `<svg width="${w}" height="${Math.round(w * 0.62)}" viewBox="0 0 46 28" aria-hidden="true"><rect x="3" y="3" width="40" height="22" rx="4" fill="#1F2937" stroke="currentColor" stroke-width="2.5"/><rect x="7" y="6.5" width="32" height="15" rx="1.5" fill="#fff"/><path d="M12 17 q4 -7 8 0 t8 0" fill="none" stroke="#3C7DD9" stroke-width="2"/></svg>`;
+  const tipText = () => state === 'flat' ? '✓ Your iPad is flat. Great for writing!' : state === 'up' ? 'Lay your iPad flat on the table, like paper.' : 'Lay your iPad flat on the table to write, like paper.';
+  function paint() {
+    document.querySelectorAll('.flat-tip').forEach(t => { t.classList.toggle('ok', state === 'flat'); t.classList.toggle('up', state === 'up'); const s = t.querySelector('span'); if (s) s.textContent = tipText(); });
+    document.querySelectorAll('.flat-host').forEach(h => h.classList.toggle('tilted', state === 'up'));
+  }
+  function wire(cv) {
+    if (cv.dataset.flatw) return; cv.dataset.flatw = '1';
+    const host = cv.closest('.tracebox') || cv.parentElement; if (!host) return;
+    host.classList.add('flat-host');
+    if (!host.querySelector(':scope > .flat-cover')) { const c = document.createElement('div'); c.className = 'flat-cover'; c.innerHTML = `<div class="flat-anim">${IPAD(120)}</div>Lay your iPad flat<small>Put it down on the table, like paper. Then write.</small>`; host.appendChild(c); }
+    const prev = host.previousElementSibling;
+    if (!(prev && prev.classList.contains('flat-tip'))) { const t = document.createElement('div'); t.className = 'flat-tip'; t.setAttribute('role', 'status'); t.innerHTML = `${IPAD()}<span></span>`; host.parentNode.insertBefore(t, host); }
+    paint(); ask();
+  }
+  function onTilt(e) {
+    if (e.beta == null && e.gamma == null) return;
+    const b = Math.abs(e.beta || 0), g = Math.abs(e.gamma || 0), a = Math.max(b, g), now = Date.now();
+    tilt = a;
+    const want = a <= FLAT ? 'flat' : a > UP ? 'up' : state === 'unknown' ? 'flat' : state;
+    if (want === state) { since = 0; return; }
+    if (!since) since = now;
+    if (now - since < (want === 'up' ? 900 : 300)) return;   // a moment, so a bump doesn't flash it
+    state = want; since = 0; paint();
+    if (state === 'up' && document.querySelector('.flat-host') && now - spoke > 15000) {
+      spoke = now;
+      try { const u = new SpeechSynthesisUtterance('Lay your iPad flat on the table, like paper.'); u.rate = 0.95; u.__bug = true; if (!speechSynthesis.speaking) speechSynthesis.speak(u); } catch (x) { }
+    }
+  }
+  let listening = false;
+  function listen() { if (listening || !('DeviceOrientationEvent' in window)) return; listening = true; window.addEventListener('deviceorientation', onTilt); }
+  // iPads need a yes first, from a tap: asked on his first tap of the page (once per visit), then remembered by Safari
+  function ask() {
+    if (!('DeviceOrientationEvent' in window)) return;
+    listen();   // where no yes is needed the readings just start; where it is, nothing comes until he allows it
+    const need = typeof DeviceOrientationEvent.requestPermission === 'function';
+    if (!need) return;
+    if (sessionStorage.getItem('study-tilt') === 'granted') return;
+    if (asked) return; asked = true;
+    const go = () => { document.removeEventListener('pointerdown', go, true); DeviceOrientationEvent.requestPermission().then(r => { try { sessionStorage.setItem('study-tilt', r); } catch (x) { } }).catch(() => { }); };
+    document.addEventListener('pointerdown', go, true);
+  }
+  // on his pages, ask on the first tap even before a writing box shows (so it's not in the middle of writing)
+  try { if (localStorage.getItem('study-role') === 'kid' && /(do|fixup)\.html$/.test(location.pathname)) ask(); } catch (e) { }
+  const scan = () => document.querySelectorAll(SEL).forEach(wire);
+  const start = () => { scan(); new MutationObserver(scan).observe(document.body, { childList: true, subtree: true }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  window.studyFlat = () => ({ state, tilt });
+})();

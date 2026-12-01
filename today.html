@@ -102,7 +102,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     </div>
   </div>
 </main>
-<script src="study-ui.js?v=4"></script>
+<script src="study-ui.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -183,8 +183,9 @@ function draw(logs, agenda, S) {
       return `<div class="row" data-rv="check:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>📝 Sight word check</b><p>${ok} of ${res.length} right${miss.length ? ` · missed ${esc(miss.join(', '))}` : ''}</p></div>${gradeTag({ letter: letterOf(p), pct: p })}</div>`; }
     if (x.kind === 'bug') return `<div class="row bug"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>🐞 ${esc(r.label || 'Bug report')}</b><p>${esc([r.title, r.part, r.q].filter(Boolean).join(' · '))}${r.lastSaid ? ` · last thing said: “${esc(r.lastSaid)}”` : ''}${r.auto ? (r.skipped ? ' · he tapped Skip' : ' · he didn’t skip') : ''}</p>
         <div class="acts"><button type="button" class="btn" data-href="spell.html#review">👀 See his screen &amp; listen (Parent Review)</button><button type="button" class="btn${r.fixed ? '' : ' primary'}" data-fix="${esc(r.id)}">${r.fixed ? '✓ Marked fixed' : 'Mark fixed'}</button></div></div><span class="st ${r.fixed ? 'ok' : 'bad'}">${r.fixed ? 'Fixed' : 'Bug'}</span></div>`;
+    if (x.kind === 'help' && r.what === 'break-no') return `<div class="row help"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>⏳ Asked for a break too soon</b><p>${esc([r.title, r.part].filter(Boolean).join(' · ') || 'On his start screen')}${r.nextAt ? ` · next break allowed at ${timeOf(r.nextAt)}` : ''}</p></div><span class="st">Not yet</span></div>`;   // Dec 1: 2-hour break cooldown
     if (x.kind === 'help') { const brk = r.what === 'break';
-      return `<div class="row help"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${brk ? '🧘 Took a stretch break' : `🙋 “${esc(r.label)}”`}</b><p>${esc([r.title, r.part].filter(Boolean).join(' · ') || 'On his start screen')}${brk && r.secs ? ` · ${Math.max(1, Math.round(r.secs / 60))} min` : ''}</p></div><span class="st warn">${brk ? 'Break' : 'Asked for you'}</span></div>`; }
+      return `<div class="row help"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${brk ? `🧘 Took a stretch break${r.approved ? ' (a grown-up allowed it)' : ''}` : `🙋 “${esc(r.label)}”`}</b><p>${esc([r.title, r.part].filter(Boolean).join(' · ') || 'On his start screen')}${brk && r.secs ? ` · ${Math.max(1, Math.round(r.secs / 60))} min` : ''}</p></div><span class="st warn">${brk ? 'Break' : 'Asked for you'}</span></div>`; }
     return '';
   }).join('') + notYet.map(it => `<div class="row"><span class="tm">${day === ymd(Date.now()) ? 'Still to do' : 'Not done'}</span><div class="bd"><b>${esc(it.title || it.tool)}</b></div><span class="st dim">Not started</span></div>`).join('');
  if (!document.querySelector('#timeline .rv-drop') || drawnDay !== day)   // a drop-down is open: don't redraw under it (that would reload it)
@@ -194,7 +195,7 @@ function draw(logs, agenda, S) {
   const pts = (((S.points || {}).log) || []), ptsDay = pts.filter(e => e.day === day).reduce((a, e) => a + (e.pts || 0), 0), ptsMonth = pts.filter(e => String(e.day).slice(0, 7) === day.slice(0, 7)).reduce((a, e) => a + (e.pts || 0), 0);
   const tile = (k, v, cls = '') => `<div class="tile"><small>${k}</small><b${cls ? ` style="color:var(--${cls})"` : ''}>${v}</b></div>`;
   $('tiles').innerHTML = tile('Done', items.length ? `${doneN} of ${items.length}` : '—') + tile('Points', `${ptsDay >= 0 ? '+' : ''}${ptsDay} <small style="display:inline;font-size:15px">· ${ptsMonth} this month</small>`) +
-    tile('Bug reports', bugs.filter(b => !b.fixed).length, bugs.some(b => !b.fixed) ? 'bad' : '') + tile('Asked for help', help.filter(h => h.what !== 'break').length, help.some(h => h.what !== 'break') ? 'try' : '') + tile('Breaks', [...hb.values()].filter(h => h.what === 'break').length);
+    tile('Bug reports', bugs.filter(b => !b.fixed).length, bugs.some(b => !b.fixed) ? 'bad' : '') + tile('Asked for help', help.filter(h => h.what !== 'break' && h.what !== 'break-no').length, help.some(h => h.what !== 'break' && h.what !== 'break-no') ? 'try' : '') + tile('Breaks', [...hb.values()].filter(h => h.what === 'break').length);
 }
 document.addEventListener('click', async e => {
   const f = e.target.closest('[data-fix]'); if (!f) return;
