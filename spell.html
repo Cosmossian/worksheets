@@ -578,6 +578,10 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 </style>
 </head>
 <body class="authwait">
+<!-- Dec 1: ▶ Try it from the Today page: a plain "Opening…" screen until the item opens (no Parent Review or start screen in between) -->
+<style>body.trying > *:not(#tryingMsg) { visibility: hidden !important; } #tryingMsg { display: none; } body.trying #tryingMsg { display: grid; position: fixed; inset: 0; place-items: center; font: 600 22px Fredoka, sans-serif; color: #9AABBF; background: #0E151D; z-index: 2147483000; }</style>
+<div id="tryingMsg">🧪 Opening it for you to try…</div>
+<script>try { if (/[?&]tryid=/.test(location.search) || sessionStorage.getItem('study-testday-open')) { document.body.classList.add('trying'); setTimeout(() => document.body.classList.remove('trying'), 8000); } } catch (e) { }</script>
 <script src="testclock.js?v=1"></script>
 <script src="listen.js?v=4"></script>
 <script src="misspell.js?v=1"></script>
@@ -3926,7 +3930,7 @@ function renderKidHome() {
   // ▶ Try it, open that one item right away (his start screen's own button, so locks and links work like on his iPad)
   if (TESTDAY()) { const want = sessionStorage.getItem('study-testday-open'); if (want) setTimeout(() => {
     sessionStorage.removeItem('study-testday-open');
-    if (want === 'check') { const b = $('kidStart'); if (b) { b.hidden = false; b.disabled = false; b.click(); } return; }
+    if (want === 'check') { const b = $('kidStart'); if (b) { b.hidden = false; b.disabled = false; b.classList.remove('locked'); b.click(); } document.body.classList.remove('trying'); return; }   // past the lock, straight into the sight words
     // straight in, even if it's locked or already done on his real day (a grown-up testing it)
     const el = [...document.querySelectorAll('#kidhome [data-href]')].find(x => x.dataset.href.includes('a=' + encodeURIComponent(want)) || x.dataset.href.includes('cid=' + encodeURIComponent(want)));
     if (el) { location.href = el.dataset.href; return; }
