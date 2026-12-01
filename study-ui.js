@@ -450,7 +450,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     listen();   // where no yes is needed the readings just start; where it is, nothing comes until he allows it
     const need = typeof DeviceOrientationEvent.requestPermission === 'function';
     if (!need) return;
-    if (sessionStorage.getItem('study-tilt') === 'granted') return;
+    // asked on every page's first tap: once he's allowed it, Safari says yes without showing anything until Safari is restarted
     if (asked) return; asked = true;
     const go = () => { document.removeEventListener('pointerdown', go, true); DeviceOrientationEvent.requestPermission().then(r => { try { sessionStorage.setItem('study-tilt', r); } catch (x) { } }).catch(() => { }); };
     document.addEventListener('pointerdown', go, true);
