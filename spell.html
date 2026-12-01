@@ -585,6 +585,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <script src="testclock.js?v=1"></script>
 <script src="listen.js?v=4"></script>
 <script src="misspell.js?v=1"></script>
+<script src="learnw.js?v=1"></script>
 <script src="study-ui.js?v=8"></script>
 <script src="v2.js?v=10"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
@@ -639,6 +640,12 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
     <p class="help" style="margin:0 0 6px">Settings for the whole Study (not one activity). They’re shared with his device.</p>
     <label class="check-row"><input type="checkbox" id="dailyEmail"> Also email me his results (they’re always in Parent Review)</label>
     <label class="check-row"><input type="checkbox" id="linesOn"> ✍️ Stay on the Lines warm-up first on his day (Monday to Friday, 2–3 minutes)</label>
+    <div style="margin-top:8px"><b>📖 Sight words (Learn My Words)</b>
+      <label class="check-row"><input type="checkbox" id="sillyOn"> 🎭 Silly turn: on a word’s long day he gets to say it once in a silly voice, then the regular way</label>
+      <label class="check-row"><input type="checkbox" id="hearOn"> 👂 Let the iPad listen to him say each word (just practice, never scored; the iPad may ask once to allow speech recognition)</label>
+      <div style="margin:4px 0 0 4px"><span>👄 Mouth tips for these sounds:</span> <span id="tipBoxes"></span></div>
+      <label class="check-row"><input type="checkbox" id="swOld"> Use the old sight-word steps instead (Look &amp; Listen, Spelling Helper, Sight Word Practice)</label>
+      <small class="note" style="margin:4px 0 0">The “Watch out!” notes and “Needs more saying practice” are in Parent Review.</small></div>
     <div style="margin-top:8px"><b>🎤 When he reads or says something out loud</b>
       <div id="talkSeg"></div>
       <small class="note" style="margin:4px 0 0">He <b>holds the big red 🎤 button down</b> while he talks and lets go when he’s done (it only records while he holds it). Letting go too soon, or holding it without saying anything, makes him try again; after 2 quiet tries it moves on so he’s never stuck. Every recording is in Parent Review. Used everywhere he reads or says something: Look &amp; Listen, Look &amp; Say, and the lesson worksheets. The microphone sensitivity below decides how loud “saying something” has to be.</small></div>
@@ -653,14 +660,14 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
   </div>
   <div class="card" id="dailyCard">
     <h2>Daily sight words</h2>
-    <p class="help">Type today’s words. First <b>Look &amp; Listen</b>: he sees each word, says it out loud, then hears it, 3 times through. Then he practices each one with the Spelling Helper, then takes a <b>check</b>: the page says each word and a sentence without showing it, and he spells it from memory with no help. The results are emailed to you, and the words he missed go into Spelling Fix-Up.</p>
+    <p class="help">Type today’s words. First <b>📖 Learn My Words</b>: one word at a time, he meets it (parts, ❤️ tricky part, “Watch out!”), says it, spells it and writes it on the lines, and uses it in a sentence. The long way on his first 2 school days with a word and when he missed it on the last quiz; quicker after that. Then the <b>check</b>: the page says each word and a sentence without showing it, and he spells it from memory with no help. (Parent Settings can switch back to the old steps.)</p>
     <label class="lbl" for="dailyIn">Today’s words</label>
     <textarea class="big" id="dailyIn" rows="2" placeholder="first, while, more, against" autocapitalize="off" spellcheck="false"></textarea>
     <small class="note">Separate with commas. <button class="linkbtn" id="useSight" hidden></button></small>
     <div class="bankbox" id="mistakeBox">
       <div class="bank-h"><b>🎯 Mistakes he keeps making</b><small>last 14 days</small></div>
-      <small class="note" style="display:block">The Study counts the <i>kind</i> of spelling mistake (like i before ng in “thing”) from the Spelling Helper and the sight word test. When one kind reaches this many, it’s marked <b>suggested</b> here. He only sees a practice when you turn it on; it shows at the bottom of his day as <b>Extra practice</b> (never locked, never counted), and goes away when he’s done it.</small>
-      <small class="note">Suggest a practice after this many of the same kind:</small><div class="seg" id="trapSeg" role="group" aria-label="Mistakes before a practice is suggested" style="margin:8px 0"><button type="button" data-trap="2">2</button><button type="button" data-trap="3">3</button><button type="button" data-trap="4">4</button><button type="button" data-trap="5">5</button><button type="button" data-trap="0">Off</button></div>
+      <small class="note" style="display:block">The Study counts the <i>kind</i> of spelling mistake (like i before ng in “thing”) from the sight words (Learn My Words’ Spell It, and the Spelling Helper) and the sight word test. When one kind reaches this many, its practice <b>turns on by itself</b>: it shows at the bottom of his day as <b>Extra practice</b> (never locked, never counted) and turns off again when he’s done it. You can also turn one on or off yourself; tapping Off keeps it off until new mistakes reach the number again. Pick Off below and nothing turns on by itself.</small>
+      <small class="note">Turn on a practice by itself after this many of the same kind:</small><div class="seg" id="trapSeg" role="group" aria-label="Mistakes before a practice is suggested" style="margin:8px 0"><button type="button" data-trap="2">2</button><button type="button" data-trap="3">3</button><button type="button" data-trap="4">4</button><button type="button" data-trap="5">5</button><button type="button" data-trap="0">Off</button></div>
       <div id="trapList"></div>
       <div class="bank-h" style="margin-top:12px"><b>Words he misspelled</b><small>last 30 days · worksheets, quizzes, Fix-Ups</small></div>
       <div id="missList"></div>
@@ -1896,9 +1903,9 @@ function noteTrap(id, w, src) {
   T.ev = T.ev || []; if (T.ev.some(e => e.p === id && e.w === word && ymd(e.t) === day)) return;
   T.ev.push({ p: id, w: word, t: Date.now(), src }); T.ev = T.ev.slice(-120); store('study-traps', T);
 }
-function noteCheckTraps(results) {   // sight word test: where his spelling went wrong at a trap
+function noteCheckTraps(results, src = 'sight word test') {   // sight word test: where his spelling went wrong at a trap
   (results || []).filter(r => !r.ok).forEach(r => { const w = String(r.word || '').toLowerCase(), his = String(r.typed || '').toLowerCase();
-    for (let i = 0; i < w.length; i++) { const t = trapAt(w, i); if (t && his[i] !== w[i]) { noteTrap(t.id, w, 'sight word test'); } } });
+    for (let i = 0; i < w.length; i++) { const t = trapAt(w, i); if (t && his[i] !== w[i]) { noteTrap(t.id, w, src); } } });
 }
 function L_vowelBefore(w, i) { return i >= 2 && 'aeiou'.includes(w[i - 2]) && !'aeiou'.includes(w[i - 1]); }
 function help() {
@@ -2077,6 +2084,8 @@ function sightPracticeWords() {   // this week's list on the worksheets page (sa
 const dailyOn = () => ((store('spell-daily') || {}).on !== false);   // daily words show on his device unless turned off
 function renderDailyOn() { const on = dailyOn(), b = $('dailyOn'); b.textContent = on ? '✓ On his device' : '○ Off his device'; b.setAttribute('aria-pressed', on); b.classList.toggle('primary', on); b.title = on ? 'Tap to take today’s words off his start screen' : 'Tap to put today’s words on his start screen'; }
 $('dailyReset').onclick = () => { const d = store('spell-daily') || {}; d.resetAt = Date.now(); store('spell-daily', d); syncNote('Reset ✓ His start screen starts today fresh, with the same words.'); };
+['sillyOn', 'hearOn', 'swOld'].forEach(id => { $(id).onchange = () => { if (id === 'sillyOn') settings.sillyOff = !$(id).checked; else settings[id] = $(id).checked; store('spell-settings', settings); }; });
+$('tipBoxes').addEventListener('change', e => { const c = e.target.closest('[data-tip]'); if (!c) return; const s = new Set(settings.mouthTips || []); c.checked ? s.add(c.dataset.tip) : s.delete(c.dataset.tip); settings.mouthTips = [...s]; store('spell-settings', settings); });
 $('linesOn').onchange = () => { settings.linesOff = !$('linesOn').checked; store('spell-settings', settings); };   // Dec 1: the warm-up's switch (spell.html autoLines)
 $('dailyEmail').onchange = () => { settings.email = $('dailyEmail').checked; store('spell-settings', settings); $('emailLine').hidden = !settings.email; if (settings.email && (store('spell-check-outbox') || []).length) sendOutbox(); };
 $('dailyOn').onclick = () => { const d = store('spell-daily') || {}; d.on = !dailyOn(); store('spell-daily', d); renderDailyOn(); syncNote(d.on ? 'Today’s words are on his device.' : 'Today’s words are off his device.'); };
@@ -2090,7 +2099,7 @@ function renderMistakes() {
   const kinds = Object.keys(by).sort((a, b) => by[b].n - by[a].n);
   const on = optOnFor(), cl = T.cleared || {}, packs = Object.keys(OPT_PACKS);
   const all = [...new Set([...kinds, ...packs.filter(k => on[k])])];
-  const state = k => !OPT_PACKS[k] ? '<small class="note"> · no practice made for this one yet</small>' : on[k] && !(cl[k] > on[k]) ? '' : cl[k] > (on[k] || 0) && on[k] ? ' · <span style="color:#34D399">✓ he did it</span>' : '';
+  const auto = optAuto(), state = k => !OPT_PACKS[k] ? '<small class="note"> · no practice made for this one yet</small>' : on[k] && !(cl[k] > on[k]) ? (auto[k] === on[k] ? ' · <span style="color:#60A5FA">turned on by itself</span>' : '') : cl[k] > (on[k] || 0) && on[k] ? ' · <span style="color:#34D399">✓ he did it</span>' : '';
   const tog = k => OPT_PACKS[k] ? `<span class="seg" style="margin-left:8px;vertical-align:middle"><button type="button" data-opt="${k}" data-v="1" aria-pressed="${!!(on[k] && !(cl[k] > on[k]))}">On</button><button type="button" data-opt="${k}" data-v="0" aria-pressed="${!(on[k] && !(cl[k] > on[k]))}">Off</button></span>` : '';
   $('trapList').innerHTML = all.length ? all.map(k => { const b = by[k] || { n: 0, words: new Set(), fresh: 0 }, sug = N > 0 && b.fresh >= N && OPT_PACKS[k] && !(on[k] && !(cl[k] > on[k]));
     return `<div style="margin:8px 0"><b>${esc(TRAP_NAMES[k] || k)}</b>${sug ? ' <b style="color:#F59E0B">· suggested</b>' : ''} · ${b.n} time${b.n === 1 ? '' : 's'}${b.words.size ? ': ' + [...b.words].slice(0, 8).map(esc).join(', ') : ''}${state(k)}${tog(k)}${OPT_PACKS[k] ? `<br><small class="note">Practice: ${OPT_PACKS[k].map(x => esc(x[1].replace(/^🎯\s*/, ''))).join(' · ')}</small>` : ''}</div>`; }).join('')
@@ -2100,7 +2109,9 @@ function renderMistakes() {
   $('missList').innerHTML = mw.length ? mw.slice(0, 25).map(g => `<div style="margin:3px 0"><b>${esc(g.w)}</b> · missed ${g.misses.length}×${g.his.length ? ` · he wrote ${g.his.slice(-3).map(x => `<s>${esc(x)}</s>`).join(', ')}` : ''}${g.fixedAt ? ' · <span style="color:#34D399">✓ fixed</span>' : ''}</div>`).join('') + '<small class="note">Parent Review has the full list, with buttons to make a Fix-Up.</small>' : '<small class="note">None in the last 30 days.</small>';
 }
 $('trapList').addEventListener('click', e => { const b = e.target.closest('[data-opt]'); if (!b) return; const k = b.dataset.opt, on = { ...optOnFor() };
-  if (b.dataset.v === '1') on[k] = Date.now(); else delete on[k]; settings.optOn = on; store('spell-settings', settings); renderMistakes(); });
+  const mine = { ...optOnFor0() };
+  if (b.dataset.v === '1') mine[k] = Date.now(); else { delete mine[k]; settings.optOff = { ...(settings.optOff || {}), [k]: Date.now() }; }   // Off also stops it turning itself back on until new mistakes reach the number
+  settings.optOn = mine; store('spell-settings', settings); renderMistakes(); });
 $('trapSeg').addEventListener('click', e => { const b = e.target.closest('[data-trap]'); if (!b) return; settings.trapN = +b.dataset.trap; store('spell-settings', settings); renderMistakes(); });
 function renderBankBox() {
   try { renderMistakes(); } catch (e) { }
@@ -2132,6 +2143,8 @@ $('bankBox').addEventListener('click', e => {
 function renderDailySetup(fromCloud) {
   renderDailyOn();
   $('linesOn').checked = !settings.linesOff; $('linesOn').disabled = cloud.role === 'kid';
+  $('sillyOn').checked = !settings.sillyOff; $('hearOn').checked = !!settings.hearOn; $('swOld').checked = !!settings.swOld; ['sillyOn', 'hearOn', 'swOld'].forEach(id => { $(id).disabled = cloud.role === 'kid'; });
+  if (typeof SW_TIP_KEYS !== 'undefined') $('tipBoxes').innerHTML = SW_TIP_KEYS.map(k => `<label style="margin-right:10px;white-space:nowrap"><input type="checkbox" data-tip="${k}"${(settings.mouthTips || []).includes(k) ? ' checked' : ''}${cloud.role === 'kid' ? ' disabled' : ''}> ${k.toUpperCase()}</label>`).join('');
   $('dailyEmail').checked = emailOn(); $('dailyEmail').disabled = cloud.role === 'kid'; $('emailLine').hidden = !emailOn();
   $('mailTo').textContent = RESULTS_EMAIL;
   const saved = store('spell-daily');
@@ -2169,7 +2182,19 @@ $('dailyStart').onclick = () => {
 function startDaily(words, o) {
   if (window.TAPS) TAPS.start();   // Nov 20: every tap from here to the check goes on the result (Parent Review)
   daily = { only: !!o.only, qid: o.qid || '', words, i: 0, phase: 'practice', practiced: o.practice !== false, sheet: !o.only && o.sheet !== false, looked3: o.look !== false, micWanted: o.mic !== false, keepVoice: o.keep !== false && !TESTDAY(), practice: {}, results: [] };
+  // Dec 1 (Dylan): Learn My Words (learnw.js in do.html) replaces Look & Listen, the Spelling Helper step and Sight Word Practice
+  if (!daily.only && !settings.swOld) { Object.assign(daily, { learn: true, looked3: false, practiced: false, sheet: true }); return readyForCheck(); }
   if (daily.looked3) startLook(); else afterLook();
+}
+/* Long or quick way for each word: the long way on his first 2 school days with it (sight bank "since"), and for a word he missed on
+   the last quiz before today; the quick way otherwise. A grown-up's "Watch out!" note replaces the built-in one. */
+function learnPlan(words) {
+  const b = sightBank(), since = Object.fromEntries(((b && b.current) || []).map(c => [c.w, c.since])), today = ymd(Date.now());
+  const last = [...(store('spell-check-log') || [])].filter(r => ymd(r.t) < today).sort((x, y) => y.t - x.t)[0];
+  const missed = new Set(((last && last.results) || []).filter(r => !r.ok).map(r => String(r.word).toLowerCase()));
+  const schoolDays = from => { if (!from || from > today) return 1; let n = 0; for (let t = new Date(from + 'T12:00:00'); ymd(t) <= today; t.setDate(t.getDate() + 1)) if (isWeekday(ymd(t))) n++; return Math.max(1, n); };
+  const notes = settings.swNotes || {};
+  return words.map(w0 => { const w = w0.toLowerCase(), m = missed.has(w), days = schoolDays(since[w0] || since[w]); return { w, full: days <= 2 || m, missed: m, days, ...(notes[w] ? { note: notes[w] } : {}) }; });
 }
 
 function renderDailyBar() {
@@ -2516,6 +2541,11 @@ let typed = '';
 /* Sight Word Practice with today's words (do.html's sight worksheet, full screen over this page) before the check */
 function dailySheet() {
   const words = daily.words.map(w => w.toLowerCase()), day = ymd(Date.now());
+  if (daily.learn) {
+    store('study-sheet-daily', { id: 'daily-' + day, tool: 'learnw', title: '📖 Learn My Words', at: Date.now(),
+      data: { words: learnPlan(daily.words), silly: !settings.sillyOff, tips: settings.mouthTips || [], hear: !!settings.hearOn, mic: daily.micWanted } });
+    daily.phase = 'sheet'; return openSheetFrame('Learn My Words');
+  }
   store('study-sheet-daily', { id: 'daily-' + day, tool: 'sight', title: 'Sight Word Practice · today’s words', at: Date.now(),
     data: { words, label: 'today’s words', noSay: !!daily.looked3, sentences: Object.fromEntries(words.map(w => [w, SENTENCES[w] && SENTENCES[w][0].includes('___') ? SENTENCES[w][0] : ''])) } });
   daily.phase = 'sheet'; openSheetFrame('Sight Word Practice');
@@ -2532,6 +2562,8 @@ window.addEventListener('message', e => {
   if (e.data.rec) { const sl = store('sheet-log') || []; if (!sl.some(x => x.id === e.data.rec.id)) { sl.push(e.data.rec); putLog('sheet-log', sl.slice(-40)); } }
   if (e.data.quit) { daily = null; return show(cloud.role === 'kid' && !grownMode ? 'kidhome' : 'setup'); }
   if (daily.phase === 'warmup') { daily.warmDone = true; return readyForCheck(); }
+  // Dec 1: Learn My Words' Spell It (his first try) counts mistake kinds, like the Spelling Helper did
+  if (e.data.rec && e.data.rec.tool === 'learnw') noteCheckTraps((e.data.rec.items || []).filter(it => it.label === 'Spell it').map(it => ({ word: it.word, typed: it.typed, ok: it.ok })), 'Learn My Words');
   daily.sheetDone = true; daily.sheetRec = e.data.rec || null; readyForCheck();
 });
 /* Nov 11, 2026 (Dylan: "if more than half of the practice required additional help… flag for additional practice before he gets to
@@ -2950,7 +2982,7 @@ function drawReplay() {
   const hear = sh.heard && sh.heard.length ? `<div class="rp-heard"><div class="rp-saw">What the page said to him, in order (tap to hear; this device’s voice can sound a little different from his iPad’s):</div>${sh.heard.map((h, q) => `<button class="btn btn-small" data-rpsay="${q}">🔊 ${h.w ? `“${esc(h.w)}” <small>(your recording)</small>` : `“${esc(h.t.length > 70 ? h.t.slice(0, 68) + '…' : h.t)}”`}</button>`).join('')}</div>`
     : st.hear || st.part === 'Check' ? `<button class="btn" id="rpHear">🔊 Hear what he heard</button>` : '';
   const keysTapped = sh.keys && sh.keys.length ? `<div class="rp-saw">He tapped 🔊 to hear ${sh.keys.length > 1 ? 'these letters' : 'this letter'}: <b>${sh.keys.map(esc).join(', ')}</b></div>` : '';   // Nov 11: his key-strip taps, kept apart from what the page said
-  const said = sh.clips && sh.clips.length ? `<div class="rp-saw">His voice:</div><div class="row" style="justify-content:center">${sh.clips.map((k, q) => `<button class="btn" data-rpclip="${esc(k)}">▶ Time ${q + 1}</button>`).join('')}</div>` : '';
+  const said = sh.clips && sh.clips.length ? `<div class="rp-saw">His voice:</div><div class="row" style="justify-content:center">${sh.clips.map((k, q) => `<button class="btn" data-rpclip="${esc(k)}">▶ ${sh.clipLbl && sh.clipLbl[q] ? esc(sh.clipLbl[q]) : `Time ${q + 1}`}</button>`).join('')}</div>` : '';
   let pick = '';
   if (sh.choices) {
     const two = sh.choices.length <= 4 && sh.choices.every(c => c.length > 6);
@@ -3032,7 +3064,7 @@ async function renderReview(noPull) {
       const all = allLogs.filter(l => l.aid === a.id && (RECUR.includes(a.tool) ? ymd(l.t) === calSel : ymd(l.t) <= calSel)).sort((x, y) => y.t - x.t), d = all[0], g = d && d.grade;
       const st = d ? `<span class="ok">✓ done${g ? `: ${esc(g.letter)} (${g.pct}%)` : ''}${all.length > 1 ? ` · ${all.length} tries (1 + ${all.length - 1} redo${all.length > 2 ? 's' : ''})` : ''}</span>` : OPTIONAL.includes(a.tool) ? '<span class="wait">extra (not required)</span>' : calSel < td ? '<span class="no">✗ Not completed</span>' : calSel === td ? '<span class="wait">not done yet</span>' : '<span class="wait">coming up</span>';
       return `<div class="rv-asg-row"><span>${esc(a.title)}${bugTag(a.id)}</span>${st}</div>`; }).join('')}${swRow}</div>` : '';
-  const bugBanner = (RV_ONLY ? '' : bugBannerHtml(BUGS)) + (RV_ONLY ? '' : misspellCard());
+  const bugBanner = (RV_ONLY ? '' : bugBannerHtml(BUGS)) + (RV_ONLY ? '' : misspellCard()) + (RV_ONLY ? '' : swCard());
   if (!order.length) { $('reviewList').innerHTML = bugBanner + asgHtml + (asgHtml ? '' : '<p class="rv-empty">Nothing on this day.</p>'); return; }
   // Nov 10 (Dylan: "First attempt" then "Redo 1", "Redo 2"…): number each try at the same assignment, in time order.
   // Worksheets / Fix-Ups by assignment id (Daily Steps by assignment and day), the sight word check by day.
@@ -3108,6 +3140,22 @@ const bugTag = aid => aid && bugList().some(b => b.aid === aid && !b.fixed) ? '<
 /* Dec 1, 2026: ✏️ Words he misspelled (Parent Review, top). Last 2 weeks, newest first, from every result (misspell.js). Pick words and
    make a Spelling Fix-Up for today or the next school day; unfixed words also go on the next day's Fix-Up by themselves. */
 const dayShort = ds => new Date(ds + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+/* Dec 1 (Dylan): 📖 Learn My Words in Parent Review: the "Watch out!" note for each of his words (yours replaces the built-in one;
+   empty = built-in), and the words his last week of Learn My Words flagged "Needs more saying practice" (stretched out or too quiet). */
+function swCard() {
+  if (cloud.role === 'kid' || typeof SW_BANK === 'undefined') return '';
+  const words = dailyWords().map(w => w.toLowerCase()), notes = settings.swNotes || {}, wk = Date.now() - 7 * 864e5;
+  const recs = (store('sheet-log') || []).filter(r => r.tool === 'learnw' && r.t >= wk);
+  const need = {}; recs.forEach(r => ((r.extra && r.extra.sayPractice) || []).forEach(w => { need[w] = need[w] || []; need[w].push(dayShort(ymd(r.t))); }));
+  const stretched = {}; recs.forEach(r => Object.entries((r.extra && r.extra.sw) || {}).forEach(([w, x]) => { if (x.stretched) stretched[w] = (stretched[w] || 0) + x.stretched; }));
+  if (!words.length && !Object.keys(need).length) return '';
+  return `<details class="rv-asg sw-card"><summary><h4 style="display:inline">📖 Learn My Words</h4> <small>“Watch out!” notes${Object.keys(need).length ? ` · 🗣️ ${Object.keys(need).length} word${Object.keys(need).length === 1 ? '' : 's'} need more saying practice` : ''}</small></summary>
+    ${Object.keys(need).length ? `<p class="note" style="margin:6px 0"><b>🗣️ Needs more saying practice:</b> ${Object.entries(need).map(([w, ds]) => `<b>${esc(w)}</b> (${esc([...new Set(ds)].join(', '))})`).join(' · ')}. Listen to his clips on those days (each word’s “Say it” screen has Then and Now).</p>` : ''}
+    ${Object.keys(stretched).length ? `<p class="note" style="margin:6px 0">⚠️ Stretched out this week: ${Object.entries(stretched).map(([w, n]) => `${esc(w)} ×${n}`).join(', ')}</p>` : ''}
+    <p class="note" style="margin:6px 0">The note he sees with each word. Leave a box empty to use the built-in one (shown in gray).</p>
+    ${words.map(w => { const b = SW_BANK[w]; return `<label class="rv-asg-row" style="display:flex;gap:8px;align-items:center"><b style="min-width:100px">${esc(w)}</b><input data-swnote="${esc(w)}" value="${esc(notes[w] || '')}" placeholder="${esc(b ? b.why : 'No built-in note: type one')}" style="flex:1;letter-spacing:0;font-size:16px"></label>`; }).join('')}
+    <div class="row" style="margin-top:8px"><button class="btn btn-small" data-swsave="1">Save notes</button><small class="note" id="swNoteMsg"></small></div></details>`;
+}
 function misspellCard() {
   if (!window.MISSPELL || cloud.role === 'kid') return '';
   const by = missedBy(), td = ymd(Date.now()), nx = nextSchoolDay(td), since = MISSPELL.addDays(td, -14);
@@ -3202,6 +3250,7 @@ async function openBugView(id) {
   $('bvFix').onclick = async () => { $('bvFix').disabled = true; await bugSetFixed(id, !b.fixed); close(); renderReview(true); };
 }
 $('reviewList').addEventListener('click', async e => {
+  { const b = e.target.closest('[data-swsave]'); if (b) { e.preventDefault(); const n = { ...(settings.swNotes || {}) }; document.querySelectorAll('[data-swnote]').forEach(i => { const v = i.value.trim(); if (v) n[i.dataset.swnote] = v.slice(0, 200); else delete n[i.dataset.swnote]; }); settings.swNotes = n; store('spell-settings', settings); $('swNoteMsg').textContent = '✓ Saved. He’ll see them next time.'; return; } }
   { const b = e.target.closest('[data-fxadd]'); if (b) { e.preventDefault(); const words = b.dataset.fxadd.split('|').map(p => { const [w, his] = p.split(':'); return { w, his: his || '' }; });
       const msg = addFixup(words, nextSchoolDay(ymd(Date.now()))); b.outerHTML = `<span class="ok"> ${esc(msg)}</span>`; return; } }
   { const b = e.target.closest('[data-msmake]'); if (b) { e.preventDefault(); const words = [...document.querySelectorAll('[data-msw]:checked')].map(c => ({ w: c.dataset.msw, his: c.dataset.mshis }));
@@ -3280,7 +3329,7 @@ async function endTestDay() {
    to the main Study page. */
 async function parentTestDay() {
   const m = location.hash.match(/^#testday(?:=(\d{4}-\d{2}-\d{2}))?/), day = (m && m[1]) || '', tryId = new URLSearchParams(location.search).get('tryid');
-  if (tryId) { try { sessionStorage.setItem('study-testday-open', tryId); sessionStorage.setItem('study-testday-back', 'today.html'); } catch (e) { } history.replaceState(null, '', location.pathname); }
+  if (tryId) { try { sessionStorage.setItem('study-testday-open', tryId); sessionStorage.setItem('study-testday-back', 'today.html'); sessionStorage.setItem('study-try-solo', '1'); } catch (e) { } history.replaceState(null, '', location.pathname); }
   if (m) history.replaceState(null, '', location.pathname + location.search);
   if (TESTDAY() && !tryId) { renderTestBar(); show('kidhome'); return; }
   if (TESTDAY() && tryId) { renderTestBar(); show('kidhome'); return; }   // already testing: just open it (renderKidHome does)
@@ -3381,7 +3430,7 @@ function cloudOnStore(k) {
   clearTimeout(cloud.timers[k]);
   cloud.timers[k] = setTimeout(() => {
     let data = store(k);
-    if (k === 'spell-settings' && data) data = { need: data.need, win: data.win, email: data.email === true, pin: data.pin || '', goal: data.goal || 0, linesOff: !!data.linesOff, optOn: data.optOn || {}, trapN: data.trapN };   // sensitivity stays on this device; Dec 1: the warm-up switch, and the 🎯 Extra practice switches, which weren't reaching his device
+    if (k === 'spell-settings' && data) data = { need: data.need, win: data.win, email: data.email === true, pin: data.pin || '', goal: data.goal || 0, linesOff: !!data.linesOff, optOn: data.optOn || {}, optOff: data.optOff || {}, trapN: data.trapN, swOld: !!data.swOld, sillyOff: !!data.sillyOff, hearOn: !!data.hearOn, mouthTips: data.mouthTips || [], swNotes: data.swNotes || {} };   // sensitivity stays on this device; Dec 1: the warm-up switch, and the 🎯 Extra practice switches, which weren't reaching his device
     cloudRun('state', { key: SYNC[k], data }).then(ok => { if (ok && k === 'spell-daily') syncNote(`Saved for his device ✓ (${timeOf(Date.now())})`); });
   }, 700);
 }
@@ -3665,7 +3714,21 @@ const optN = () => { const n = (store('spell-settings') || {}).trapN; return n =
 /* Nov 30 (Dylan: "I don't want him to see the extra practice, I want it to be something I toggle on or off for him"): he only sees a
    pack the grown-up turned on in Parent Settings (spell-settings optOn[kind] = when). The mistake count only suggests it to the grown-up.
    When he's done every sheet in it, it hides again until the grown-up turns it on again. */
-const optOnFor = () => (store('spell-settings') || {}).optOn || {};
+const optOnFor0 = () => (store('spell-settings') || {}).optOn || {};
+/* Dec 1 (Dylan: "i want them to automatically turn on if it gets 3 or more or whatever i make the criteria"): a pack also turns itself on
+   when that kind reaches the number picked above (Off = never by itself). It counts the mistakes since he last finished that pack and
+   since a grown-up last tapped Off for it (spell-settings optOff[kind]), so Off stays off until new mistakes reach the number again.
+   It turns on at the time of the mistake that reached the number (so the sheet ids stay the same all day on every device). */
+function optAuto() {
+  const N = optN(), st = store('spell-settings') || {}, off = st.optOff || {}, T = store('study-traps') || { ev: [], cleared: {} }, cl = T.cleared || {}, since = Date.now() - 14 * 864e5, out = {};
+  if (!(N > 0)) return out;
+  Object.keys(OPT_PACKS).forEach(p => {
+    const from = Math.max(cl[p] || 0, off[p] || 0, since), ev = (T.ev || []).filter(e => e.p === p && e.t > from).sort((a, b) => a.t - b.t);
+    if (ev.length >= N) out[p] = ev[N - 1].t;
+  });
+  return out;
+}
+const optOnFor = () => { const on = { ...optOnFor0() }, a = optAuto(), cl = (store('study-traps') || {}).cleared || {}; Object.entries(a).forEach(([p, t]) => { if (!on[p] || (cl[p] || 0) > on[p]) on[p] = t; }); return on; };
 function autoOptional() {
   const on = optOnFor(), T = store('study-traps') || { ev: [], cleared: {} }, logs = allLog('sheet-log'), out = [];
   let changed = false;
@@ -3928,6 +3991,9 @@ function renderKidHome() {
   recordAgenda(words, sheets);
   // Dec 1 (Dylan, Today page: "a try it button… the way he'd see it, with my parent options to skip"): during a Test day started from
   // ▶ Try it, open that one item right away (his start screen's own button, so locks and links work like on his iPad)
+  // Dec 1 (Dylan): "when im done with my try it from the today page… take me back to the today page, not… click 'end test'".
+  // Back on his start screen after the one item (finished or quit) → end the test by itself and go back to the Today page.
+  if (TESTDAY() && !sessionStorage.getItem('study-testday-open') && sessionStorage.getItem('study-try-solo')) { sessionStorage.removeItem('study-try-solo'); const tm = $('tryingMsg'); if (tm) tm.textContent = '↩️ Going back to the Today page…'; document.body.classList.add('trying'); endTestDay(); return; }
   if (TESTDAY()) { const want = sessionStorage.getItem('study-testday-open'); if (want) setTimeout(() => {
     sessionStorage.removeItem('study-testday-open');
     // past the lock, straight into the sight words. Called directly, not by tapping his button: while the page is talking, taps are

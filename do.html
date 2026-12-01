@@ -328,6 +328,25 @@ body.kid #tod-nav .tod-home { pointer-events: none; }
 .keys .key .ksnd svg { width: 16px; height: 16px; } .keys .key .ksnd:active { background: rgba(255,255,255,.14); color: var(--ink); }
 .keyswait #keys .key, .keyswait #ckeys .key { pointer-events: none; opacity: .4; }
 .keyswait #keys::before, .keyswait #ckeys::before { content: '👂 Listen first…'; grid-column: 1 / -1; text-align: center; font: 700 18px Fredoka, sans-serif; color: var(--muted); }
+
+/* Learn My Words (learnw.js, Dec 1) */
+.sw-word { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 18px auto 8px; }
+.sw-part { position: relative; font: 700 clamp(40px, 7vw, 64px) Andika, sans-serif; letter-spacing: 3px; background: #fff; color: #1F2937; border: 3px solid #CBD5E1; border-radius: 16px; padding: 4px 14px; cursor: pointer; transition: transform .15s, background .15s; }
+.sw-part.heart { border-color: #F472B6; background: #FDF2F8; color: #BE185D; }
+.sw-part.lit { background: #FEF08A; border-color: #CA8A04; transform: scale(1.08); }
+.sw-part .sw-h { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 22px; font-style: normal; }
+.sw-l { display: inline-block; border-radius: 8px; transition: background .12s; }
+.sw-l.on { background: #FDE047; color: #1F2937; }
+.sw-watch { max-width: 640px; margin: 8px auto; background: #FEF3C7; border: 2px solid #F59E0B; color: #78350F; border-radius: 14px; padding: 10px 16px; font: 600 19px Fredoka, sans-serif; }
+.sw-tips { max-width: 640px; margin: 8px auto; background: #ECFEFF; border: 2px solid #06B6D4; color: #164E63; border-radius: 14px; padding: 8px 16px; font: 500 18px Fredoka, sans-serif; text-align: left; }
+.sw-tip { margin-top: 4px; }
+.sw-silly { font-size: 64px; text-align: center; }
+.sw-inst { text-align: center; font: 600 22px Fredoka, sans-serif; margin: 8px 0; }
+.sw-sent { text-align: center; font: 600 clamp(24px, 4vw, 34px) Andika, sans-serif; margin: 16px auto; max-width: 760px; background: #fff; color: #1F2937; border-radius: 16px; padding: 10px 16px; }
+.sw-blank { display: inline-block; min-width: 90px; border-bottom: 4px solid #7C3AED; color: #7C3AED; }
+.sw-heard { text-align: center; font: 600 22px Fredoka, sans-serif; margin-top: 10px; }
+.sw-tried { text-align: center; font: 600 18px Fredoka, sans-serif; margin: 6px 0; }
+.sw-marks { display: inline-flex; gap: 4px; vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -602,6 +621,7 @@ const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A'
 </script>
 <script src="handcheck.js?v=2"></script>
 <script src="lessons.js?v=43"></script>
+<script src="learnw.js?v=1"></script>
 <script src="science.js?v=7"></script>
 <script src="rain.js?v=1"></script>
 <script src="social.js?v=1"></script>
@@ -834,7 +854,7 @@ function listenForVoice(onLevel, onNudge) {   // resolves { clip } once he has s
    - Stops by itself at maxMs. Resolves { heard, clip, ms }, or null if cancelled (listenToken changed, e.g. he tapped Hear the word).
    The tap list for Parent Review gets one line per hold ("🎤 held the talk button 2.4 s"). */
 const talkMode = () => 'button';   // always hold to talk now (the old "listens by itself" setting is ignored)
-function speakNow(box, { minMs = 700, maxMs = 15000, what = 'Speak now!' } = {}) {
+function speakNow(box, { minMs = 700, maxMs = 15000, what = 'Speak now!', onPress = null } = {}) {
   const my = ++listenToken;
   const minHold = Math.max(600, Math.min(minMs, 8000));
   return new Promise(async res => {
@@ -843,7 +863,7 @@ function speakNow(box, { minMs = 700, maxMs = 15000, what = 'Speak now!' } = {})
     const verb = /read/i.test(what) ? 'read' : 'talk';
     box.innerHTML = `<div class="hold-talk"><button type="button" class="ht-btn" aria-label="Hold to ${verb}"><span class="ht-mic">🎤</span><span class="ht-lbl">Hold to ${verb}</span><span class="ht-ring"><i></i></span></button><div class="meter ht-meter"><i></i></div><div class="talk-note">Hold the button down while you ${verb === 'read' ? 'read' : 'say it'}. Let go when you’re done.</div></div>`;
     const btn = box.querySelector('.ht-btn'), lbl = btn.querySelector('.ht-lbl'), ring = btn.querySelector('.ht-ring i'), fill = box.querySelector('.ht-meter i'), note = box.querySelector('.talk-note');
-    const room = []; let holding = false, over = false, t0 = 0, last = 0, voiced = 0, gap = 0, heard = false, th = sens().min, quietTries = 0, mr = null, chunks = [], pid = null;
+    const room = []; let holding = false, over = false, t0 = 0, last = 0, voiced = 0, loud = 0, gap = 0, heard = false, th = sens().min, quietTries = 0, mr = null, chunks = [], pid = null;
     try { const r = btn.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) btn.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { }   // he can always see the button
     const setNote = (t, c = '') => { note.textContent = t; note.className = 'talk-note' + (c ? ' ' + c : ''); };
     const idle = () => { btn.classList.remove('on', 'long'); lbl.textContent = `Hold to ${verb}`; ring.style.transition = 'none'; ring.style.width = '0'; if (fill) fill.style.width = '0'; };
@@ -859,7 +879,7 @@ function speakNow(box, { minMs = 700, maxMs = 15000, what = 'Speak now!' } = {})
       if (e && e.cancelable) e.preventDefault();
       if (e && e.pointerId != null) { pid = e.pointerId; try { btn.setPointerCapture(pid); } catch (x) { } }
       const s = [...room].sort((a, b) => a - b); th = Math.max(sens().min, (s[Math.floor(s.length * 0.3)] || 0) * sens().x);
-      holding = true; t0 = last = performance.now(); voiced = 0; gap = 0; heard = false; chunks = [];
+      holding = true; t0 = last = performance.now(); voiced = 0; loud = 0; gap = 0; heard = false; chunks = []; if (onPress) { try { onPress(); } catch (x) { } }
       if (window.MediaRecorder) { try { mr = new MediaRecorder(mic.stream, { audioBitsPerSecond: 24000 }); mr.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); }; mr.start(); } catch (x) { mr = null; } }
       btn.classList.add('on'); lbl.textContent = verb === 'read' ? 'Reading… keep holding' : 'Talking… keep holding';
       ring.style.transition = 'none'; ring.style.width = '0'; void ring.offsetWidth; ring.style.transition = `width ${minHold}ms linear`; ring.style.width = '100%';
@@ -880,7 +900,7 @@ function speakNow(box, { minMs = 700, maxMs = 15000, what = 'Speak now!' } = {})
       if (ms < minHold) { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); return setNote('Keep holding the button the whole time you talk! Try again.', 'try'); }
       if (!heard && quietTries < 2) { quietTries++; return setNote('I couldn’t hear you. Hold the button and say it nice and loud!', 'try'); }
       setNote(heard ? '✓ Got it!' : '✓ Okay! Next time say it nice and loud.', heard ? 'good' : 'try');
-      finish({ heard, clip, ms });
+      finish({ heard, clip, ms, loud: Math.round(loud) });   // loud: how long his voice was on (Dec 1: the sight words' "say it the regular way" check)
     };
     btn.addEventListener('pointerdown', press);
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => btn.addEventListener(ev, release));
@@ -895,7 +915,7 @@ function speakNow(box, { minMs = 700, maxMs = 15000, what = 'Speak now!' } = {})
       if (!holding) { room.push(lvl); if (room.length > 60) room.shift(); return; }
       const now = performance.now(), dt = now - last; last = now;
       if (fill) { fill.style.width = Math.round(Math.min(1, lvl / (th * 2.5)) * 100) + '%'; fill.style.background = lvl > th ? 'var(--good)' : 'var(--try)'; }
-      if (lvl > th) { voiced += dt; gap = 0; } else { gap += dt; if (!heard && gap > 450) voiced = 0; }
+      if (lvl > th) { voiced += dt; loud += dt; gap = 0; } else { gap += dt; if (!heard && gap > 450) voiced = 0; }
       if (!heard && voiced >= sens().ms) heard = true;
       const el = now - t0;
       if (el >= minHold && !btn.classList.contains('long')) { btn.classList.add('long'); setNote(heard ? '🔴 Recording… let go when you’re done.' : '🔴 Recording… I can’t hear you yet, say it loud!', heard ? 'good' : 'try'); }
@@ -2185,7 +2205,7 @@ async function cloudSaveSheet(rec) {
 }
 
 /* ============ Start ============ */
-const SHEETS = { sight: sightSheet, master: masterSheet, question: questionSheet, steps: stepsSheet, eagles: eaglesSheet, weather: weatherSheet, mtest: mtestSheet, ...(typeof LT !== 'undefined' ? Object.fromEntries(L_IDS.map(k => [k, LT[k].run])) : {}), ...(typeof L_warmup === 'function' ? { warmup: L_warmup } : {}) };   // warmup: the daily quiz's warm-up (lessons.js, Nov 11)   // lessons.js: 10 More or Less, Sound Investigator, Story Time, Word Chains, Heart Word, Handwriting
+const SHEETS = { sight: sightSheet, master: masterSheet, question: questionSheet, steps: stepsSheet, eagles: eaglesSheet, weather: weatherSheet, mtest: mtestSheet, ...(typeof LT !== 'undefined' ? Object.fromEntries(L_IDS.map(k => [k, LT[k].run])) : {}), ...(typeof L_warmup === 'function' ? { warmup: L_warmup } : {}), ...(typeof SW_learn === 'function' ? { learnw: SW_learn } : {}) };   // learnw: Learn My Words (learnw.js, Dec 1)   // warmup: the daily quiz's warm-up (lessons.js, Nov 11)   // lessons.js: 10 More or Less, Sound Investigator, Story Time, Word Chains, Heart Word, Handwriting
 /* Nov 19, 2026 (Dylan: "I want the ones that are school assigned to auto assign for the day"): his start screen opens
    do.html?autoschool=1 in a hidden frame. It puts today's school sheets (lessons.js / science.js `schools`, plus planned extra help)
    on his list itself, so no grown-up has to open the Worksheets page first. Only adds missing ones with the sheet's own settings
