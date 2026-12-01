@@ -227,7 +227,7 @@ const LT = {
   },
   letter: {
     name: 'Handwriting', cls: 'ela',
-    help: 'Trace and write a letter, then names, a sentence to trace and a sentence to copy. On screen he writes with his finger or Apple Pencil, and every line is saved as a picture in Parent Review.',
+    help: 'Trace and write a letter, then names, a sentence to trace and a sentence to copy. On screen he writes with his Apple Pencil, and every line is saved as a picture in Parent Review.',
     schools: {
       '2026-11-09': { note: 'Same letter, names and sentences as the school sheet “Uppercase Q”.', set: () => ({ letter: 'Q', words: 'Quinn, Quella, Quentin', trace: 'Quency has a quilt.', copy: 'Quinn the quail quests for food.' }) },
       '2026-11-10': { note: 'Same letter, words and sentences as the school sheet “Lowercase f”.', set: () => ({ letter: 'f', words: 'fish, fan, fat', trace: 'The fawn is fast.', copy: 'The fox has fuzzy fur.' }) },
@@ -1409,7 +1409,7 @@ async function L_pad({ text, guide = true, fsMax = 150, H = 230, need = 0.45, la
       nextUp(1100).then(() => done({ img, redo, more, why, rows: nRows, ...ln, ...ex }));
     };
     $('lsDone').onclick = () => {
-      if (!strokes.length) return setMsg(guide ? 'Use your finger to trace the gray letters.' : 'Write it on the lines with your finger or pencil.', 'try');
+      if (!strokes.length) return setMsg(guide ? 'Use your pencil to trace the gray letters.' : 'Write it on the lines with your pencil.', 'try');
       if (guide) {
         const [ink, ig] = make(); ig.lineCap = ig.lineJoin = 'round'; ig.lineWidth = Math.max(12, fs * 0.12);
         strokes.forEach(st => { ig.beginPath(); st.forEach(([px, py], k) => k ? ig.lineTo(px, py) : ig.moveTo(px, py)); if (st.length === 1) ig.lineTo(st[0][0] + 0.1, st[0][1]); ig.stroke(); });
@@ -2062,7 +2062,7 @@ LT.letter.run = () => {
   if (d.trace) P.push({ name: 'Trace the Sentence', run: async () => { say(d.trace, 0.85); await doPad('Trace the Sentence', 'Trace the sentence.', d.trace, true); partDone('Sentence traced!'); } });
   if (d.copy) P.push({ name: 'Copy the Sentence', run: async () => { say(d.copy, 0.85); await doPad('Copy the Sentence', 'Copy the sentence.', d.copy, false, 1, `<div class="ls-model" style="font-size:clamp(24px,4vw,40px)">${L_esc(d.copy)}</div>`); partDone('Sentence copied!'); } });
   PARTS = P;
-  return { intro: `Handwriting: the ${nm} letter ${Lt}. Use your finger or your pencil.` };
+  return { intro: `Handwriting: the ${nm} letter ${Lt}. Use your Apple Pencil.` };
 };
 
 /* ---------- Spelling Sort ---------- */

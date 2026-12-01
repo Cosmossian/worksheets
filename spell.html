@@ -634,6 +634,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
     <h2>⚙️ Parent Settings</h2>
     <p class="help" style="margin:0 0 6px">Settings for the whole Study (not one activity). They’re shared with his device.</p>
     <label class="check-row"><input type="checkbox" id="dailyEmail"> Also email me his results (they’re always in Parent Review)</label>
+    <label class="check-row"><input type="checkbox" id="linesOn"> ✍️ Stay on the Lines warm-up first on his day (Monday to Friday, 2–3 minutes)</label>
     <div style="margin-top:8px"><b>🎤 When he reads or says something out loud</b>
       <div id="talkSeg"></div>
       <small class="note" style="margin:4px 0 0">He <b>holds the big red 🎤 button down</b> while he talks and lets go when he’s done (it only records while he holds it). Letting go too soon, or holding it without saying anything, makes him try again; after 2 quiet tries it moves on so he’s never stuck. Every recording is in Parent Review. Used everywhere he reads or says something: Look &amp; Listen, Look &amp; Say, and the lesson worksheets. The microphone sensitivity below decides how loud “saying something” has to be.</small></div>
@@ -2072,6 +2073,7 @@ function sightPracticeWords() {   // this week's list on the worksheets page (sa
 const dailyOn = () => ((store('spell-daily') || {}).on !== false);   // daily words show on his device unless turned off
 function renderDailyOn() { const on = dailyOn(), b = $('dailyOn'); b.textContent = on ? '✓ On his device' : '○ Off his device'; b.setAttribute('aria-pressed', on); b.classList.toggle('primary', on); b.title = on ? 'Tap to take today’s words off his start screen' : 'Tap to put today’s words on his start screen'; }
 $('dailyReset').onclick = () => { const d = store('spell-daily') || {}; d.resetAt = Date.now(); store('spell-daily', d); syncNote('Reset ✓ His start screen starts today fresh, with the same words.'); };
+$('linesOn').onchange = () => { settings.linesOff = !$('linesOn').checked; store('spell-settings', settings); };   // Dec 1: the warm-up's switch (spell.html autoLines)
 $('dailyEmail').onchange = () => { settings.email = $('dailyEmail').checked; store('spell-settings', settings); $('emailLine').hidden = !settings.email; if (settings.email && (store('spell-check-outbox') || []).length) sendOutbox(); };
 $('dailyOn').onclick = () => { const d = store('spell-daily') || {}; d.on = !dailyOn(); store('spell-daily', d); renderDailyOn(); syncNote(d.on ? 'Today’s words are on his device.' : 'Today’s words are off his device.'); };
 /* Nov 30, 2026: 🎯 Mistakes he keeps making (study state "traps", optional practice) + words he missed on sight word tests (no Fix-Up
@@ -2125,6 +2127,7 @@ $('bankBox').addEventListener('click', e => {
 });
 function renderDailySetup(fromCloud) {
   renderDailyOn();
+  $('linesOn').checked = !settings.linesOff; $('linesOn').disabled = cloud.role === 'kid';
   $('dailyEmail').checked = emailOn(); $('dailyEmail').disabled = cloud.role === 'kid'; $('emailLine').hidden = !emailOn();
   $('mailTo').textContent = RESULTS_EMAIL;
   const saved = store('spell-daily');
@@ -3070,7 +3073,7 @@ async function renderReview(noPull) {
           ${x.extra && (x.extra.lines || []).length ? (L => `<div class="ln">✍️ On the lines: ${Math.round(L.reduce((a, b) => a + b.s, 0) / L.length)}% average over ${L.length} writing box${L.length > 1 ? 'es' : ''} (first tries ${Math.round(L.reduce((a, b) => a + b.f, 0) / L.length)}%)${L.some(b => b.t) ? ` · tried again on ${L.filter(b => b.t).length}` : ''} · level ${L[L.length - 1].l} of 4${L.some(b => b.s < 70) ? ` · <span class="no">kept ${L.filter(b => b.s < 70).length} under 70% after 2 tries</span>` : ''}</div>`)(x.extra.lines) : ''}
           ${x.extra && x.extra.stepTimes ? `<div class="ln">Steps done at ${x.extra.stepTimes.map(t => esc(timeOf(t))).join(', ')}</div>` : ''}
           ${(x.parts || []).length > 1 ? `<div class="ln" style="color:var(--muted)">${x.parts.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(' · ')}</div>` : ''}
-          ${seeAll(answerRows(x.items || []), x.extra && x.extra.traces ? `<div class="ans-row"><div class="ans-h"><b>Trace</b><span>what he traced with his finger</span></div><div class="traces">${x.extra.traces.map(tr => `<figure><img src="${tr.img}" alt="His tracing of ${esc(tr.word)}"><figcaption>${esc(tr.word)}${tr.redo ? ` · traced more ${tr.redo}×` : ''}</figcaption></figure>`).join('')}</div></div>` : '', 'sheet:' + x.id)}</div>`;
+          ${seeAll(answerRows(x.items || []), x.extra && x.extra.traces ? `<div class="ans-row"><div class="ans-h"><b>Trace</b><span>what he traced with his Apple Pencil</span></div><div class="traces">${x.extra.traces.map(tr => `<figure><img src="${tr.img}" alt="His tracing of ${esc(tr.word)}"><figcaption>${esc(tr.word)}${tr.redo ? ` · traced more ${tr.redo}×` : ''}</figcaption></figure>`).join('')}</div></div>` : '', 'sheet:' + x.id)}</div>`;
       }
       const right = x.test.filter(r => r.ok).length;
       const fxMiss = (x.test || []).filter(r => !r.ok).map(r => ({ w: String(r.word).toLowerCase(), his: String(r.typed || '').toLowerCase() }));
@@ -3374,7 +3377,7 @@ function cloudOnStore(k) {
   clearTimeout(cloud.timers[k]);
   cloud.timers[k] = setTimeout(() => {
     let data = store(k);
-    if (k === 'spell-settings' && data) data = { need: data.need, win: data.win, email: data.email === true, pin: data.pin || '', goal: data.goal || 0 };   // sensitivity stays on this device
+    if (k === 'spell-settings' && data) data = { need: data.need, win: data.win, email: data.email === true, pin: data.pin || '', goal: data.goal || 0, linesOff: !!data.linesOff, optOn: data.optOn || {}, trapN: data.trapN };   // sensitivity stays on this device; Dec 1: the warm-up switch, and the 🎯 Extra practice switches, which weren't reaching his device
     cloudRun('state', { key: SYNC[k], data }).then(ok => { if (ok && k === 'spell-daily') syncNote(`Saved for his device ✓ (${timeOf(Date.now())})`); });
   }, 700);
 }

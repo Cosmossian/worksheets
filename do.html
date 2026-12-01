@@ -1198,7 +1198,7 @@ function sightSheet() {
     try { await document.fonts.load('700 140px Andika'); } catch (e) { }
     await each(W.length, i => new Promise(done => {
       const x = W[i], word = x.dw;
-      app.innerHTML = head('Trace the word with your finger. Say each letter as you trace it.') + count(i, W.length)
+      app.innerHTML = head('Trace the word with your pencil. Say each letter as you trace it.') + count(i, W.length)
         + `<button class="btn" id="hear">${SPK}Hear the word</button><div class="tracebox"><canvas id="tc"></canvas></div><div class="message" id="msg"></div>
         <div class="row acts"><button class="btn big" id="undoBtn">↶ Undo</button><button class="btn big" id="eraseBtn" aria-pressed="false">🧽 Eraser</button><button class="btn big" id="clearBtn">↺ Start over</button><button class="btn big primary" id="doneBtn">Done ✓</button></div>`;
       $('hear').onclick = () => playWord(x.w); playWord(x.w);
@@ -1234,7 +1234,7 @@ function sightSheet() {
       $('undoBtn').onclick = () => { if (cur) return; strokes.pop(); setMsg(''); draw(); };
       if (typeof padTools === 'function') padTools({ cv, get: () => strokes, set: v => { strokes = v; }, pt, redraw: () => draw(), radius: 16, eraseBtn: $('eraseBtn'), undoBtn: $('undoBtn'), clearBtn: $('clearBtn'), changed: () => setMsg('') });
       $('doneBtn').onclick = () => {
-        if (!strokes.length) return setMsg('Use your finger to trace the gray letters.', 'try');
+        if (!strokes.length) return setMsg('Use your pencil to trace the gray letters.', 'try');
         ig.clearRect(0, 0, Wd, Ht);
         strokes.forEach(st => { ig.beginPath(); st.forEach(([px, py], k) => k ? ig.lineTo(px, py) : ig.moveTo(px, py)); if (st.length === 1) ig.lineTo(st[0][0] + 0.1, st[0][1]); ig.stroke(); });
         const inkD = ig.getImageData(0, 0, Wd, Ht).data;
