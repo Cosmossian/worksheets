@@ -2241,6 +2241,11 @@ LT.wsearch.run = () => {
   const at = n => R[Math.floor(n / C)][n % C];
   const findP = async () => {
     const found = new Map(), helped = new Set(), wrong = []; let first = null, hintCell = -1;
+    /* Dec 1, 2026 (Dylan: "tell me if he pushes for help and how fast… I think he gave up really fast"): times for Parent Review.
+       extra.ws = { secs, words: [{ w, at, help, helpAt, waited }] (seconds from the start), helps: [{ w, at, waited }], wrong }.
+       waited = how long he'd been looking (since the start or his last find) when he tapped 🆘 Help. */
+    const t0 = Date.now(), sec = t => Math.round((t - t0) / 1000), helpAt = {}, foundAt = {}; let lastFind = t0;
+    const ws = extra.ws = { secs: 0, words: [], helps: [], wrong: 0 };
     app.innerHTML = L_exactTag() + head(d.any ? 'Find each word. Tap its first letter, then its last letter. Words go across, down or diagonally, and some go backward!' : 'Find each word. Tap its first letter, then its last letter. Words go across → or down ↓.')
       + `<div class="ls-ws"><div class="ls-wsg" id="wsg" style="grid-template-columns:repeat(${C},auto)"></div><div class="ls-wsf" id="wsf"></div></div><div class="message" id="msg"></div><div class="row" style="justify-content:center"><button class="btn" id="wsHelp">🆘 Help me</button></div>`;
     const draw = () => {
@@ -2252,6 +2257,7 @@ LT.wsearch.run = () => {
     $('wsf').onclick = e => { const b = e.target.closest('[data-say]'); if (b) playWord(b.dataset.say); };
     $('wsHelp').onclick = () => {
       const w = d.words.find(x => !found.has(x)); if (!w) return;
+      if (!helped.has(w)) { const now = Date.now(); helpAt[w] = now; ws.helps.push({ w, at: sec(now), waited: Math.round((now - lastFind) / 1000) }); }
       helped.add(w); hintCell = L_findIn(R, w, d.any)[0]; draw();
       setMsg(`Look for “${w}”. It starts with the orange ${w[0].toUpperCase()}.`, 'try'); say(`Look for ${w}. It starts here.`, 0.9);
     };
@@ -2274,6 +2280,7 @@ LT.wsearch.run = () => {
         if (!hit && d.words.includes(bw) && found.has(bw)) str = bw;
         if (hit) {
           found.set(hit, cells); if (hintCell === cells[0]) hintCell = -1; draw();
+          { const now = Date.now(); foundAt[hit] = now; ws.words.push({ w: hit, at: sec(now), help: helped.has(hit), ...(helped.has(hit) ? { helpAt: sec(helpAt[hit]), waited: (ws.helps.find(h => h.w === hit) || {}).waited } : { took: Math.round((now - lastFind) / 1000) }) }); lastFind = now; }
           setMsg(`You found “${hit}”!`, 'good'); playWord(hit);
           if (found.size === d.words.length) { $('wsHelp').disabled = true; $('wsg').onclick = null; setTimeout(() => { setMsg('You found them all!', 'good'); fb('You found them all!', 1); nextUp(1400).then(res); }, 900); }
         } else {
@@ -2283,7 +2290,10 @@ LT.wsearch.run = () => {
         }
       };
     });
-    d.words.forEach(w => { mark('Find the Words', w, true, '', '', null, { text: helped.has(w) ? `He found “${w}” after 🆘 Help me showed where it starts.` : `He found “${w}” by himself.` }, [helped.has(w) ? 'found it with help' : 'found it']); L_free(); });   // no grade: a search, not a test
+    ws.secs = sec(Date.now()); ws.wrong = wrong.length;
+    const ago = n => n < 60 ? `${n} s` : `${Math.floor(n / 60)} min ${n % 60} s`;
+    d.words.forEach(w => { const x = ws.words.find(y => y.w === w) || {};
+      mark('Find the Words', w, true, '', '', null, { text: helped.has(w) ? `He tapped 🆘 Help me for “${w}” after looking ${ago(x.waited || 0)}, then found it ${ago(Math.max(0, x.at - x.helpAt))} after Help showed where it starts (${ago(x.at)} into the search).` : `He found “${w}” by himself in ${ago(x.took || 0)} (${ago(x.at || 0)} into the search).` }, [helped.has(w) ? `Help after ${ago(x.waited || 0)}` : `by himself, ${ago(x.took || 0)}`]); L_free(); });   // no grade: a search, not a test
     if (wrong.length) { mark('Find the Words', 'Wrong taps', true, '', '', null, { text: `Letters he tapped that weren’t a word: ${wrong.join(', ')}.` }, wrong); L_free(); }
     partDone(helped.size ? `Found all ${d.words.length} (help with ${helped.size}).` : `Found all ${d.words.length} by himself!`);
   };
