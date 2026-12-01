@@ -3067,6 +3067,7 @@ async function renderReview(noPull) {
           ${x.extra && x.extra.marks ? `<div class="ln">Quarters: ${x.extra.marks.map((m, i) => `${i + 1} ${m === 'has' ? '🦅' : '✗'}`).join(' · ')}</div>` : ''}
           ${(x.missed || []).length && x.tool !== 'fixup' ? `<div class="ln">Misspelled: ${x.missed.map(m => `${esc(m.word)}${m.typed && m.typed.toLowerCase() !== String(m.word).toLowerCase() ? ` (<s>${esc(m.typed)}</s>)` : ''}`).join(', ')}${fxBtn(x.missed.map(m => ({ w: String(m.word).toLowerCase(), his: String(m.typed || '').toLowerCase() })))}</div>` : ''}
           ${x.extra && x.extra.ws ? wsLine(x.extra.ws) : ''}
+          ${x.extra && (x.extra.lines || []).length ? (L => `<div class="ln">✍️ On the lines: ${Math.round(L.reduce((a, b) => a + b.s, 0) / L.length)}% average over ${L.length} writing box${L.length > 1 ? 'es' : ''} (first tries ${Math.round(L.reduce((a, b) => a + b.f, 0) / L.length)}%)${L.some(b => b.t) ? ` · tried again on ${L.filter(b => b.t).length}` : ''} · level ${L[L.length - 1].l} of 4${L.some(b => b.s < 70) ? ` · <span class="no">kept ${L.filter(b => b.s < 70).length} under 70% after 2 tries</span>` : ''}</div>`)(x.extra.lines) : ''}
           ${x.extra && x.extra.stepTimes ? `<div class="ln">Steps done at ${x.extra.stepTimes.map(t => esc(timeOf(t))).join(', ')}</div>` : ''}
           ${(x.parts || []).length > 1 ? `<div class="ln" style="color:var(--muted)">${x.parts.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(' · ')}</div>` : ''}
           ${seeAll(answerRows(x.items || []), x.extra && x.extra.traces ? `<div class="ans-row"><div class="ans-h"><b>Trace</b><span>what he traced with his finger</span></div><div class="traces">${x.extra.traces.map(tr => `<figure><img src="${tr.img}" alt="His tracing of ${esc(tr.word)}"><figcaption>${esc(tr.word)}${tr.redo ? ` · traced more ${tr.redo}×` : ''}</figcaption></figure>`).join('')}</div></div>` : '', 'sheet:' + x.id)}</div>`;
@@ -3262,7 +3263,8 @@ async function endTestDay() {
   ['study-testday', 'study-testday-snap', 'study-testday-date', 'study-testday-parent'].forEach(k => sessionStorage.removeItem(k));
   daily = null; renderTestBar();
   if (!window.TEST_CLOCK) await cloudPull();   // with the clock moved, skip it (this device's copy was just put back anyway)
-  if (fromParent) { location.href = 'index.html'; return; }   // started from Review Child's Day: back there
+  const back = sessionStorage.getItem('study-testday-back'); sessionStorage.removeItem('study-testday-back');
+  if (fromParent) { location.href = back || 'index.html'; return; }   // ▶ Try it from the Today page goes back there (Dec 1)   // started from Review Child's Day: back there
   show('kidhome'); window.scrollTo(0, 0);
 }
 /* Nov 11, 2026 (Dylan): "🧪 Test day" on Review Child's Day (index.html → spell.html#testday), the same as holding Test day on his
@@ -3270,12 +3272,15 @@ async function endTestDay() {
    today's results in the Study database. While it's on, coming back from a worksheet opens his start screen again; End test goes back
    to the main Study page. */
 async function parentTestDay() {
-  const m = location.hash.match(/^#testday(?:=(\d{4}-\d{2}-\d{2}))?/), day = (m && m[1]) || '';
+  const m = location.hash.match(/^#testday(?:=(\d{4}-\d{2}-\d{2}))?/), day = (m && m[1]) || '', tryId = new URLSearchParams(location.search).get('tryid');
+  if (tryId) { try { sessionStorage.setItem('study-testday-open', tryId); sessionStorage.setItem('study-testday-back', 'today.html'); } catch (e) { } history.replaceState(null, '', location.pathname); }
   if (m) history.replaceState(null, '', location.pathname + location.search);
-  if (TESTDAY()) { renderTestBar(); show('kidhome'); return; }
+  if (TESTDAY() && !tryId) { renderTestBar(); show('kidhome'); return; }
+  if (TESTDAY() && tryId) { renderTestBar(); show('kidhome'); return; }   // already testing: just open it (renderKidHome does)
   const td = ymd(Date.now());
   if (!day || day <= td) { todayPullAt = 0; await pullTodayResults(day && day < td ? day : ''); }   // his results from that day, so "from where his day is/ended" matches his iPad
   try { sessionStorage.setItem('study-testday-parent', '1'); } catch (e) { }
+  if (tryId && !TESTDAY()) { try { sessionStorage.setItem('study-testday-parent', '1'); } catch (e) { } startTestDay(true, day && day !== td ? day : ''); return; }   // ▶ Try it: his day from scratch, no question
   if (!day || day === td) show('kidhome');
   askTestKind(() => { sessionStorage.removeItem('study-testday-parent'); location.href = 'index.html'; }, day);
 }
@@ -3617,6 +3622,15 @@ function autoFriday(ds, assigned) {
    Friday, under Math, unless a grown-up turned one off (Math tab → ✓ On / ○ Off; study state "routines"). His finished ones move his
    level up (2 good days in a row; dailyskills.js DK_update), saved as study state "skills" from his device. Skipped on a day a
    grown-up assigned that tool by hand. Saved as study-dk-auto for do.html. */
+/* Dec 1, 2026: ✍️ Stay on the Lines warm-up, first on his day Monday to Friday (Parent Settings can't turn it off yet: spell-settings
+   linesOff = true does). Letters and words change each day: one tall, one short, one tail letter, and 2 short words. */
+function autoLines(ds, assigned) {
+  if (!isWeekday(ds) || settings.linesOff || assigned.some(a => a.tool === 'lines' && sheetDay(a) === ds)) return null;
+  const n = Math.floor(new Date(ds + 'T12:00:00').getTime() / 864e5), at = (s, k) => s[(n * 7 + k) % s.length];
+  const W = ['cat', 'dog', 'big', 'hat', 'pig', 'bed', 'top', 'sun', 'leg', 'hop', 'yes', 'dig', 'kit', 'jog', 'fly', 'bug', 'cup', 'log', 'hen', 'map'];
+  const A = { id: `lines-auto-${ds}`, tool: 'lines', title: '✍️ Stay on the Lines', day: ds, auto: true, data: { letters: [at('tlhkbdf', 0), at('aeocmnsruvw', 3), at('gypjq', 1)], words: [at(W, 0), at(W, 11)] } };
+  store('study-lines-auto', A); return A;
+}
 function autoSkills(ds, assigned) {
   if (typeof DK_IDS === 'undefined' || !isWeekday(ds)) return [];
   const rout = store('study-routines') || {};
@@ -3776,7 +3790,7 @@ window.addEventListener('message', e => {
 });
 /* Subjects for his start screen (Nov 20: worksheets grouped by subject). A copy of CLASSES in index.html: add new worksheet tools to both. */
 const KID_CLASSES = [
-  { id: 'ela', name: 'ELA', icon: '📖', tools: ['question', 'letter', 'sort', 'respond', 'compare', 'puppets'] },
+  { id: 'ela', name: 'ELA', icon: '📖', tools: ['question', 'letter', 'lines', 'sort', 'respond', 'compare', 'puppets'] },
   { id: 'math', name: 'Math', icon: '🔢', tools: ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton'] },
   { id: 'phonics', name: 'Phonics', icon: '🔤', tools: ['spellq', 'sight', 'master', 'mtest', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'syllables', 'warmup'] },
   { id: 'science', name: 'Science', icon: '🔬', tools: ['weather', 'seasons', 'seacycle', 'quiz', 'raingauge', 'raindraw', 'relearn'] },
@@ -3793,6 +3807,7 @@ function renderKidHome() {
   const today = withToday('spell-check-log', store('spell-check-log') || []).filter(r => new Date(r.t).toDateString() === new Date().toDateString() && r.t > (d.resetAt || 0));   // "Reset today" starts his day fresh
   $('kidHi').textContent = kidName() ? `Hi ${kidName()}! 👋` : 'Hi! 👋';
   const sq = store('spell-queue'), sheets = [...(sq && sq.words && sq.words.length ? [{ id: sq.id, tool: 'spellq', title: `✏️ Spelling practice · ${sq.words.length} word${sq.words.length > 1 ? 's' : ''}` }] : []), ...sheetsFor(ymd(Date.now()))];
+  { const ln = autoLines(ymd(Date.now()), sheets); if (ln) sheets.unshift(ln); }   // Dec 1: ✍️ warm-up first
   sheets.push(...autoSkills(ymd(Date.now()), sheets));   // Mon–Fri: 🪙 Money Practice + 🕒 Telling Time (Nov 28)
   sheets.push(...autoFriday(ymd(Date.now()), sheets));   // Fridays: Word Master Challenge + Mastered Words Test
   { const fx = autoFixit(ymd(Date.now()), sheets); if (fx) sheets.push(fx); }
@@ -3904,6 +3919,17 @@ function renderKidHome() {
   else if (present.length > 1) $('kidMsg').textContent = `Do them in order: ${present.map(st => st.short).join(' → ')}. Take your time and try your best!`;
   else if (nDone && present.length) $('kidMsg').textContent = 'Here’s what’s left for today. Take your time and try your best!';
   recordAgenda(words, sheets);
+  // Dec 1 (Dylan, Today page: "a try it button… the way he'd see it, with my parent options to skip"): during a Test day started from
+  // ▶ Try it, open that one item right away (his start screen's own button, so locks and links work like on his iPad)
+  if (TESTDAY()) { const want = sessionStorage.getItem('study-testday-open'); if (want) setTimeout(() => {
+    sessionStorage.removeItem('study-testday-open');
+    if (want === 'check') { const b = $('kidStart'); if (b) { b.hidden = false; b.disabled = false; b.click(); } return; }
+    // straight in, even if it's locked or already done on his real day (a grown-up testing it)
+    const el = [...document.querySelectorAll('#kidhome [data-href]')].find(x => x.dataset.href.includes('a=' + encodeURIComponent(want)) || x.dataset.href.includes('cid=' + encodeURIComponent(want)));
+    if (el) { location.href = el.dataset.href; return; }
+    const a = [...((store('study-sheets') || {}).list || []), store('study-fixup-auto') || {}].find(x => x && x.id === want);
+    location.href = a && a.tool === 'fixup' ? `fixup.html?w=${encodeURIComponent(((a.data && a.data.words) || []).map(x => `${x.w}:${x.his || ''}`).join('|'))}&from=${encodeURIComponent(a.title)}&cid=${encodeURIComponent(a.id)}` : `do.html?a=${encodeURIComponent(want)}`;
+  }, 400); }
   // Chore chart (chores.html): grown-ups check chores off on their devices; here he just sees how he's doing
   const ch = store('study-chores');
   $('kidChores').hidden = !(ch && ch.chores && ch.chores.length);

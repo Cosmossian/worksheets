@@ -72,6 +72,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
 .rv-drop { padding: 6px 14px 14px; border-bottom: 1px solid var(--line); background: #0F1822; }
 .rv-drop iframe.full { position: fixed; inset: 0; width: 100vw; height: 100vh !important; z-index: 1000; background: #0E151D; }
 .rv-drop iframe { width: 100%; height: 220px; border: 0; display: block; background: transparent; }
+.trybtn { font-size: 13px !important; padding: 2px 10px !important; min-height: 0 !important; margin-left: 6px; vertical-align: middle; }
 </style>
 </head>
 <body class="authwait">
@@ -144,6 +145,12 @@ async function loadDay() {
   } catch (e) { $('loadErr').hidden = false; $('loadErr').textContent = 'Couldn’t reach the Study database right now. Try ↻ Refresh.'; console.warn(e); }
 }
 let drawnDay = '';
+/* Dec 1 (Dylan: "a 'try it' button so I can manually test things there the way he'd see it (with my parent options to skip things)"):
+   starts a 🧪 Test day on this device (his start screen, nothing saved, ⏭ Skip this part on every part) and opens that item. */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-try]'); if (!t) return; e.preventDefault(); e.stopPropagation();
+  location.href = `spell.html?tryid=${encodeURIComponent(t.dataset.try)}#testday${day !== ymd(Date.now()) ? '=' + day : ''}`;
+}, true);
 document.addEventListener('click', e => {
   const row = e.target.closest('#timeline .row[data-rv]'); if (!row || e.target.closest('button, a')) return;
   const next = row.nextElementSibling;
@@ -177,17 +184,17 @@ function draw(logs, agenda, S) {
   const html = out.map(x => {
     const r = x.r;
     if (x.kind === 'sheet') { const miss = (r.missed || []).map(m => m.word).filter(Boolean); const skipped = (r.parts || []).filter(p => /skipped/i.test(String(p[1] || ''))).map(p => p[0]);
-      return `<div class="row" data-rv="sheet:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${esc(r.title || 'Worksheet')}</b>${miss.length ? `<p>Missed: ${esc(miss.join(', '))}</p>` : ''}${skipped.length ? `<p>⏭ Skipped (stuck 5 min): ${esc(skipped.join(', '))}</p>` : ''}</div>${skipped.length ? '<span class="st warn">Skipped part</span>' : gradeTag(r.grade)}</div>`; }
-    if (x.kind === 'fixup') return `<div class="row" data-rv="fix:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>Spelling Fix-Up</b><p>${esc((r.words || []).map(w => w.w || w).join(', '))}</p></div>${gradeTag(r.grade)}</div>`;
+      return `<div class="row" data-rv="sheet:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${esc(r.title || 'Worksheet')}</b>${r.aid ? ` <button type="button" class="btn trybtn" data-try="${esc(r.aid)}">▶ Try it</button>` : ''}${miss.length ? `<p>Missed: ${esc(miss.join(', '))}</p>` : ''}${skipped.length ? `<p>⏭ Skipped (stuck 5 min): ${esc(skipped.join(', '))}</p>` : ''}</div>${skipped.length ? '<span class="st warn">Skipped part</span>' : gradeTag(r.grade)}</div>`; }
+    if (x.kind === 'fixup') return `<div class="row" data-rv="fix:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>Spelling Fix-Up</b>${r.cid ? ` <button type="button" class="btn trybtn" data-try="${esc(r.cid)}">▶ Try it</button>` : ''}<p>${esc((r.words || []).map(w => w.w || w).join(', '))}</p></div>${gradeTag(r.grade)}</div>`;
     if (x.kind === 'check') { const res = r.results || [], ok = res.filter(z => z.ok).length, p = pctOf(ok, res.length), miss = res.filter(z => !z.ok).map(z => `${z.word} (${z.typed || '—'})`);
-      return `<div class="row" data-rv="check:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>📝 Sight word check</b><p>${ok} of ${res.length} right${miss.length ? ` · missed ${esc(miss.join(', '))}` : ''}</p></div>${gradeTag({ letter: letterOf(p), pct: p })}</div>`; }
+      return `<div class="row" data-rv="check:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>📝 Sight word check</b> <button type="button" class="btn trybtn" data-try="${esc('check')}">▶ Try it</button><p>${ok} of ${res.length} right${miss.length ? ` · missed ${esc(miss.join(', '))}` : ''}</p></div>${gradeTag({ letter: letterOf(p), pct: p })}</div>`; }
     if (x.kind === 'bug') return `<div class="row bug"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>🐞 ${esc(r.label || 'Bug report')}</b><p>${esc([r.title, r.part, r.q].filter(Boolean).join(' · '))}${r.lastSaid ? ` · last thing said: “${esc(r.lastSaid)}”` : ''}${r.auto ? (r.skipped ? ' · he tapped Skip' : ' · he didn’t skip') : ''}</p>
         <div class="acts"><button type="button" class="btn" data-href="spell.html#review">👀 See his screen &amp; listen (Parent Review)</button><button type="button" class="btn${r.fixed ? '' : ' primary'}" data-fix="${esc(r.id)}">${r.fixed ? '✓ Marked fixed' : 'Mark fixed'}</button></div></div><span class="st ${r.fixed ? 'ok' : 'bad'}">${r.fixed ? 'Fixed' : 'Bug'}</span></div>`;
     if (x.kind === 'help' && r.what === 'break-no') return `<div class="row help"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>⏳ Asked for a break too soon</b><p>${esc([r.title, r.part].filter(Boolean).join(' · ') || 'On his start screen')}${r.nextAt ? ` · next break allowed at ${timeOf(r.nextAt)}` : ''}</p></div><span class="st">Not yet</span></div>`;   // Dec 1: 2-hour break cooldown
     if (x.kind === 'help') { const brk = r.what === 'break';
       return `<div class="row help"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${brk ? `🧘 Took a stretch break${r.approved ? ' (a grown-up allowed it)' : ''}` : `🙋 “${esc(r.label)}”`}</b><p>${esc([r.title, r.part].filter(Boolean).join(' · ') || 'On his start screen')}${brk && r.secs ? ` · ${Math.max(1, Math.round(r.secs / 60))} min` : ''}</p></div><span class="st warn">${brk ? 'Break' : 'Asked for you'}</span></div>`; }
     return '';
-  }).join('') + notYet.map(it => `<div class="row"><span class="tm">${day === ymd(Date.now()) ? 'Still to do' : 'Not done'}</span><div class="bd"><b>${esc(it.title || it.tool)}</b></div><span class="st dim">Not started</span></div>`).join('');
+  }).join('') + notYet.map(it => `<div class="row"><span class="tm">${day === ymd(Date.now()) ? 'Still to do' : 'Not done'}</span><div class="bd"><b>${esc(it.title || it.tool)}</b> <button type="button" class="btn trybtn" data-try="${esc(it.id)}">▶ Try it</button></div><span class="st dim">Not started</span></div>`).join('');
  if (!document.querySelector('#timeline .rv-drop') || drawnDay !== day)   // a drop-down is open: don't redraw under it (that would reload it)
   $('timeline').innerHTML = html || `<p class="empty">${agenda ? 'Nothing done yet.' : 'Nothing on his day yet. His iPad saves the day’s list when his start screen opens.'}</p>`;
   drawnDay = day;

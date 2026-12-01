@@ -601,7 +601,7 @@ const seedOf = words => words.join('').split('').reduce((a, c) => a + c.charCode
 const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A', '#6366F1', '#D97706'];
 </script>
 <script src="handcheck.js?v=2"></script>
-<script src="lessons.js?v=42"></script>
+<script src="lessons.js?v=43"></script>
 <script src="science.js?v=7"></script>
 <script src="rain.js?v=1"></script>
 <script src="social.js?v=1"></script>
@@ -1053,6 +1053,7 @@ async function loadAssignment() {
   if (!a && /^(master|mtest)-auto-/.test(id)) { const fr = store('study-friday-auto'); a = ((fr && fr.list) || []).find(x => x.id === id); }   // Fridays (spell.html autoFriday)
   if (!a && /^(coins|clock)-auto-/.test(id)) { const dk = store('study-dk-auto'); a = ((dk && dk.list) || []).find(x => x.id === id); }   // 🪙 Money / 🕒 Telling Time, every school day (spell.html autoSkills)
   if (!a && id.startsWith('opt-') && typeof L_optFind === 'function') { const f = L_optFind(id); if (f) a = { id, tool: f.item.tool, title: f.item.title, day: f.day, optional: true, auto: true, data: LT[f.item.tool].data(f.item.set()) }; }   // 🎯 Extra practice (optional), Nov 30 (spell.html autoOptional; lessons.js L_OPT_PACKS)
+  if (!a && id.startsWith('lines-auto-')) { const ln = store('study-lines-auto'); if (ln && ln.id === id) a = ln; }   // ✍️ Stay on the Lines warm-up, Mon–Fri (spell.html autoLines, Dec 1)
   if (!a && id.startsWith('relearn-auto-')) { const rl = store('study-relearn-auto'); if (rl && rl.id === id) a = rl; }   // 🧠 Learn It Again (spell.html autoRelearn)   // 🛠️ Extra help that put itself on his day (spell.html autoFixit)
   if (!a) {
     try {

@@ -644,8 +644,73 @@ LT.puppets = {
   check: d => !d.stories.length ? 'Type at least one story.' : (d.stories.some(s => s.chars.length < 2) ? 'Each story needs at least 2 characters.' : '')
 };
 
+/* Dec 1, 2026: ✍️ Stay on the Lines, a 2–3 minute warm-up that puts itself first on his day Monday to Friday (spell.html autoLines):
+   meet the sky / grass / dirt lines, then a short, a tall and a tail letter (trace once, write it twice), then 2 short words. Every
+   writing box uses the line check (L_lineCheck); here the letter is known, so the "why" names it (t is a tall letter…). */
+LT.lines = {
+  name: 'Stay on the Lines', cls: 'ela', noSchool: true,
+  help: 'A short warm-up for writing on the lines (sky, grass and dirt lines). He learns where tall, short and tail letters go, traces and writes a few letters, then writes 2 short words. Letters that go off the lines turn orange and he fixes just those. It puts itself first on his day Monday to Friday; this tab is for printing or trying it.',
+  own: () => ({ letters: 't, a, g', words: 'cat, dog' }),
+  fields: () => [
+    { k: 'letters', label: 'Letters', type: 'text', help: 'Separate with commas. Mix tall (b d f h k l t), short (a c e o…) and tail (g j p q y) letters.' },
+    { k: 'words', label: 'Words', type: 'text' }
+  ],
+  acts: () => [],
+  title: () => '✍️ Stay on the Lines',
+  data: c => ({ letters: L_list(c.letters).map(x => x.trim().slice(0, 1)).filter(x => /[a-z]/i.test(x)), words: L_list(c.words).filter(Boolean) }),
+  check: d => d.letters.length || d.words.length ? '' : 'Type a few letters or words.'
+};
+LT.lines.print = (d, exact) => L_sheetOf(nameDate() + title('Stay on the Lines', 'Tall letters reach the sky. Every letter sits on the grass. Only tails dig into the dirt.', star('#0EA5E9'), star('#16A34A'), 38)
+  + [...d.letters, ...d.words].map(t => `<div style="position:relative;height:120px;margin:6px 0"><div style="position:absolute;left:0;right:0;top:14px;height:34px;background:#E0F2FE;border-top:2px solid #1E3A5F;border-bottom:2px dashed #94A3B8"></div><div style="position:absolute;left:0;right:0;top:50px;height:34px;background:#DCFCE7;border-bottom:3px solid #15803D"></div><div style="position:absolute;left:0;right:0;top:87px;height:30px;background:#F5E9DA"></div><div style="position:absolute;left:12px;top:22px;font:400 58px Andika,sans-serif;color:#CBD5E1;line-height:62px">${L_esc(t)}</div></div>`).join(''), exact, { gap: 4 });
+LT.lines.run = () => {
+  const d = SD, lv = L_lineState().level;
+  const meetP = async () => {
+    app.innerHTML = L_exactTag() + head('Meet the lines! Every letter has a place.') + `<div class="ls-lines-demo"><div class="sky">☁️ Sky <small>tall letters reach up here: b d f h k l t</small></div><div class="grass">🌱 Grass <small>every letter sits on the green line · short letters stay here: a c e o</small></div><div class="dirt">🟫 Dirt <small>only tails dig down here: g j p q y</small></div></div>
+      <div class="row" style="justify-content:center"><button class="btn" id="hearL">${SPK}Hear it</button></div><p class="ls-inst" id="lq" style="text-align:center;font-size:22px;margin:8px 0"></p><div id="io"></div>`;
+    $('hearL').onclick = () => say(L_LINES_SAY, 0.9);
+    await say(L_LINES_SAY, 0.9);
+    const Q = [['Where do tall letters like t reach up to?', 'Sky ☁️'], ['Every letter sits on which line?', 'Grass 🌱'], ['Where do tails like on g dig down to?', 'Dirt 🟫']];
+    for (const [q, a] of Q) {
+      $('lq').textContent = q; say(q, 0.92);
+      const r = await L_choose(['Sky ☁️', 'Grass 🌱', 'Dirt 🟫'], a, { row: true, hint: 'Look at the lines again.' });
+      mark('Meet the Lines', q, r.ok, r.typed, a, null, { text: q }, r.picks);
+    }
+    partDone(`Level ${lv} of 4. Now let’s write!`);
+  };
+  const lettersP = async () => {
+    await each(d.letters.length, i => new Promise(async go => {
+      const ch = d.letters[i], k = L_kindOf(ch), intro = k === 'tall' ? `${ch} is a tall letter. It reaches up into the sky, and sits on the grass line.` : k === 'tail' ? `${ch} has a tail. It sits on the grass line, and its tail digs down into the dirt.` : `${ch} is a short letter. It stays in the grass, and sits on the grass line.`;
+      app.innerHTML = L_exactTag() + head(`Trace <b>${L_esc(ch)}</b>. ${L_esc(intro)}`) + L_count(i, d.letters.length, 'Letter') + '<div id="lsPad"></div>';
+      say(intro, 0.9);
+      const tr = await L_pad({ text: ch, guide: true, fsMax: 150, check: false });
+      mark('Letters', `Trace ${ch}`, true, '', '', null, { img: tr.img, text: `Tracing “${ch}”.${L_padNote(tr, true)}` }, []); L_free();
+      for (let n = 0; n < 2; n++) {
+        app.innerHTML = L_exactTag() + head(`Now write <b>${L_esc(ch)}</b> by yourself${n ? ' one more time' : ''}. ${L_esc(intro)}`) + L_count(i, d.letters.length, 'Letter') + '<div id="lsPad"></div>';
+        if (!n) say(`Now write ${ch} by yourself.`, 0.9);
+        const r = await L_pad({ text: ch, guide: false, fsMax: 150, label: `the letter ${ch}`, check: false });
+        mark('Letters', `Write ${ch} (${n + 1})`, !r.lines || r.lines.first >= L_LINE_NEED, '', '', null, { img: r.img, text: `Writing “${ch}”, time ${n + 1} of 2.${L_padNote(r, false)}` }, []); L_free();
+      }
+      go();
+    }));
+    partDone('Great letters!');
+  };
+  const wordsP = async () => {
+    await each(d.words.length, i => new Promise(async go => {
+      const w = d.words[i];
+      app.innerHTML = L_exactTag() + head(`Write <b>${L_esc(w)}</b> on the lines.`) + L_count(i, d.words.length, 'Word') + `<div class="ls-model" style="margin:0 auto 6px;width:fit-content">${L_esc(w)}</div><div id="lsPad"></div>`;
+      say(`Write ${w}. Every letter sits on the grass line.`, 0.9);
+      const r = await L_pad({ text: w, guide: false, fsMax: 130, label: `“${w}”` });
+      mark('Words', `Write ${w}`, !r.lines || r.lines.first >= L_LINE_NEED, '', '', null, { img: r.img, text: `Writing “${w}”.${L_padNote(r, false)}` }, []); L_free();
+      go();
+    }));
+    partDone('You stayed on the lines!');
+  };
+  PARTS = [{ name: 'Meet the Lines', run: meetP }, ...(d.letters.length ? [{ name: 'Letters', run: lettersP }] : []), ...(d.words.length ? [{ name: 'Words', run: wordsP }] : [])];
+  return { intro: `A quick warm-up: keep your letters on the lines. (Level ${lv} of 4)` };
+};
+
 const L_IDS = Object.keys(LT);
-const L_CLASS_OF = { syllables: 'phonics', puppets: 'ela', fixit: 'phonics', tenmore: 'math', sound: 'phonics', story: 'phonics', readaloud: 'phonics', chains: 'phonics', heart: 'phonics', letter: 'ela', sort: 'ela', wsearch: 'phonics', fillin: 'phonics', respond: 'ela', add3: 'math', counton: 'math', compare: 'ela', silente: 'phonics' };
+const L_CLASS_OF = { lines: 'ela', syllables: 'phonics', puppets: 'ela', fixit: 'phonics', tenmore: 'math', sound: 'phonics', story: 'phonics', readaloud: 'phonics', chains: 'phonics', heart: 'phonics', letter: 'ela', sort: 'ela', wsearch: 'phonics', fillin: 'phonics', respond: 'ela', add3: 'math', counton: 'math', compare: 'ela', silente: 'phonics' };
 /* Word search helpers: where a word is in the grid (across or down) as cell indexes, and a new grid from a list of words */
 function L_findIn(rows, w, any) {
   const W = String(w).toUpperCase(), R = rows.length, C = (rows[0] || '').length;
@@ -1031,6 +1096,13 @@ if (L_IN_DO) {
     .ls-row { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; width:min(900px,96vw); }
     .ls-row button { font:700 28px Andika,sans-serif; background:#fff; color:#1F2937; border:3px solid #CBD5E1; border-radius:999px; padding:6px 20px; cursor:pointer; touch-action:manipulation; }
     .ls-row button.found { border-color:#7E22CE; background:#F3E8FF; box-shadow:0 0 0 3px #7E22CE; } .ls-row button.no { border-color:var(--bad); background:#FEE2E2; }
+    .ls-lkey { display:flex; flex-wrap:wrap; gap:6px 10px; justify-content:center; align-items:center; margin:2px auto 6px; max-width:960px; font:600 14px Fredoka,sans-serif; }
+    .ls-lkey span { border-radius:10px; padding:3px 10px; color:#1F2937; } .ls-lkey .sky { background:#E0F2FE; } .ls-lkey .grass { background:#DCFCE7; } .ls-lkey .dirt { background:#F5E9DA; }
+    .ls-lkey .ls-lsay { border:2px solid var(--line); background:var(--surface-2); color:var(--ink); border-radius:10px; width:38px; height:34px; cursor:pointer; font-size:16px; }
+    .ls-lines-demo { width:min(720px,92vw); margin:8px auto; border-radius:16px; overflow:hidden; background:#fff; color:#1F2937; font:700 22px Fredoka,sans-serif; }
+    .ls-lines-demo div { display:flex; align-items:center; gap:12px; padding:0 16px; height:74px; border-bottom:3px solid transparent; }
+    .ls-lines-demo .sky { background:#E0F2FE; border-top:3px solid #1E3A5F; border-bottom:2px dashed #94A3B8; } .ls-lines-demo .grass { background:#DCFCE7; border-bottom:4px solid #15803D; } .ls-lines-demo .dirt { background:#F5E9DA; }
+    .ls-lines-demo small { font:600 16px Andika,sans-serif; color:#475569; }
     .ls-palette { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; } .ls-palette button { width:48px; height:48px; border-radius:50%; border:3px solid var(--line); cursor:pointer; font-size:22px; }
     .ls-palette button.on { box-shadow:0 0 0 4px #fff; } .ls-model { font:700 clamp(30px,6vw,52px) Andika,sans-serif; background:#fff; color:#1F2937; border-radius:16px; padding:2px 22px; }
     .ls-ws { display:flex; gap:22px; align-items:flex-start; justify-content:center; flex-wrap:wrap; }
@@ -1171,10 +1243,67 @@ function L_padNote(r, guide) {
   if (!bits.length && r.redo) bits.push(`${x(r.redo)} it asked him to fix it`);
   let t = r.loose ? ` No writing checks on this sheet: Done took it as he wrote it.${r.loose.length ? ` The checks would have said ${r.loose.join('; ')}.` : ' The checks found nothing to fix.'}`
     : bits.length ? ` Before it was right, ${bits.join('; ')}.` : ' Right the first time he tapped Done.';
+  if (r.lines) t += ` ✍️ On the lines: ${r.lines.score}%${r.lines.tries ? ` (first try ${r.lines.first}%, ${r.lines.tries === 1 ? '1 try again' : `${r.lines.tries} tries again`}${r.lines.kept ? '; kept after 2 tries' : ''})` : ''} · level ${r.lines.level} of 4.`;
   if (r.more) t += guide ? ` He tapped ➕ Need more space ${x(r.more)} for bigger letters (the tracing started over).` : ` He tapped ➕ Need more space ${x(r.more)} (${r.rows || r.more + 1} lines; it starts with 1).`;
   else if (!guide) t += ' He used the 1 line it starts with.';
   return t;
 }
+
+/* ---------- ✍️ Stay on the lines (Dec 1, 2026) ----------
+   Dylan: "he's writing out of the box and not in the line". He picked: a daily warm-up (ink outside its band turns orange, he sees
+   why and redoes just that part; easy at first, stricter as he gets better), a reminder on all writing, a score for Parent Review,
+   "if it's less than 70% then he needs to try again", and sky / grass / dirt lines with an explanation on the page.
+   Every free-writing pad (not tracing): his strokes are grouped into letters (strokes that overlap side to side), and each letter is
+   checked against the lines with a tolerance that depends on his level (1 easy … 4 strict): it may not go above the top line (sky),
+   must sit on the bottom line (grass; a letter whose lowest point is above it "floats"), and may not go below the dirt. Dots and tiny
+   marks don't count. Score = share of his ink in letters that pass. Under 70%: the letters that didn't pass turn orange, he's told why,
+   ✏️ Fix the orange ones erases just those, and he writes them again. After 2 tries it takes it anyway (noted), so he can't get stuck.
+   Level (his iPad, localStorage study-lines): 6 boxes in a row at 85%+ on the first try → stricter; 3 in a row under 70% → easier. */
+const L_LINE_TOL = [0.7, 0.55, 0.42, 0.3];   // how far past a line still counts, as a share of half the writing space, for levels 1–4
+const L_LINE_NEED = 70;
+function L_lineState() { try { return JSON.parse(localStorage.getItem('study-lines') || 'null') || { level: 1, up: 0, down: 0 }; } catch (e) { return { level: 1, up: 0, down: 0 }; } }
+function L_lineRecord(first) {   // after a writing box: move his level up or down (not when trying it out)
+  if (typeof TRY !== 'undefined' && TRY) return; if ((typeof cloudRole === 'function' ? cloudRole() : localStorage.getItem('study-role')) !== 'kid') return;
+  const st = L_lineState();
+  if (first >= 85) { st.up++; st.down = 0; } else if (first < L_LINE_NEED) { st.down++; st.up = 0; } else { st.up = 0; st.down = 0; }
+  if (st.up >= 6 && st.level < 4) { st.level++; st.up = 0; }
+  if (st.down >= 3 && st.level > 1) { st.level--; st.down = 0; }
+  try { localStorage.setItem('study-lines', JSON.stringify(st)); } catch (e) { }
+}
+const L_TALL = 'bdfhklt', L_TAIL = 'gjpqy';
+const L_kindOf = ch => /[A-Z]/.test(ch) ? (L_TAIL.includes(ch.toLowerCase()) && ch === 'J' ? 'tall' : 'tall') : L_TALL.includes(ch) ? 'tall' : L_TAIL.includes(ch) ? 'tail' : 'short';
+function L_lineCheck(strokes, geo, rowH, nRows, text) {
+  const lv = L_lineState().level, tolF = L_LINE_TOL[lv - 1], rowOf = y => Math.max(0, Math.min(nRows - 1, Math.floor(y / rowH)));
+  const len = st => st.reduce((a, p, k) => a + (k ? Math.hypot(p[0] - st[k - 1][0], p[1] - st[k - 1][1]) : 1), 0);
+  const boxes = strokes.filter(st => st.length).map(st => { const ys = st.map(p => p[1]).sort((a, b) => a - b), xs = st.map(p => p[0]); return { st, x0: Math.min(...xs), x1: Math.max(...xs), y0: ys[0], y1: ys[ys.length - 1], row: rowOf(ys[Math.floor(ys.length / 2)]), ink: len(st) }; }).sort((a, b) => a.x0 - b.x0);
+  const half0 = geo(0).base - geo(0).mid, gap = half0 * 0.12, cl = [];
+  boxes.forEach(b => { const c = cl.find(c => c.row === b.row && b.x0 <= c.x1 + gap && b.x1 >= c.x0 - gap); if (c) { c.sts.push(b.st); c.x0 = Math.min(c.x0, b.x0); c.x1 = Math.max(c.x1, b.x1); c.y0 = Math.min(c.y0, b.y0); c.y1 = Math.max(c.y1, b.y1); c.ink += b.ink; } else cl.push({ sts: [b.st], x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, row: b.row, ink: b.ink }); });
+  const one = String(text || '').trim().length === 1 ? String(text).trim() : '', oneKind = one ? L_kindOf(one) : '';
+  let all = 0, good = 0; const bad = [], why = { high: 0, float: 0, low: 0, tallshort: 0 };
+  cl.forEach(c => {
+    const g = geo(c.row), half = g.base - g.mid, t = half * tolF;
+    if (c.ink < half * 0.5 && c.y1 - c.y0 < half * 0.4 && cl.length > 1) return;   // a dot or a tiny mark
+    all += c.ink;
+    const p = c.y0 < g.top - t ? 'high' : c.y1 > g.base + half + t * 0.6 ? 'low' : c.y1 < g.base - t ? 'float' : oneKind === 'short' && c.y0 < g.mid - t * 1.2 ? 'tallshort' : (oneKind === 'tail' && c.y1 < g.base + half * 0.35) ? 'notail' : '';
+    if (p) { bad.push(c); why[p] = (why[p] || 0) + c.ink; } else good += c.ink;
+  });
+  const score = all ? Math.round(good / all * 100) : 100, top = Object.keys(why).sort((a, b) => why[b] - why[a])[0];
+  return { score, level: lv, bad, problem: bad.length ? top : '', flagged: new Set(bad.flatMap(c => c.sts)) };
+}
+/* why, in his words: letter by letter when we know the letter (the warm-up's single letters), otherwise with a letter from the text */
+function L_lineWhy(problem, text) {
+  const t = String(text || '').trim(), one = t.length === 1 ? t : '';
+  const pick = kind => one && L_kindOf(one) === kind ? one : ([...t].find(ch => /[a-z]/i.test(ch) && L_kindOf(ch) === kind) || '');
+  const tall = pick('tall'), tail = pick('tail'), short = pick('short');
+  if (problem === 'high') return tall ? `${tall} is a tall letter: it reaches up into the sky ☁️ and stops at the top line.` : 'Even tall letters stop at the top line. Nothing goes above the sky ☁️.';
+  if (problem === 'float') return one ? `Sit ${one} on the grass line 🌱 (the bottom line), like it’s standing on the ground.` : `Every letter sits on the grass line 🌱 (the bottom line), like it’s standing on the ground${tall ? `, even tall ones like ${tall}` : ''}.`;
+  if (problem === 'low') return tail ? `Only tails like the one on ${tail} dig down into the dirt 🟫, and they stop at the bottom of the dirt.` : `${short || 'These letters'} ${short ? 'has' : 'have'} no tail, so ${short ? 'it stops' : 'they stop'} at the grass line 🌱.`;
+  if (problem === 'tallshort') return `${one} is a short letter: it stays in the grass 🌱, under the dashed line.`;
+  if (problem === 'notail') return `${one} has a tail: it sits on the grass line 🌱 and its tail digs down into the dirt 🟫.`;
+  return '';
+}
+const L_LINES_KEY = `<div class="ls-lkey" role="note"><span class="sky">☁️ <b>Sky</b>: tall letters (b d f h k l t) reach up here</span><span class="grass">🌱 <b>Grass</b>: every letter sits on the bottom line; short letters (a c e o) stay in the grass</span><span class="dirt">🟫 <b>Dirt</b>: only tails (g j p q y) dig down here</span><button type="button" class="ls-lsay" aria-label="Hear how the lines work">🔊</button></div>`;
+const L_LINES_SAY = 'Here is how the lines work. Tall letters reach up into the sky. Every letter sits on the grass line, at the bottom, like it is standing on the ground. Short letters stay in the grass. And only tails, like on g and y, dig down into the dirt.';
 /* loose (Nov 24, 2026, Dylan: "the writing restrictions taken away. Sometimes its too harsh. On the V, he wrote a V but it didn't count it.
    I'll go over the problems with him"): Done always takes his writing. The checks still run, but only to note in Parent Review
    what they would have asked (`r.loose`); nothing turns orange and he isn't asked to fix anything. */
@@ -1190,8 +1319,8 @@ async function L_pad({ text, guide = true, fsMax = 150, H = 230, need = 0.45, la
   let nRows = guide ? 1 : rows0 || 1; const maxRows = guide ? 1 : multi ? 5 : 2;   // Nov 10 (Dylan): always one row first; ➕ Need more space adds rows
   const gSizes = [fsMax, Math.round(fsMax * 1.25), Math.round(fsMax * 1.5)]; let gStep = 0;
   return new Promise(done => {
-    $('lsPad').innerHTML = `<div class="tracebox"><canvas id="lsCv"></canvas></div><div class="message" id="msg"></div>
-      <div class="row acts"><button class="btn big" id="lsUndo">↶ Undo</button><button class="btn big" id="lsErase" aria-pressed="false">🧽 Eraser</button><button class="btn big" id="lsClear">↺ Start over</button>${!guide || gMulti ? '<button class="btn big" id="lsMore">➕ Need more space</button>' : ''}<button class="btn big primary" id="lsDone">Done ✓</button></div>`;
+    $('lsPad').innerHTML = `${L_LINES_KEY}<div class="tracebox"><canvas id="lsCv"></canvas></div><div class="message" id="msg"></div>
+      <div class="row acts"><button class="btn big" id="lsFixO" hidden>✏️ Fix the orange ones</button><button class="btn big" id="lsUndo">↶ Undo</button><button class="btn big" id="lsErase" aria-pressed="false">🧽 Eraser</button><button class="btn big" id="lsClear">↺ Start over</button>${!guide || gMulti ? '<button class="btn big" id="lsMore">➕ Need more space</button>' : ''}<button class="btn big primary" id="lsDone">Done ✓</button></div>`;
     const cv = $('lsCv'), dpr = window.devicePixelRatio || 1, Wd = Math.min(960, window.innerWidth - 40); let rowH = H;
     let Ht = rowH * nRows, ctx = cv.getContext('2d');
     const size = () => { Ht = rowH * nRows; cv.width = Wd * dpr; cv.height = Ht * dpr; cv.style.width = Wd + 'px'; cv.style.height = Ht + 'px'; ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
@@ -1221,13 +1350,21 @@ async function L_pad({ text, guide = true, fsMax = 150, H = 230, need = 0.45, la
     layout();
     const base = geo(0).base;
     let more = 0; const why = { missed: 0, off: 0, lines: 0, short: 0 };   // for Parent Review: what each "try again" was about, and ➕ taps
-    let strokes = [], cur = null, orange = new Set(), redo = 0, flagged = null, offLines = new Set(), caseAsked = '';
+    let strokes = [], cur = null, orange = new Set(), redo = 0, flagged = null, offLines = new Set(), caseAsked = '', lineTries = 0, lineFirst = null, lineLast = null;
+    { const k = $('lsPad').querySelector('.ls-lsay'); if (k) k.onclick = () => say(L_LINES_SAY, 0.9); }
+    try { const d = new Date().toDateString(); if (!guide && localStorage.getItem('study-lines-intro') !== d) { localStorage.setItem('study-lines-intro', d); setTimeout(() => say(L_LINES_SAY, 0.9), 400); } } catch (e) { }   // said once a day, the first time he writes
+    $('lsFixO').onclick = () => { strokes = strokes.filter(st => !offLines.has(st)); offLines.clear(); $('lsFixO').hidden = true; draw(); setMsg('Now write those letters again. Keep them on the lines!', 'good'); };
     window.__lsPad = { text, x0, base, get fs() { return fs; }, Wd, get Ht() { return Ht; }, guide, rowH, geo, rows: () => nRows, strokes: () => strokes, spans: () => spans };   // for automated tests
     const lines = () => {
       for (let r = 0; r < nRows; r++) {
-        const g = geo(r);
+        const g = geo(r), half = g.base - g.mid;
+        // Dec 1: sky (top line → dashed), grass (dashed → bottom line), dirt (under the bottom line)
+        ctx.fillStyle = '#E0F2FE'; ctx.fillRect(8, g.top, Wd - 16, half);
+        ctx.fillStyle = '#DCFCE7'; ctx.fillRect(8, g.mid, Wd - 16, half);
+        ctx.fillStyle = '#F5E9DA'; ctx.fillRect(8, g.base, Wd - 16, Math.min(half, (r + 1) * rowH - g.base - 2));
         ctx.lineWidth = 2; ctx.strokeStyle = '#1E3A5F'; ctx.setLineDash([]);
-        [g.top, g.base].forEach(y => { ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(Wd - 8, y); ctx.stroke(); });
+        ctx.beginPath(); ctx.moveTo(8, g.top); ctx.lineTo(Wd - 8, g.top); ctx.stroke();
+        ctx.lineWidth = 3.5; ctx.strokeStyle = '#15803D'; ctx.beginPath(); ctx.moveTo(8, g.base); ctx.lineTo(Wd - 8, g.base); ctx.stroke(); ctx.lineWidth = 2;   // the grass line he sits letters on
         ctx.strokeStyle = '#94A3B8'; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(8, g.mid); ctx.lineTo(Wd - 8, g.mid); ctx.stroke(); ctx.setLineDash([]);
         if (nRows > 1) { ctx.fillStyle = '#94A3B8'; ctx.font = '700 16px Fredoka, sans-serif'; ctx.fillText(String(r + 1), 10, Math.max(r * rowH + 16, g.top - 8)); }
       }
@@ -1242,7 +1379,7 @@ async function L_pad({ text, guide = true, fsMax = 150, H = 230, need = 0.45, la
     };
     draw();
     const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * Wd / r.width, (e.clientY - r.top) * Ht / r.height]; };
-    const changed = () => { flagged = null; caseAsked = ''; offLines.clear(); };
+    const changed = () => { flagged = null; caseAsked = ''; offLines.clear(); if ($('lsFixO')) $('lsFixO').hidden = true; };
     let penId = null;
     cv.onpointerdown = e => { e.preventDefault(); if (e.pointerType === 'pen') L_usedPen = true; if ((L_usedPen && e.pointerType === 'touch') || (cur && penId !== e.pointerId)) return; penId = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (er) { } cur = [pt(e)]; strokes.push(cur); changed(); draw(); };
     cv.onpointermove = e => { if (!cur || e.pointerId !== penId) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (evs.length ? evs : [e]).forEach(ev => cur.push(pt(ev))); draw(); };
@@ -1262,12 +1399,14 @@ async function L_pad({ text, guide = true, fsMax = 150, H = 230, need = 0.45, la
       }
     }
     const snap = () => { try { const sm = document.createElement('canvas'); sm.width = 420; sm.height = Math.round(420 * Ht / Wd); sm.getContext('2d').drawImage(cv, 0, 0, sm.width, sm.height); return sm.toDataURL('image/png'); } catch (er) { return ''; } };
-    const finishPad = extra => {
+    const finishPad = ex => {   // (not called `extra`: that's do.html's results object, which the line scores go into)
       setMsg(guide ? 'Beautiful tracing!' : 'Nice writing!', 'good'); fb(guide ? 'Beautiful!' : 'Nice writing!', 0.95);
       flagged = null; draw();
       tools.setMode(false); flagged = null; draw();
-      const img = snap(); ['lsDone', 'lsClear', 'lsUndo', 'lsMore', 'lsErase'].forEach(id => { if ($(id)) $(id).disabled = true; });
-      nextUp(1100).then(() => done({ img, redo, more, why, rows: nRows, ...extra }));
+      const img = snap(); ['lsDone', 'lsClear', 'lsUndo', 'lsMore', 'lsErase', 'lsFixO'].forEach(id => { if ($(id)) $(id).disabled = true; });
+      const ln = lineLast ? { lines: { score: lineLast.score, first: lineFirst, tries: lineTries, level: lineLast.level, kept: lineLast.score < L_LINE_NEED } } : {};
+      if (lineLast) { L_lineRecord(lineFirst); try { if (typeof extra === 'object' && extra) { (extra.lines = extra.lines || []).push({ s: lineLast.score, f: lineFirst, t: lineTries, l: lineLast.level }); } } catch (e) { } }
+      nextUp(1100).then(() => done({ img, redo, more, why, rows: nRows, ...ln, ...ex }));
     };
     $('lsDone').onclick = () => {
       if (!strokes.length) return setMsg(guide ? 'Use your finger to trace the gray letters.' : 'Write it on the lines with your finger or pencil.', 'try');
@@ -1290,20 +1429,27 @@ async function L_pad({ text, guide = true, fsMax = 150, H = 230, need = 0.45, la
       }
       // free writing: (1) on the lines, (2) all of it, (3) capital or small letters
       const pts = strokes.flat(), rowOf = y => Math.max(0, Math.min(nRows - 1, Math.floor(y / rowH)));
+      { // Dec 1: ✍️ on the lines, 70% or try again (loose sheets too; after 2 tries it takes it)
+        const lc = L_lineCheck(strokes, geo, rowH, nRows, text); lineLast = lc; if (lineFirst === null) lineFirst = lc.score;
+        if (lc.score < L_LINE_NEED && lineTries < 2) {
+          lineTries++; redo++; why.lines++; offLines = lc.flagged; draw(); $('lsFixO').hidden = false;
+          const w = L_lineWhy(lc.problem, text); setMsg(`${w} Tap ✏️ Fix the orange ones and write them again.`, 'try'); fb(w.replace(/[☁️🌱🟫]/gu, ''), 0.92); return;
+        }
+        offLines.clear();
+      }
       const inBand = ([, y]) => { const g = geo(rowOf(y)), xh = g.base - g.mid; return y >= g.top - xh * 0.45 && y <= g.base + xh * 1.1; };
       offLines = new Set(strokes.filter(st => st.filter(p => !inBand(p)).length > st.length * 0.5));
       const outFrac = pts.filter(p => !inBand(p)).length / pts.length;
       if (loose) {
         const n = []; offLines.clear();
-        if (outFrac > 0.25) n.push('some letters were off the lines');
+        if (lineLast && lineLast.score < L_LINE_NEED) n.push('his letters were still off the lines after 2 tries');
         let lw = 0; for (let r = 0; r < nRows; r++) { const xs = pts.filter(p => rowOf(p[1]) === r).map(p => p[0]); if (xs.length > 2) lw += Math.max(...xs) - Math.min(...xs); }
         if (lw < Math.min(tw, (Wd - 48) * nRows) * (multi ? 0.35 : 0.45) || pts.length < 40) n.push('it looked shorter than all of it');
         let cf = [];
         if (check && typeof hcCheck === 'function') { const dense = hcDense(strokes), rows = Array.from({ length: nRows }, (_, r) => ({ ...geo(r), pts: dense.filter(p => rowOf(p[1]) === r) })); cf = hcCheck(rows, text); }
         return finishPad({ loose: n, ...(cf.length ? { caseFlags: cf.map(f => `${f.ch} in “${f.word}” (${f.want === 'small' ? 'looked like a capital' : 'looked small'})`) } : {}) });
       }
-      if (outFrac > 0.25) { redo++; why.lines++; draw(); setMsg('Keep your letters on the lines: tall letters touch the top line, and every letter sits on the bottom line. Tap ↶ Undo to fix the orange ones.', 'try'); fb('Keep your letters on the lines.', 0.95); return; }
-      offLines.clear();
+      offLines.clear();   // Dec 1: the old 25%-off-the-lines check is replaced by the line check above
       let width = 0, n = pts.length;
       for (let r = 0; r < nRows; r++) { const xs = pts.filter(p => rowOf(p[1]) === r).map(p => p[0]); if (xs.length > 2) width += Math.max(...xs) - Math.min(...xs); }
       const want = Math.min(tw, (Wd - 48) * nRows) * (multi ? 0.35 : 0.45);
