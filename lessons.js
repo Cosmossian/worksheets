@@ -183,7 +183,8 @@ const LT = {
       '2026-11-17': { note: 'The school sent the same Lesson 56 sheet as 11/16, so this one is new practice with the same o_e pattern: new words, chains that add the magic e (hop → hope, cod → code) and new sentences.', set: () => ({ lesson: 'Lesson 56 (more practice)', concept: 'o_e', words: 'home, rope, stone, smoke, globe, froze', heart: '', chains: 'hop, hope, rope, robe\ncod, code, rode, rose\nhole, pole, pose, nose', sentences: 'I hope the note is by the stove.\nRose rode home with a cone.\nThe dog woke up and froze.' }) },
       '2026-11-18': { note: 'Same words, chains and sentences as the school sheet “Home Practice Lesson 57” (e_e & review), with its three review irregular words: who, by, my.', set: () => ({ lesson: 'Lesson 57', concept: 'e_e & review', words: 'eve, theme, these, here, shape, while, drove', heart: 'wh*|o*, b|y*, m|y*', chains: 'ride, rode, mode, made\ncame, tame, time, lime', sentences: 'They should hike by the lake.\nI will bake a cake for my class.' }) },
       '2026-11-19': { note: 'The school sent the same Lesson 57 sheet as 11/18, so this one is new practice with the same pattern (e_e and the other silent e spellings): new words, chains that add the silent e (them → theme, cut → cute, pin → pine), new sentences, and the same review heart words: who, by, my.', set: () => ({ lesson: 'Lesson 57 (more practice)', concept: 'e_e & review', words: 'Pete, Steve, theme, these, cute, spine, stone', heart: 'wh*|o*, b|y*, m|y*', chains: 'them, theme, these\ncut, cute, mute, mule\npin, pine, pane, cane', sentences: 'Pete and Steve rode by the lake.\nMy mule ate a huge pile of hay.\nWho will ride the bike home with me?' }) },
-      '2026-11-30': { note: 'Same words, chains and sentences as the school sheet “Home Practice Lesson 59” (silent e review 2), with its five review irregular words: who, by, my, one, once.', set: () => ({ lesson: 'Lesson 59', concept: 'VCe', words: 'grade, chase, slide, quite, froze, these', heart: 'wh*|o*, b|y*, m|y*, o*|n|e*, o*|n|c|e*', chains: 'tune, tone, cone, cane\ntame, time, dime, dome', sentences: 'Who drove to see my game?\nThere are five cones at the gate.' }) }
+      '2026-11-30': { note: 'Same words, chains and sentences as the school sheet “Home Practice Lesson 59” (silent e review 2), with its five review irregular words: who, by, my, one, once.', set: () => ({ lesson: 'Lesson 59', concept: 'VCe', words: 'grade, chase, slide, quite, froze, these', heart: 'wh*|o*, b|y*, m|y*, o*|n|e*, o*|n|c|e*', chains: 'tune, tone, cone, cane\ntame, time, dime, dome', sentences: 'Who drove to see my game?\nThere are five cones at the gate.' }) },
+      '2026-12-01': { note: 'Same words, chains and sentences as the school sheet “Home Practice Lesson 60” (_ce /s/), with its five review irregular words: who, by, my, one, once.', set: () => ({ lesson: 'Lesson 60', concept: '_ce /s/', words: 'nice, race, lace, place, spice, twice', heart: 'wh*|o*, b|y*, m|y*, o*|n|e*, o*|n|c|e*', chains: 'face, pace, lace, race\nice, mice, nice, lice', sentences: 'Can you get one ice cube?\nI think there will be space in the trunk.' }) }
     },
     own: () => ({ lesson: 'Long a: ai', concept: 'ai', words: 'rain, tail, paint, snail, wait, chain', heart: 's|ai*|d', chains: 'rain, pain, main, mail\nsail, tail, nail, snail', sentences: 'The snail is on the trail.\nWait for the rain to stop.' }),
     fields: () => [
@@ -351,25 +352,27 @@ const LT = {
     help: 'Words hidden in a grid of letters, across → and down ↓. On screen he taps the first letter of a word, then its last letter, and hears the word when he finds it. 🆘 Help me lights up where a word starts (noted in Parent Review).',
     schools: {
       '2026-11-16': { note: 'Same letter grid and words as the school word search “o_e /ō/” (UFLI Lesson 56).', set: () => ({ heading: 'o_e /ō/', pattern: 'o_e', words: 'hole, rode, home, rose, those, phone, close, stove, globe', grid: 'QTCMAHOLEOHF\nRHLWGDXXNHRC\nDOOSXPGLOBER\nTSSTIHLPMIRO\nZEEOEORPSKQD\nLFBVANSHOMEE\nKREEBEHROSEK\nBWSQQHRBZTWF' }) },
-      '2026-11-18': { note: 'Same letter grid and words as the school word search “VCe Review” (UFLI Lesson 57).', set: () => ({ heading: 'VCe Review', pattern: 'VCe', words: 'home, theme, eve, time, same, here, ride', grid: 'EPVRRZGHOMER\nTXKCIAJQKKNZ\nABTHDTCSRSJK\nOTHEEGIVXAKD\nEIERVHLFFMQQ\nVMMETTSFFEBJ\nEEEJMYNAUBZE\nFNQSAMNNNCJS' }) }
+      '2026-11-18': { note: 'Same letter grid and words as the school word search “VCe Review” (UFLI Lesson 57).', set: () => ({ heading: 'VCe Review', pattern: 'VCe', words: 'home, theme, eve, time, same, here, ride', grid: 'EPVRRZGHOMER\nTXKCIAJQKKNZ\nABTHDTCSRSJK\nOTHEEGIVXAKD\nEIERVHLFFMQQ\nVMMETTSFFEBJ\nEEEJMYNAUBZE\nFNQSAMNNNCJS' }) },
+      '2026-12-01': { note: 'Same letter grid and words as the school word search “_ce /s/” (UFLI Lesson 60). Words go across, down and diagonally, and some go backward (PRICE reads up).', set: () => ({ heading: '_ce /s/ Word Search', pattern: 'ce', words: 'face, ice, nice, price, slice', grid: 'UFACEDAXIH\nHEXDVXRCSN\nBACGHQTAIR\nGWUWRNHOCS\nSLICEIZAEY\nZFWNEKIEGE\nYKDCCMDLLC\nTIIZBXORDI\nMNCRJUTLSR\nGWCBVHYJCP', any: true }) }
     },
     own: () => { const c = { heading: 'Long a: a_e', pattern: 'a_e', words: 'cake, game, lake, name, plate, snake, gate, wave', grid: '' }; c.grid = L_makeSearch(L_list(c.words)); return c; },
     fields: () => [
       { k: 'heading', label: 'Title', type: 'text' },
       { k: 'pattern', label: 'Spelling pattern (optional)', type: 'text', help: 'Like o_e or ai, or VCe for every silent e. Found words show it in color. Leave empty to skip.' },
       { k: 'words', label: 'Words to find', type: 'area', help: 'Separate with commas. Each one has to be in the grid, across or down.' },
-      { k: 'grid', label: 'Letter grid', type: 'area', rows: 8, help: 'One row of letters per line, every row the same length. Tap 🎲 to make a new grid from the words.' }
+      { k: 'grid', label: 'Letter grid', type: 'area', rows: 8, help: 'One row of letters per line, every row the same length. Tap 🎲 to make a new grid from the words.' },
+      { k: 'any', label: 'Words can also go diagonally and backward (like the school’s _ce search)', type: 'check' }
     ],
     acts: mode => mode === 'own' ? [['grid', '🎲 Make a new puzzle from the words']] : [],
     act: (a, c) => { if (a === 'grid') c.grid = L_makeSearch(L_list(c.words)); },
     title: c => `Word Search${(c.heading || '').trim() ? ': ' + c.heading.trim() : ''}`,
-    data: c => ({ heading: (c.heading || '').trim(), pattern: (c.pattern || '').trim(), words: [...new Set(L_list(c.words).map(L_letters).filter(Boolean))], rows: L_lines(c.grid).map(r => r.toUpperCase().replace(/[^A-Z]/g, '')).filter(Boolean) }),
+    data: c => ({ heading: (c.heading || '').trim(), pattern: (c.pattern || '').trim(), words: [...new Set(L_list(c.words).map(L_letters).filter(Boolean))], rows: L_lines(c.grid).map(r => r.toUpperCase().replace(/[^A-Z]/g, '')).filter(Boolean), any: !!c.any }),
     check: d => {
       if (!d.words.length) return 'Type the words to find.';
       if (!d.rows.length) return 'Type the letter grid (or tap 🎲 to make one).';
       if (d.rows.some(r => r.length !== d.rows[0].length)) return 'Every row of the grid needs the same number of letters.';
-      const gone = d.words.filter(w => !L_findIn(d.rows, w));
-      return gone.length ? `These aren’t in the grid (across or down): ${gone.join(', ')}.` : '';
+      const gone = d.words.filter(w => !L_findIn(d.rows, w, d.any));
+      return gone.length ? `These aren’t in the grid (${d.any ? 'any direction' : 'across or down'}): ${gone.join(', ')}.` : '';
     }
   },
   /* Nov 16, 2026 (Stride "Finish the Job", Silent e spelling for sound /ō/): pick a word from the box, write it in the blank, read the sentence out loud */
@@ -644,11 +647,12 @@ LT.puppets = {
 const L_IDS = Object.keys(LT);
 const L_CLASS_OF = { syllables: 'phonics', puppets: 'ela', fixit: 'phonics', tenmore: 'math', sound: 'phonics', story: 'phonics', readaloud: 'phonics', chains: 'phonics', heart: 'phonics', letter: 'ela', sort: 'ela', wsearch: 'phonics', fillin: 'phonics', respond: 'ela', add3: 'math', counton: 'math', compare: 'ela', silente: 'phonics' };
 /* Word search helpers: where a word is in the grid (across or down) as cell indexes, and a new grid from a list of words */
-function L_findIn(rows, w) {
+function L_findIn(rows, w, any) {
   const W = String(w).toUpperCase(), R = rows.length, C = (rows[0] || '').length;
-  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
-    if (c + W.length <= C && rows[r].slice(c, c + W.length) === W) return [...W].map((_, k) => r * C + c + k);
-    if (r + W.length <= R && [...W].every((ch, k) => rows[r + k][c] === ch)) return [...W].map((_, k) => (r + k) * C + c);
+  // across and down first; with any (Dec 1, the school's _ce search) also diagonal and backward
+  const DIRS = any ? [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]] : [[0, 1], [1, 0]];
+  for (const [dr, dc] of DIRS) for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    if ([...W].every((ch, k) => { const y = r + dr * k, x = c + dc * k; return y >= 0 && y < R && x >= 0 && x < C && rows[y][x] === ch; })) return [...W].map((_, k) => (r + dr * k) * C + c + dc * k);
   }
   return null;
 }
@@ -829,7 +833,7 @@ LT.wsearch.print = (d, exact) => {
   const C = (d.rows[0] || '').length, cell = Math.min(52, Math.floor(700 / Math.max(C, 1)));
   return L_sheetOf(nameDate() + title(d.heading || 'Word Search', 'Word Search', star('#0F766E'), star('#7E22CE'))
     + `<div style="display:flex;justify-content:center"><table style="border:2px solid #1F2937;border-collapse:collapse;padding:6px">${d.rows.map(r => `<tr>${[...r].map(ch => `<td style="width:${cell}px;height:${cell}px;text-align:center;font:600 ${Math.round(cell * 0.55)}px Fredoka,sans-serif;color:#1F2937">${L_esc(ch)}</td>`).join('')}</tr>`).join('')}</table></div>`
-    + `<div style="font-size:20px">Find the following words in the puzzle. Words are hidden → and ↓.</div>`
+    + `<div style="font-size:20px">Find the following words in the puzzle. ${d.any ? 'Words may go across, down, or diagonally.' : 'Words are hidden → and ↓.'}</div>`
     + `<div style="columns:3;font:600 24px Fredoka,sans-serif;line-height:1.6;padding-left:20px">${d.words.map(w => `<div>☐ ${L_esc(w.toUpperCase())}</div>`).join('')}</div>`, exact, { gap: 16 });
 };
 LT.respond.print = (d, exact) => L_sheetOf(nameDate() + title(d.heading, d.prompt || 'Draw and write', star('#7E22CE'), star('#0F766E'), 40)
@@ -2237,7 +2241,7 @@ LT.wsearch.run = () => {
   const at = n => R[Math.floor(n / C)][n % C];
   const findP = async () => {
     const found = new Map(), helped = new Set(), wrong = []; let first = null, hintCell = -1;
-    app.innerHTML = L_exactTag() + head('Find each word. Tap its first letter, then its last letter. Words go across → or down ↓.')
+    app.innerHTML = L_exactTag() + head(d.any ? 'Find each word. Tap its first letter, then its last letter. Words go across, down or diagonally, and some go backward!' : 'Find each word. Tap its first letter, then its last letter. Words go across → or down ↓.')
       + `<div class="ls-ws"><div class="ls-wsg" id="wsg" style="grid-template-columns:repeat(${C},auto)"></div><div class="ls-wsf" id="wsf"></div></div><div class="message" id="msg"></div><div class="row" style="justify-content:center"><button class="btn" id="wsHelp">🆘 Help me</button></div>`;
     const draw = () => {
       const color = {}; [...found.values()].forEach((cells, k) => cells.forEach(c => color[c] = COL[k % COL.length]));   // in the order he found them, so neighbors differ
@@ -2248,7 +2252,7 @@ LT.wsearch.run = () => {
     $('wsf').onclick = e => { const b = e.target.closest('[data-say]'); if (b) playWord(b.dataset.say); };
     $('wsHelp').onclick = () => {
       const w = d.words.find(x => !found.has(x)); if (!w) return;
-      helped.add(w); hintCell = L_findIn(R, w)[0]; draw();
+      helped.add(w); hintCell = L_findIn(R, w, d.any)[0]; draw();
       setMsg(`Look for “${w}”. It starts with the orange ${w[0].toUpperCase()}.`, 'try'); say(`Look for ${w}. It starts here.`, 0.9);
     };
     await new Promise(res => {
@@ -2257,12 +2261,17 @@ LT.wsearch.run = () => {
         if (first === null) { first = n; draw(); setMsg('Now tap the last letter of the word.'); return; }
         if (n === first) { first = null; draw(); setMsg(''); return; }
         let a = first, z = n; first = null;
-        if (z < a) [a, z] = [z, a];   // tapped the last letter first: that's fine too
+        if (!d.any && z < a) [a, z] = [z, a];   // tapped the last letter first: that's fine too
         const r1 = Math.floor(a / C), c1 = a % C, r2 = Math.floor(z / C), c2 = z % C, cells = [];
-        if (r1 === r2) for (let c = c1; c <= c2; c++) cells.push(r1 * C + c);
-        else if (c1 === c2) for (let r = r1; r <= r2; r++) cells.push(r * C + c1);
-        else { draw(); setMsg('Words go straight across → or straight down ↓. Tap the first letter, then the last letter.', 'try'); return; }
-        const str = cells.map(at).join('').toLowerCase(), hit = d.words.find(w => w === str && !found.has(w));
+        const dr = Math.sign(r2 - r1), dc = Math.sign(c2 - c1), len = Math.max(Math.abs(r2 - r1), Math.abs(c2 - c1)) + 1;
+        const straight = r1 === r2 || c1 === c2 || (d.any && Math.abs(r2 - r1) === Math.abs(c2 - c1));
+        if (!straight) { draw(); setMsg(d.any ? 'Words go in a straight line: across, down or corner to corner. Tap the first letter, then the last letter.' : 'Words go straight across → or straight down ↓. Tap the first letter, then the last letter.', 'try'); return; }
+        for (let k = 0; k < len; k++) cells.push((r1 + dr * k) * C + c1 + dc * k);
+        // with any direction, tapping the last letter first still counts (the letters are read both ways)
+        const fw = cells.map(at).join('').toLowerCase(), bw = [...fw].reverse().join('');
+        let str = fw, hit = d.words.find(w => w === fw && !found.has(w));
+        if (!hit && d.any) { hit = d.words.find(w => w === bw && !found.has(w)); if (hit) { str = bw; cells.reverse(); } }
+        if (!hit && d.words.includes(bw) && found.has(bw)) str = bw;
         if (hit) {
           found.set(hit, cells); if (hintCell === cells[0]) hintCell = -1; draw();
           setMsg(`You found “${hit}”!`, 'good'); playWord(hit);
