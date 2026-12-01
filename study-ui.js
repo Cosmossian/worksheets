@@ -398,7 +398,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    (within ~22°), so he can't write on a tilted iPad. No tilt reading (not allowed, or a computer): only the reminder. ---------- */
 (function () {
   const SEL = '.tracebox canvas:not([data-noflat]), canvas.wl';
-  let tilt = null, state = 'unknown', since = 0, spoke = 0, asked = false;
+  let tilt = null, state = 'unknown', since = 0, spoke = 0, asked = false, shown = Date.now();
   const FLAT = 22, UP = 32;
   const css = document.createElement('style');
   css.textContent = `
@@ -406,6 +406,8 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     .flat-tip svg { flex:none; }
     .flat-tip.ok { color:#A7F3D0; background:#0F2E25; border-color:#047857; }
     .flat-tip.up { color:#FECACA; background:#3A1618; border-color:#B91C1C; }
+    .flat-tip .flat-on { font:700 15px Fredoka, system-ui, sans-serif; color:#1F2937; background:#FBBF24; border:2px solid #92400E; border-radius:999px; padding:5px 12px; cursor:pointer; white-space:nowrap; }
+    .flat-tip .flat-on:disabled { background:#475569; color:#E2E8F0; border-color:#334155; white-space:normal; }
     .flat-host { position:relative; }
     .flat-cover { position:absolute; inset:0; z-index:40; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; background:rgba(14,21,29,.9); border-radius:16px; color:#fff; font:700 28px Fredoka, system-ui, sans-serif; touch-action:none; }
     .flat-cover small { font:600 18px Fredoka, system-ui, sans-serif; color:#CBD5E1; }
@@ -415,8 +417,16 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   document.head.appendChild(css);
   const IPAD = (w = 46) => `<svg width="${w}" height="${Math.round(w * 0.62)}" viewBox="0 0 46 28" aria-hidden="true"><rect x="3" y="3" width="40" height="22" rx="4" fill="#1F2937" stroke="currentColor" stroke-width="2.5"/><rect x="7" y="6.5" width="32" height="15" rx="1.5" fill="#fff"/><path d="M12 17 q4 -7 8 0 t8 0" fill="none" stroke="#3C7DD9" stroke-width="2"/></svg>`;
   const tipText = () => state === 'flat' ? '✓ Your iPad is flat. Great for writing!' : state === 'up' ? 'Lay your iPad flat on the table, like paper.' : 'Lay your iPad flat on the table to write, like paper.';
+  const needsYes = () => 'DeviceOrientationEvent' in window && typeof DeviceOrientationEvent.requestPermission === 'function';
   function paint() {
-    document.querySelectorAll('.flat-tip').forEach(t => { t.classList.toggle('ok', state === 'flat'); t.classList.toggle('up', state === 'up'); const s = t.querySelector('span'); if (s) s.textContent = tipText(); });
+    const off = tilt == null && needsYes() && Date.now() - shown > 1500;   // the iPad hasn't sent a tilt yet: the check isn't on
+    document.querySelectorAll('.flat-tip').forEach(t => {
+      t.classList.toggle('ok', state === 'flat'); t.classList.toggle('up', state === 'up');
+      const s = t.querySelector('span'); if (s) s.textContent = tipText();
+      let b = t.querySelector('.flat-on');
+      if (off && !b) { b = document.createElement('button'); b.type = 'button'; b.className = 'flat-on'; b.addEventListener('click', e => { e.stopPropagation(); askNow(); }); t.appendChild(b); }
+      if (b) { b.hidden = !off; b.textContent = perm === 'denied' ? '📐 Flat check is off (close Safari, open it, tap Allow)' : '📐 Turn on the flat check'; b.disabled = perm === 'denied'; }
+    });
     document.querySelectorAll('.flat-host').forEach(h => h.classList.toggle('tilted', state === 'up'));
   }
   function wire(cv) {
@@ -426,12 +436,12 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     if (!host.querySelector(':scope > .flat-cover')) { const c = document.createElement('div'); c.className = 'flat-cover'; c.innerHTML = `<div class="flat-anim">${IPAD(120)}</div>Lay your iPad flat<small>Put it down on the table, like paper. Then write.</small>`; host.appendChild(c); }
     const prev = host.previousElementSibling;
     if (!(prev && prev.classList.contains('flat-tip'))) { const t = document.createElement('div'); t.className = 'flat-tip'; t.setAttribute('role', 'status'); t.innerHTML = `${IPAD()}<span></span>`; host.parentNode.insertBefore(t, host); }
-    paint(); ask();
+    paint(); ask(); setTimeout(paint, 1700);
   }
   function onTilt(e) {
     if (e.beta == null && e.gamma == null) return;
     const b = Math.abs(e.beta || 0), g = Math.abs(e.gamma || 0), a = Math.max(b, g), now = Date.now();
-    tilt = a;
+    const first = tilt == null; tilt = a; if (first) paint();
     const want = a <= FLAT ? 'flat' : a > UP ? 'up' : state === 'unknown' ? 'flat' : state;
     if (want === state) { since = 0; return; }
     if (!since) since = now;
@@ -445,6 +455,11 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   let listening = false;
   function listen() { if (listening || !('DeviceOrientationEvent' in window)) return; listening = true; window.addEventListener('deviceorientation', onTilt); }
   // iPads need a yes first, from a tap: asked on his first tap of the page (once per visit), then remembered by Safari
+  let perm = '';   // '' not asked yet · granted · denied
+  function askNow() {
+    if (typeof DeviceOrientationEvent.requestPermission !== 'function') return Promise.resolve();
+    return DeviceOrientationEvent.requestPermission().then(r => { perm = r; try { sessionStorage.setItem('study-tilt', r); } catch (x) { } paint(); }).catch(() => { perm = perm || 'denied'; paint(); });
+  }
   function ask() {
     if (!('DeviceOrientationEvent' in window)) return;
     listen();   // where no yes is needed the readings just start; where it is, nothing comes until he allows it
@@ -452,8 +467,10 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     if (!need) return;
     // asked on every page's first tap: once he's allowed it, Safari says yes without showing anything until Safari is restarted
     if (asked) return; asked = true;
-    const go = () => { document.removeEventListener('pointerdown', go, true); DeviceOrientationEvent.requestPermission().then(r => { try { sessionStorage.setItem('study-tilt', r); } catch (x) { } }).catch(() => { }); };
-    document.addEventListener('pointerdown', go, true);
+    // Dec 1 (Dylan: held straight up, it still let him write): Safari only shows the question from a finished tap (touchend / click),
+    // not pointerdown, so nothing was ever asked. Now it asks on touchend or click, and the bar has a 📐 Turn on button too.
+    const go = () => { ['touchend', 'click'].forEach(ev => document.removeEventListener(ev, go, true)); askNow(); };
+    ['touchend', 'click'].forEach(ev => document.addEventListener(ev, go, true));
   }
   // on his pages, ask on the first tap even before a writing box shows (so it's not in the middle of writing)
   try { if (localStorage.getItem('study-role') === 'kid' && /(do|fixup)\.html$/.test(location.pathname)) ask(); } catch (e) { }
