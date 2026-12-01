@@ -473,7 +473,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     ['touchend', 'click'].forEach(ev => document.addEventListener(ev, go, true));
   }
   // on his pages, ask on the first tap even before a writing box shows (so it's not in the middle of writing)
-  try { if (localStorage.getItem('study-role') === 'kid' && /(do|fixup)\.html$/.test(location.pathname)) ask(); } catch (e) { }
+  try { if (localStorage.getItem('study-role') === 'kid' && /(do|fixup|spell)\.html$/.test(location.pathname)) ask(); } catch (e) { }   // Dec 1: his start screen too, so the Allow question comes up when you set him up, not mid-worksheet
   const scan = () => document.querySelectorAll(SEL).forEach(wire);
   const start = () => { scan(); new MutationObserver(scan).observe(document.body, { childList: true, subtree: true }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
