@@ -1526,7 +1526,13 @@ const ymd = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.
 const RECUR = ['steps', 'weather'];
 /* Nov 9, 2026 (Dylan): only chores are every day. Daily Steps is an extra (never counted). Weather Watch stays on his screen until he's
    done its days (never counted as missed). Sight words are Monday to Friday. */
-const OPTIONAL = ['steps', 'weather'];
+const OPTIONAL = ['steps', 'weather', 'puppets'];
+/* Dec 1, 2026 (Dylan: the school's "(Optional) Mini-Project" → "something fun for him to do for the Optional assignment"): just-for-fun
+   worksheets. On his start screen they sit under ⭐ Just for fun (with 📚 Did I read on my own?), never lock a step, never count toward
+   "N of M done", and never show as missed. */
+const FUN_TOOLS = ['puppets'];
+/* 📚 Reading Stars (reading.html, Dec 1): how many stars, and whether he marked reading today */
+function readingInfo() { const R = store('study-reading'), L = R && R.log ? Object.values(R.log).filter(e => e && !e.del) : [], t = ymd(Date.now()); return { n: L.length, today: L.filter(e => e.d === t).length, goal: (R && R.goal) || 100 }; }
 const isWeekday = ds => { const g = new Date(ds + 'T12:00:00').getDay(); return g > 0 && g < 6; };
 const wxDone = (a, L) => new Set(L.filter(l => l.aid === a.id).map(l => ymd(l.t))).size >= (+(a.data && a.data.days) || 5);
 const sheetDay = a => a.day || (a.data && a.data.schoolDay) || (a.data && a.data.exact ? '2026-11-09' : ymd(a.at));   // the old undated “📄 School copy” ones were all the 11/09/26 sheets
@@ -1641,7 +1647,7 @@ function dayStatus(ds, agendas) {
   if (ds <= ymd(Date.now())) { const mine = list.filter(a => !RECUR.includes(a.tool) && a.tool !== 'mtest' && sheetDay(a) === ds); if (mine.length) { items = [...(items || [])]; mine.forEach(a => { if (!items.some(x => x.id === a.id)) items.push({ id: a.id, tool: a.tool, title: a.title }); }); } }
   if (items) items = items.filter(it => {
     const a = list.find(x => x.id === it.id);
-    if (it.tool === 'steps') return false;   // an extra, never counted
+    if (it.tool === 'steps' || FUN_TOOLS.includes(it.tool)) return false;   // an extra, never counted (⭐ Just for fun too, Dec 1)
     if (it.tool === 'weather') return done(it);   // counts when he did a day, never as missed
     if (it.tool === 'check' || it.tool === 'spellq') return !wkend || done(it);
     return !a || sheetDay(a) <= ds;
@@ -3269,7 +3275,7 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 const KID_DOMAIN = 'kids.thatonedrawer.com';   // usernames become <username>@kids.thatonedrawer.com behind the scenes (never emailed)
 const loginEmail = id => { id = id.trim().toLowerCase(); return id.includes('@') ? id : `${id}@${KID_DOMAIN}`; };
 const shownName = email => email.endsWith('@' + KID_DOMAIN) ? email.slice(0, -KID_DOMAIN.length - 1) : email;
-const SYNC = { 'study-traps': 'traps', 'study-wordfix': 'wordfix', 'sight-bank': 'sightbank', 'study-points': 'points', 'study-profile': 'profile', 'spell-queue': 'spellq', 'spell-daily': 'daily', 'spell-settings': 'settings', 'spell-sounds': 'sounds', 'spell-history': 'history', 'spell-recent': 'recent', 'study-sheets': 'sheets', 'study-chores': 'chores', 'study-routines': 'routines', 'study-skills': 'skills', 'study-ui': 'ui' };   // ui: which version his iPad shows, v1 or v2 (Nov 29; set on the grown-up's Today page, today.html)   // routines/skills: daily Money + Telling Time (Nov 28; dailyskills.js)   // sheets: on-screen worksheets assigned from the Worksheets page
+const SYNC = { 'study-traps': 'traps', 'study-wordfix': 'wordfix', 'sight-bank': 'sightbank', 'study-points': 'points', 'study-profile': 'profile', 'spell-queue': 'spellq', 'spell-daily': 'daily', 'spell-settings': 'settings', 'spell-sounds': 'sounds', 'spell-history': 'history', 'spell-recent': 'recent', 'study-sheets': 'sheets', 'study-chores': 'chores', 'study-routines': 'routines', 'study-skills': 'skills', 'study-ui': 'ui', 'study-reading': 'reading' };   // reading: 📚 Reading Stars (Dec 1; written only by reading.html)   // ui: which version his iPad shows, v1 or v2 (Nov 29; set on the grown-up's Today page, today.html)   // routines/skills: daily Money + Telling Time (Nov 28; dailyskills.js)   // sheets: on-screen worksheets assigned from the Worksheets page
 const cloud = { sb: null, user: null, role: null, pulling: false, timers: {} };
 const cloudMember = () => !!(cloud.sb && cloud.user && cloud.role);
 function cloudClient() {
@@ -3317,7 +3323,7 @@ window.addEventListener('online', () => cloudFlush());
 // store() calls this for every write; synced keys go up (debounced), except while pulling
 function cloudOnStore(k) {
   if (!SYNC[k] || cloud.pulling || !cloud.sb || TESTDAY()) return;
-  if (cloud.role === 'kid' && ['spell-daily', 'spell-settings', 'spell-sounds', 'study-sheets', 'spell-queue', 'study-profile', 'study-chores', 'study-routines'].includes(k)) return;   // set from the grown-up's device
+  if (cloud.role === 'kid' && ['spell-daily', 'spell-settings', 'spell-sounds', 'study-sheets', 'spell-queue', 'study-profile', 'study-chores', 'study-routines', 'study-reading'].includes(k)) return;   // set from the grown-up's device
   clearTimeout(cloud.timers[k]);
   cloud.timers[k] = setTimeout(() => {
     let data = store(k);
@@ -3713,9 +3719,9 @@ window.addEventListener('message', e => {
 });
 /* Subjects for his start screen (Nov 20: worksheets grouped by subject). A copy of CLASSES in index.html: add new worksheet tools to both. */
 const KID_CLASSES = [
-  { id: 'ela', name: 'ELA', icon: '📖', tools: ['question', 'letter', 'sort', 'respond', 'compare'] },
+  { id: 'ela', name: 'ELA', icon: '📖', tools: ['question', 'letter', 'sort', 'respond', 'compare', 'puppets'] },
   { id: 'math', name: 'Math', icon: '🔢', tools: ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton'] },
-  { id: 'phonics', name: 'Phonics', icon: '🔤', tools: ['spellq', 'sight', 'master', 'mtest', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'warmup'] },
+  { id: 'phonics', name: 'Phonics', icon: '🔤', tools: ['spellq', 'sight', 'master', 'mtest', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'syllables', 'warmup'] },
   { id: 'science', name: 'Science', icon: '🔬', tools: ['weather', 'seasons', 'seacycle', 'quiz', 'raingauge', 'raindraw', 'relearn'] },
   { id: 'social', name: 'Social Studies', icon: '🌎', tools: ['pledge'] },
   { id: 'music', name: 'Music', icon: '🎵', tools: [] },
@@ -3734,6 +3740,7 @@ function renderKidHome() {
   sheets.push(...autoFriday(ymd(Date.now()), sheets));   // Fridays: Word Master Challenge + Mastered Words Test
   { const fx = autoFixit(ymd(Date.now()), sheets); if (fx) sheets.push(fx); }
   { const rl = autoRelearn(ymd(Date.now()), sheets); if (rl) sheets.push(rl); }
+  const fun = sheets.filter(a => FUN_TOOLS.includes(a.tool)); fun.forEach(a => sheets.splice(sheets.indexOf(a), 1));   // ⭐ Just for fun (Dec 1): not part of his day
   $('kidMsg').textContent = words.length && sheets.length ? `First your worksheet${sheets.length > 1 ? 's' : ''}, then your ${words.length} sight word${words.length > 1 ? 's' : ''}. Take your time and try your best!` : words.length ? `Today you have ${words.length} word${words.length > 1 ? 's' : ''}. Take your time and try your best!` : sheets.length ? 'Here’s your work for today. Take your time and try your best!' : 'Nothing yet. Ask a grown-up to add today’s work.';
   $('kidWordsH').hidden = !(words.length && sheets.length);
   // On-screen worksheets assigned from the Worksheets page (done ones show their grade; Daily Steps counts today only)
@@ -3804,8 +3811,13 @@ function renderKidHome() {
   STAGES.forEach(st => { if (st.el) $(st.el).hidden = !st.on; });
   // 🎯 Extra practice (optional), Nov 30: at the bottom, never locked, not counted
   const opt = autoOptional();
-  $('kidOptional').hidden = !opt.length;
-  $('kidOptional').innerHTML = opt.length ? `<h3 class="kid-h">🎯 Extra practice <small>(optional)</small></h3>${opt.map(a => `<button type="button" class="kbtn opt${a.done ? ' done' : ''}" data-href="do.html?a=${encodeURIComponent(a.id)}"><span>${a.done ? '✓ ' : ''}${esc(a.title.replace(/^🎯\s*/, ''))}</span><small>${a.done ? 'Done! You can do it again.' : 'Only if you want to'}</small></button>`).join('')}` : '';
+  // ⭐ Just for fun (Dec 1): 📚 Did I read on my own? (every day) and just-for-fun worksheets like the ⭐ Puppet Show
+  const rd = readingInfo(), funI = fun.map(a => ({ id: a.id, title: a.title, href: href(a), done: doneFor(a) }));
+  const rdLine = rd.today ? `✓ You read today! ⭐ ${rd.n} of ${rd.goal} stars` : `⭐ ${rd.n} star${rd.n === 1 ? '' : 's'} · tap if you read on your own`;
+  const funHtml = `<h3 class="kid-h">⭐ Just for fun <small>(only if you want to)</small></h3><button type="button" class="kbtn opt${rd.today ? ' done' : ''}" data-href="reading.html"><span>📚 Did I read on my own?</span><small>${esc(rdLine)}</small></button>`
+    + funI.map(a => `<button type="button" class="kbtn opt${a.done ? ' done' : ''}" data-href="${esc(a.href)}"><span>${a.done ? '✓ ' : ''}${esc(a.title)}</span><small>${a.done ? 'Done! You can do it again.' : 'Only if you want to'}</small></button>`).join('');
+  $('kidOptional').hidden = false;
+  $('kidOptional').innerHTML = funHtml + (opt.length ? `<h3 class="kid-h">🎯 Extra practice <small>(optional)</small></h3>${opt.map(a => `<button type="button" class="kbtn opt${a.done ? ' done' : ''}" data-href="do.html?a=${encodeURIComponent(a.id)}"><span>${a.done ? '✓ ' : ''}${esc(a.title.replace(/^🎯\s*/, ''))}</span><small>${a.done ? 'Done! You can do it again.' : 'Only if you want to'}</small></button>`).join('')}` : '');
   // sight words: the Start button, locked until the steps before it are done
   const ws = STAGES.find(st => st.k === 'words');
   $('kidWordsH').textContent = ws.label || 'Today’s sight words';
@@ -3842,7 +3854,7 @@ function renderKidHome() {
   $('kidDone').hidden = true;
   // v2 (Nov 29, 2026): the same day, drawn as one path with one big Next (renderKidHomeV2). Everything above still runs, so the order,
   // the locks, the automatic Friday / Money / Clock / Extra help items and what counts as done are exactly v1's.
-  window.__kidDay = { sheets, words, fin, wordsDone, wordsTodo, total, nDone, href, href2, doneFor, doneLine, stageOf, chores: ch, opt };
+  window.__kidDay = { sheets, words, fin, wordsDone, wordsTodo, total, nDone, href, href2, doneFor, doneLine, stageOf, chores: ch, opt, fun: funI, reading: rd, rdLine };
   if (window.STUDY_V2) renderKidHomeV2(); else $('kidV2').hidden = true;
 }
 /* ---- v2 home (Nov 29, 2026; Dylan: "swap to v2"). One path down the left (done ✓, up next, later), one big Next on the right that opens
@@ -3880,6 +3892,7 @@ function renderKidHomeV2() {
       <p class="v2-day">${esc(now.toLocaleDateString(undefined, { weekday: 'long' }))} · ${greet}</p>
       <h2 class="v2-hi">${kidName() ? `Hi ${esc(kidName())}!` : 'Your day'}</h2>
       ${rows.length ? `<ol class="v2-path">${rows.map(rowHtml).join('')}</ol>` : '<p class="v2-none">Nothing yet. Ask a grown-up to add today’s work.</p>'}
+      <div class="v2-opt"><h3>⭐ Just for fun <small>only if you want to</small></h3><button type="button" class="v2-optb${D.reading && D.reading.today ? ' done' : ''}" data-href="reading.html"><b>📚 Did I read on my own?</b><small>${esc(D.rdLine || '')}</small></button>${(D.fun || []).map(a => `<button type="button" class="v2-optb${a.done ? ' done' : ''}" data-href="${esc(a.href)}"><b>${a.done ? '✓ ' : ''}${esc(a.title)}</b><small>${a.done ? 'Done! You can do it again.' : 'Optional'}</small></button>`).join('')}</div>
       ${(D.opt || []).length ? `<div class="v2-opt"><h3>🎯 Extra practice <small>only if you want to</small></h3>${D.opt.map(a => `<button type="button" class="v2-optb${a.done ? ' done' : ''}" data-href="do.html?a=${encodeURIComponent(a.id)}"><b>${a.done ? '✓ ' : ''}${esc(a.title.replace(/^🎯\s*/, ''))}</b><small>${a.done ? 'Done! You can do it again.' : 'Optional'}</small></button>`).join('')}</div>` : ''}
     </div>
     <div class="v2-right">

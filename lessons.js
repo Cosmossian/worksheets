@@ -468,7 +468,8 @@ const LT = {
     help: 'A chart that compares characters in a story: one row per character, one question per column. For a yes/no or good/bad question he taps the answer (checked if you give the answer). For the others he says his answer out loud first (saved), then writes a few words. You see his chart, his voice and his writing in Parent Review.',
     schools: {
       '2026-11-18': { note: 'Same chart as the school sheet “Make Connections: The Water of Life” (C): the older brothers and the youngest brother, four questions. The yes/no and good/bad answers are filled in from the story; he writes the other two in his own words.', set: () => ({ heading: 'Make Connections: “The Water of Life”', inst: 'Fill in the chart to compare the brothers in “The Water of Life.”', cols: 'What words describe the characters?\nHow do the characters treat the dwarf?\nDo the characters lie to the king? | yes | no\nIs the ending good or bad for the characters? | good | bad', rows: 'Older brothers | | | yes | bad\nYoungest brother | | | no | good', bank: 'rude, mean, greedy, kind, nice, polite, helpful, brave', say: true }) },
-      '2026-11-24': { note: 'Same questions as the school sheet “Make Connections: The Wonderful Brocade” (C), which compares it with “The Water of Life”. On paper the questions go down the side and the stories across the top; here each story is a row and each question a column, so he does one story at a time. “Which brother finds what he is looking for?” is a tap answer (the youngest brother in both stories); he says and writes the other four in his own words.', set: () => ({ heading: 'Make Connections: “The Wonderful Brocade”', inst: 'Fill in the chart to compare and contrast two stories.', rowHead: 'Stories', cols: 'What is the setting?\nWhat are the brothers looking for?\nWho are the brothers trying to help?\nWhich brother finds what he is looking for? | the older brothers | the youngest brother\nWhat happens to the youngest brother at the end?', rows: '“The Wonderful Brocade” | | | | the youngest brother\n“The Water of Life” | | | | the youngest brother', bank: 'China, village, mountain, kingdom, castle, brocade, water, mother, father, king, sick, youngest, married, princess, fairy, home, happy', say: true }) }
+      '2026-11-24': { note: 'Same questions as the school sheet “Make Connections: The Wonderful Brocade” (C), which compares it with “The Water of Life”. On paper the questions go down the side and the stories across the top; here each story is a row and each question a column, so he does one story at a time. “Which brother finds what he is looking for?” is a tap answer (the youngest brother in both stories); he says and writes the other four in his own words.', set: () => ({ heading: 'Make Connections: “The Wonderful Brocade”', inst: 'Fill in the chart to compare and contrast two stories.', rowHead: 'Stories', cols: 'What is the setting?\nWhat are the brothers looking for?\nWho are the brothers trying to help?\nWhich brother finds what he is looking for? | the older brothers | the youngest brother\nWhat happens to the youngest brother at the end?', rows: '“The Wonderful Brocade” | | | | the youngest brother\n“The Water of Life” | | | | the youngest brother', bank: 'China, village, mountain, kingdom, castle, brocade, water, mother, father, king, sick, youngest, married, princess, fairy, home, happy', say: true }) },
+      '2026-12-01': { note: 'Same chart as the school sheet “Theme Time: Lessons to Learn” (Lessons to Learn Wrap-Up): the three problems from the unit; for each one he says, then writes, how the character solves it.', set: () => ({ heading: 'Theme Time: Lessons to Learn', inst: 'Each of the main characters has a problem. How do the characters solve their problems? Complete the chart.', rowHead: 'Problem', cols: 'Solution: how does he solve the problem?', rows: 'The poor man has to do difficult tasks to marry the princess.\nThe king’s youngest son needs to find the water of life.\nThe youngest son needs to find his mother’s brocade.', bank: 'help, helps, helped, kind, brave, friends, dwarf, fairy, fairies, horse, mountain, water, brocade, princess, king, mother, finds, tasks', say: true }) }
     },
     own: () => ({ heading: 'Compare the Characters', inst: 'Fill in the chart to compare the characters.', cols: 'What words describe the character?\nWhat does the character want?\nIs the character kind? | yes | no', rows: 'The tortoise | | | yes\nThe hare | | | no', bank: '', say: true }),
     fields: () => [
@@ -595,8 +596,53 @@ function L_countOnRandom() {
   const pair = () => { const big = L_rand(6, 16), small = L_rand(1, Math.min(6, 20 - big)); return Math.random() < 0.4 ? `${small} + ${big}` : `${big} + ${small}`; };
   return { heading: 'Add by Counting On', line: Array.from({ length: 5 }, pair).join('\n'), adds: Array.from({ length: 4 }, (_, i) => (i >= 2 ? 'down: ' : '') + pair()).join('\n') };
 }
+/* Dec 1, 2026 (Stride "Sound /s/ Spelled c": Careful Counting): count the syllables in each word. On screen he hears the word, claps each
+   part (optional; the claps are noted), then taps how many. Words are typed with | between the parts (brace|let) so the page knows the
+   answer and can show the parts afterwards. A c that says /s/ (before e, i or y) is shown in purple. */
+LT.syllables = {
+  name: 'Count the Syllables', cls: 'phonics',
+  help: 'He hears each word, claps each part, then taps how many syllables it has (1 to 4). After each one he sees the word split into its parts. Graded on the number. A c that says /s/ (before e, i or y) shows in purple.',
+  schools: {
+    '2026-12-01': { note: 'Same 14 words as the school sheet “Careful Counting” (Sound /s/ Spelled c).', set: () => ({ heading: 'Careful Counting', label: 'Sound /s/ spelled c', words: 'race, brace|let, pen|cil, ice|box, trace, Bruce, play|mate, con|vince, spice, race|track, since, place|ment, rice, sen|tence', soft: true }) }
+  },
+  own: () => ({ heading: 'Count the Syllables', label: '', words: 'cat, rab|bit, but|ter|fly, sun, pump|kin, el|e|phant, dog, ta|ble', soft: false }),
+  fields: () => [
+    { k: 'heading', label: 'Title', type: 'text' },
+    { k: 'label', label: 'Lesson (optional)', type: 'text' },
+    { k: 'words', label: 'Words', type: 'area', rows: 4, help: 'Separate with commas. Put | between the syllables: brace|let, pen|cil. A word with no | has 1 syllable.' },
+    { k: 'soft', label: 'Show a c that says /s/ in purple (cent, city, pencil)', type: 'check' }
+  ],
+  acts: () => [],
+  title: c => (c.heading || '').trim() || 'Count the Syllables',
+  data: c => ({ heading: LT.syllables.title(c), label: (c.label || '').trim(), soft: !!c.soft,
+    words: L_list(c.words).map(x => { const parts = x.split('|').map(p => p.trim()).filter(Boolean); return { w: parts.join(''), parts }; }).filter(x => x.w) }),
+  check: d => !d.words.length ? 'Type the words.' : (d.words.some(x => x.parts.length > 4) ? 'Words can have at most 4 syllables here.' : '')
+};
+/* Dec 1, 2026 (Stride Lessons to Learn Wrap-Up, "(Optional) Mini-Project: Solve a Problem!"): make two puppets of characters from a story
+   and act out one helping the other. On screen: pick a story and two characters, draw each puppet, cut it out and tape it to a stick,
+   say the three lines of the scene (problem → help → thank you, his voice saved), then watch the puppet show with his own voice.
+   It's optional: on his day it sits under ⭐ Just for fun, never locks anything and never counts as missed (spell.html FUN_TOOLS). */
+LT.puppets = {
+  name: 'Puppet Show', cls: 'ela',
+  help: 'A just-for-fun puppet show. He picks a story and two characters (one with a problem, one who helps), draws and colors each puppet, “cuts it out” and tapes it to a stick, then says the three lines of the scene out loud (the problem, how the other one helps, thank you). Last, the curtain opens and the puppets act it out with his own voice. Optional: it never counts toward his day. You see his puppets and hear his lines in Parent Review.',
+  schools: {
+    '2026-12-01': { note: 'For the school’s “(Optional) Mini-Project: Solve a Problem!” (Lessons to Learn Wrap-Up). The three stories from the unit’s chart. Optional on his day: it shows under ⭐ Just for fun and never counts as missed. Turn on “Make real puppets too” to end with the paper, crayons, scissors, tape and craft sticks steps.', set: () => ({ heading: 'Solve a Problem! Puppet Show', stories: 'The Poor Man’s Reward | the poor man, the princess, the king | 👑\nThe Water of Life | the youngest son, the dwarf, the king, the older brothers, the princess | 💧\nThe Wonderful Brocade | the youngest son, the mother, the older brothers, the fairy | 🧵', real: true }) }
+  },
+  own: () => ({ heading: 'Puppet Show', stories: 'The Lion and the Mouse | the mouse, the lion | 🦁\nThe Tortoise and the Hare | the tortoise, the hare | 🐢', real: true }),
+  fields: () => [
+    { k: 'heading', label: 'Title', type: 'text' },
+    { k: 'stories', label: 'Stories to pick from', type: 'area', rows: 4, help: 'One per line: story | characters (separate with commas) | a picture (optional emoji). The Water of Life | the youngest son, the dwarf | 💧' },
+    { k: 'real', label: 'Make real puppets too (shows the paper, crayons, scissors, tape and craft sticks steps at the end)', type: 'check' }
+  ],
+  acts: () => [],
+  title: c => `⭐ ${(c.heading || '').trim() || 'Puppet Show'}`,
+  data: c => ({ heading: (c.heading || '').trim() || 'Puppet Show', real: !!c.real,
+    stories: L_lines(c.stories).map(l => { const [t, ch = '', em = ''] = l.split('|').map(x => x.trim()); return t ? { t, chars: L_list(ch), em: em || '📖' } : null; }).filter(Boolean) }),
+  check: d => !d.stories.length ? 'Type at least one story.' : (d.stories.some(s => s.chars.length < 2) ? 'Each story needs at least 2 characters.' : '')
+};
+
 const L_IDS = Object.keys(LT);
-const L_CLASS_OF = { fixit: 'phonics', tenmore: 'math', sound: 'phonics', story: 'phonics', readaloud: 'phonics', chains: 'phonics', heart: 'phonics', letter: 'ela', sort: 'ela', wsearch: 'phonics', fillin: 'phonics', respond: 'ela', add3: 'math', counton: 'math', compare: 'ela', silente: 'phonics' };
+const L_CLASS_OF = { syllables: 'phonics', puppets: 'ela', fixit: 'phonics', tenmore: 'math', sound: 'phonics', story: 'phonics', readaloud: 'phonics', chains: 'phonics', heart: 'phonics', letter: 'ela', sort: 'ela', wsearch: 'phonics', fillin: 'phonics', respond: 'ela', add3: 'math', counton: 'math', compare: 'ela', silente: 'phonics' };
 /* Word search helpers: where a word is in the grid (across or down) as cell indexes, and a new grid from a list of words */
 function L_findIn(rows, w) {
   const W = String(w).toUpperCase(), R = rows.length, C = (rows[0] || '').length;
@@ -829,6 +875,22 @@ LT.silente.print = (d, exact) => L_sheetOf(nameDate() + title('Silent e Detectiv
   + (d.pairs.length ? L_h(1, '#7E22CE', 'Add a silent e. Write the new word and read both.') + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px 30px;padding:4px 20px">${d.pairs.map(p => `<div style="font:400 30px Andika,sans-serif">${L_esc(p.a)} + e → <span style="display:inline-block;width:130px;border-bottom:3px solid #1F2937;height:34px"></span></div>`).join('')}</div>` : '')
   + (d.heart.length ? `<div style="margin:6px 20px;padding:8px 14px;border:2px dashed #DB2777;border-radius:12px;font:400 20px Andika,sans-serif">${L_HEART(18)} Watch out! <b>${d.heart.map(L_esc).join(', ')}</b> have an e at the end, but the vowel doesn’t say its name. They’re heart words.</div>` : '')
   + (d.words.length ? L_h(2, '#0F766E', 'Does it have a silent e? Circle yes or no.') + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 30px;padding:4px 20px">${d.words.map(x => `<div style="display:flex;gap:18px;align-items:center;font:400 30px Andika,sans-serif"><span style="width:110px">${L_esc(x.w)}</span><span style="font-size:22px">yes</span><span style="font-size:22px">no</span></div>`).join('')}</div>` : ''), exact, { gap: 14 });
+
+LT.syllables.print = (d, exact) => {
+  const half = Math.ceil(d.words.length / 2), col = (list, at) => `<div style="display:flex;flex-direction:column;gap:22px">${list.map((x, i) => `<div style="display:flex;align-items:center;gap:12px;font:400 30px Andika,sans-serif"><b style="color:#7E22CE;width:44px;font:700 22px Fredoka,sans-serif">${at + i + 1}.</b><span style="flex:1">${d.soft ? L_syWord(x.w, '#7E22CE') : L_esc(x.w)}</span>${L_blank(80)}</div>`).join('')}</div>`;
+  return L_sheetOf(nameDate() + (d.label ? `<div style="font:600 15px Fredoka,sans-serif;color:#475569;text-transform:uppercase">${L_esc(d.label)}</div>` : '')
+    + title(d.heading, 'Count how many syllables you hear in the word. Clap each part, then write the number.', star('#7E22CE'), star('#0F766E'), 40)
+    + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 50px;padding:10px 20px">${col(d.words.slice(0, half), 0)}${col(d.words.slice(half), half)}</div>`, exact, { gap: 16 });
+};
+LT.puppets.print = (d, exact) => {
+  const pup = n => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px"><div style="font:700 20px Fredoka,sans-serif">Puppet ${n}: <span style="display:inline-block;width:190px;border-bottom:2px solid #1F2937"></span></div><div style="width:270px;height:330px;border:3px dashed #94A3B8;border-radius:46% 46% 40% 40%;display:grid;place-items:center;color:#CBD5E1;font:600 18px Fredoka,sans-serif">draw and color ✂️ cut</div><div style="width:34px;height:150px;background:#F5D9A8;border:2px solid #B45309;border-radius:12px;margin-top:-14px"></div></div>`;
+  return L_sheetOf(nameDate() + title(d.heading, 'Make puppets of two characters. Act out a scene where one character helps the other solve a problem.', star('#F59E0B'), star('#7E22CE'), 34)
+    + `<div style="font:400 20px Andika,sans-serif;line-height:1.6;padding:0 20px">You need: paper, crayons, scissors, tape and craft sticks.<br>Stories: ${d.stories.map(s => L_esc(s.t)).join(' · ')}</div>`
+    + `<div style="display:flex;gap:30px;padding:6px 20px">${pup(1)}${pup(2)}</div>`
+    + `<div style="font:400 24px Andika,sans-serif;line-height:2.1;padding:0 20px">Oh no! My problem is <span style="display:inline-block;width:360px;border-bottom:2px solid #38BDF8"></span>.<br>I can help! I will <span style="display:inline-block;width:420px;border-bottom:2px solid #38BDF8"></span>.<br>Thank you! Now <span style="display:inline-block;width:470px;border-bottom:2px solid #38BDF8"></span>.</div>`, exact, { gap: 12 });
+};
+/* a word with every c that says /s/ (c before e, i or y) in color */
+function L_syWord(w, color = '#7E22CE') { return [...String(w)].map((ch, i, a) => /c/i.test(ch) && /[eiy]/i.test(a[i + 1] || '') ? `<span style="color:${color};text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px">${L_esc(ch)}</span>` : L_esc(ch)).join(''); }
 
 /* settings panel. Each worksheet can have several official school sheets, one per school day (Nov 9, 2026, Dylan: "Load 11/10/26
    Official School Worksheets so I know it's for the next day's assignments"). state[t] = { mode: 'school'|'own', day: 'YYYY-MM-DD',
@@ -2582,4 +2644,234 @@ LT.silente.run = () => {
   if (d.pairs.length || d.heart.length) PARTS.push({ name: 'Learn It', run: learnP });
   if (d.words.length) PARTS.push({ name: 'Detective', run: detP });
   return { intro: 'Silent e Detective: what makes a silent e, and the heart words that break the rule.' };
+};
+
+
+/* ---------- Count the Syllables (Dec 1, 2026) ---------- */
+LT.syllables.run = () => {
+  const d = SD, n = d.words.length, PART = 'Count the Syllables';
+  const countP = async () => {
+    await each(n, i => new Promise(async done => {
+      const x = d.words[i], np = x.parts.length, show = (sp) => sp ? x.parts.map(p => d.soft ? L_syWord(p) : L_esc(p)).join('<i class="sy-dot">·</i>') : (d.soft ? L_syWord(x.w) : L_esc(x.w));
+      app.innerHTML = L_exactTag() + head('Say the word. Clap each part. How many syllables do you hear?') + L_count(i, n, 'Word')
+        + `<div class="big-word" id="syW">${show(false)}</div>
+        <div class="row" style="justify-content:center"><button class="btn" id="hear">${SPK}Hear it</button><button class="btn" id="slow">🐢 Say it slowly</button></div>
+        <div class="sy-clap"><button class="btn big sy-cb" id="clap">👏 Clap</button><div class="sy-claps" id="claps" aria-live="polite"></div><button class="btn small" id="clr" aria-label="Start the claps over">↺</button></div>
+        <div id="io"></div>`;
+      let claps = 0;
+      const drawClaps = () => { $('claps').innerHTML = claps ? Array.from({ length: claps }, () => '<span>👏</span>').join('') : '<small>Tap 👏 for each part you hear</small>'; };
+      drawClaps();
+      $('clap').onclick = () => { if (claps < 6) claps++; drawClaps(); const c = $('claps').lastElementChild; if (c) c.classList.add('pop'); };
+      $('clr').onclick = () => { claps = 0; drawClaps(); };
+      $('hear').onclick = () => say(x.w, 0.85);
+      $('slow').onclick = () => say(x.w, 0.45);
+      say(`${x.w}. How many syllables?`, 0.85);
+      const r = await L_choose(['1', '2', '3', '4'], String(np), { row: true, hint: 'Not quite. Say it slowly and clap each part.' });
+      $('syW').innerHTML = show(true);
+      $('io').innerHTML = `<div class="message good">${L_esc(x.parts.join(' · '))}: ${np} syllable${np > 1 ? 's' : ''}${d.soft && /c[eiy]/i.test(x.w) ? '. The purple c says /s/!' : ''}</div>`;
+      fb(`${np === 1 ? x.w : x.parts.join(', ')}. ${np} syllable${np > 1 ? 's' : ''}.`, 0.85);
+      mark(PART, x.w, r.ok, r.typed, String(np), null, { text: `${x.w} = ${x.parts.join(' · ')} (${np}). He clapped ${claps} time${claps === 1 ? '' : 's'}.` }, r.picks);
+      await nextUp(1800);
+      done();
+    }));
+    partDone(firstTry(PART) + '.');
+  };
+  if (!document.getElementById('syCss')) { const s = document.createElement('style'); s.id = 'syCss'; s.textContent = `
+    .sy-clap { display:flex; align-items:center; justify-content:center; gap:12px; margin:12px 0; flex-wrap:wrap; }
+    .sy-cb { font-size:30px !important; min-width:180px; }
+    .sy-claps { min-width:180px; min-height:52px; display:flex; align-items:center; justify-content:center; gap:4px; font-size:36px; border:2px dashed var(--line); border-radius:16px; padding:2px 10px; }
+    .sy-claps small { font:600 15px Fredoka,sans-serif; color:var(--muted); }
+    .sy-claps .pop { animation: syPop .35s ease; } @keyframes syPop { 0% { transform:scale(.3); } 70% { transform:scale(1.3); } 100% { transform:scale(1); } }
+    .sy-dot { color:#F59E0B; font-style:normal; margin:0 6px; }`; document.head.appendChild(s); }
+  PARTS = [{ name: PART, run: countP }];
+  return { intro: `${d.heading}: count the syllables in ${n} word${n > 1 ? 's' : ''}.` };
+};
+
+
+/* ---------- Puppet Show (Dec 1, 2026): just for fun ---------- */
+function P_css() {
+  if (document.getElementById('pupCss')) return;
+  const s = document.createElement('style'); s.id = 'pupCss'; s.textContent = `
+  .pp-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; width:min(900px,94vw); margin:10px auto; }
+  .pp-card { display:flex; flex-direction:column; align-items:center; gap:6px; padding:18px 10px; border-radius:22px; border:3px solid var(--line); background:var(--surface-2); color:var(--ink); font:700 24px Fredoka,sans-serif; cursor:pointer; touch-action:manipulation; }
+  .pp-card .em { font-size:64px; line-height:1; } .pp-card small { font:600 15px Andika,sans-serif; color:var(--muted); }
+  .pp-card.on { border-color:var(--good); background:var(--good-bg); } .pp-card:disabled { opacity:.35; cursor:default; }
+  .pp-chips { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; width:min(900px,94vw); margin:10px auto; }
+  .pp-chips button { font:700 24px Fredoka,sans-serif; padding:14px 22px; border-radius:18px; border:3px solid var(--line); background:var(--surface-2); color:var(--ink); cursor:pointer; touch-action:manipulation; }
+  .pp-chips button:disabled { opacity:.35; }
+  .pp-pup { display:flex; flex-direction:column; align-items:center; position:relative; }
+  .pp-paper { width:190px; height:220px; background:#fff; border-radius:8px; box-shadow:0 0 0 3px #CBD5E1; overflow:hidden; display:grid; place-items:center; transition:border-radius .35s ease, box-shadow .35s ease; position:relative; }
+  .pp-paper img { width:100%; height:100%; object-fit:contain; display:block; }
+  .pp-paper.cut { box-shadow:0 0 0 6px #fff, 0 8px 18px rgba(0,0,0,.45); }
+  .pp-paper .dash { position:absolute; inset:8px; border:3px dashed #94A3B8; border-radius:inherit; pointer-events:none; }
+  .pp-paper.cut .dash { display:none; }
+  .pp-stick { width:30px; height:0; background:linear-gradient(90deg,#E9C48A,#F5D9A8,#D9AE6C); border:2px solid #B45309; border-radius:0 0 12px 12px; transition:height .5s ease; margin-top:-24px; position:relative; z-index:-1; }
+  .pp-stick.on { height:150px; }
+  .pp-tape { position:absolute; top:204px; left:50%; width:80px; height:24px; margin-left:-40px; z-index:2; background:rgba(226,232,240,.85); border:1px solid #94A3B8; transform:rotate(-6deg) scale(0); transition:transform .3s ease; }
+  .pp-tape.b { top:188px; transform:rotate(5deg) scale(0); } .pp-actor .pp-tape { top:160px; } .pp-actor .pp-tape.b { top:146px; } .pp-tape.on { transform:rotate(-6deg) scale(1); } .pp-tape.b.on { transform:rotate(5deg) scale(1); }
+  .pp-name { font:700 20px Fredoka,sans-serif; margin-top:6px; text-align:center; }
+  .pp-snip { position:absolute; font-size:34px; animation:ppSnip .5s ease; pointer-events:none; } @keyframes ppSnip { 0% { transform:scale(.4) rotate(-30deg); opacity:0; } 50% { transform:scale(1.3) rotate(20deg); opacity:1; } 100% { transform:scale(1) rotate(0); opacity:0; } }
+  .pp-bubble { background:#fff; color:#1F2937; border-radius:22px; padding:12px 18px; font:400 24px Andika,sans-serif; max-width:min(560px,90vw); position:relative; margin:8px auto; text-align:center; }
+  .pp-bubble:after { content:''; position:absolute; bottom:-14px; left:50%; margin-left:-12px; border:12px solid transparent; border-top-color:#fff; border-bottom:0; }
+  .pp-bubble.side:after { bottom:auto; top:50%; left:-14px; margin:-12px 0 0; border:12px solid transparent; border-right-color:#fff; border-left:0; }
+  .pp-bubble .blank { display:inline-block; width:110px; border-bottom:3px solid #94A3B8; }
+  .pp-stage { position:relative; width:min(900px,96vw); height:min(480px,62vh); margin:8px auto; border-radius:22px; overflow:hidden; background:linear-gradient(#1E293B,#334155 70%,#7C2D12 70%,#9A3412); border:4px solid #B45309; touch-action:none; }
+  .pp-stage .floor { position:absolute; left:0; right:0; bottom:0; height:30%; background:repeating-linear-gradient(90deg,#9A3412 0 60px,#7C2D12 60px 64px); }
+  .pp-stage .lamp { position:absolute; top:-40px; width:220px; height:300px; background:radial-gradient(ellipse at top, rgba(253,224,71,.35), transparent 70%); }
+  .pp-cur { position:absolute; top:0; bottom:0; width:51%; background:repeating-linear-gradient(90deg,#991B1B 0 26px,#B91C1C 26px 52px); transition:transform 1.4s ease; z-index:5; box-shadow:inset 0 -20px 30px rgba(0,0,0,.4); }
+  .pp-cur.l { left:0; } .pp-cur.r { right:0; } .pp-stage.open .pp-cur.l { transform:translateX(-92%); } .pp-stage.open .pp-cur.r { transform:translateX(92%); }
+  .pp-valance { position:absolute; top:0; left:0; right:0; height:34px; background:repeating-radial-gradient(circle at 26px -6px,#7F1D1D 0 24px,#991B1B 24px 30px); z-index:6; }
+  .pp-actor { position:absolute; bottom:-330px; width:170px; transform:translateX(-50%); transition:bottom .8s ease; z-index:3; cursor:grab; }
+  .pp-actor .pp-paper { width:150px; height:175px; } .pp-actor .pp-stick.on { height:140px; }
+  .pp-stage.open .pp-actor { bottom:-40px; }
+  .pp-actor.talk { animation:ppTalk .45s ease-in-out infinite; }
+  @keyframes ppTalk { 0%,100% { transform:translateX(-50%) translateY(0) rotate(0); } 25% { transform:translateX(-50%) translateY(-16px) rotate(-4deg); } 75% { transform:translateX(-50%) translateY(-8px) rotate(4deg); } }
+  .pp-say { position:absolute; top:46px; z-index:4; max-width:46%; font-size:20px; padding:8px 14px; transform:translateX(-50%); }
+  .pp-sign { position:absolute; inset:0; display:grid; place-items:center; z-index:7; font:700 clamp(28px,5vw,48px) Fredoka,sans-serif; color:#FDE047; text-shadow:0 3px 0 #7F1D1D; text-align:center; pointer-events:none; }
+  .pp-real { border:3px dashed #F59E0B; border-radius:18px; padding:12px 18px; width:min(700px,94vw); margin:12px auto; background:var(--surface-2); }
+  .pp-real ol { margin:6px 0 0; padding-left:26px; font:400 20px Andika,sans-serif; line-height:1.6; }
+  `; document.head.appendChild(s);
+}
+const P_pupHtml = (img, name, { cut = false, stick = false, tape = 0, id = '' } = {}) => `<div class="pp-pup"${id ? ` id="${id}"` : ''}><div class="pp-paper${cut ? ' cut' : ''}" style="${cut ? 'border-radius:46% 46% 40% 40%' : ''}"><img src="${img}" alt="${L_esc(name)} puppet"><span class="dash"></span></div><i class="pp-tape${tape > 0 ? ' on' : ''}"></i><i class="pp-tape b${tape > 1 ? ' on' : ''}"></i><div class="pp-stick${stick ? ' on' : ''}"></div>${name ? `<div class="pp-name">${L_esc(name)}</div>` : ''}</div>`;
+const P_cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+/* crop a drawing to the part he drew on (plus a little white), so the puppet fills the paper */
+function P_trim(url) {
+  return new Promise(res => {
+    if (!url) return res(url);
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const W = im.width, H = im.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const x = cv.getContext('2d'); x.drawImage(im, 0, 0); const px = x.getImageData(0, 0, W, H).data;
+        let x0 = W, y0 = H, x1 = -1, y1 = -1;
+        for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { const k = (y * W + i) * 4; if (px[k] < 225 || px[k + 1] < 225 || px[k + 2] < 225) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+        if (x1 < 0) return res(url);
+        const pad = 14; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
+        const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+        const ox = o.getContext('2d'); ox.fillStyle = '#fff'; ox.fillRect(0, 0, o.width, o.height); ox.drawImage(cv, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+        res(o.toDataURL('image/jpeg', 0.85));
+      } catch (e) { res(url); }
+    };
+    im.onerror = () => res(url); im.src = url;
+  });
+}
+/* play a recording of him and wait until it ends (no 5-second cap, his lines can be long) */
+function P_play(url) {
+  if (canTalk) speechSynthesis.cancel();
+  return new Promise(res => { let done = false; const end = () => { if (!done) { done = true; res(); } }; const a = new Audio(url); a.onended = a.onerror = end; a.play().catch(end); setTimeout(end, 25000); });
+}
+LT.puppets.run = () => {
+  const d = SD, run = Date.now().toString(36), pick = { story: null, a: '', b: '' }, pups = {}, lines = [];
+  P_css();
+  const LINES = () => [
+    { who: 'a', ask: `Be ${pick.a}. Tell your problem!`, start: 'Oh no! My problem is', end: '.' },
+    { who: 'b', ask: `Be ${pick.b}. Say how you will help!`, start: 'I can help! I will', end: '.' },
+    { who: 'a', ask: `Be ${pick.a} again. Say thank you, and how it ended!`, start: 'Thank you! Now', end: '.' }
+  ];
+  const nameOf = k => k === 'a' ? pick.a : pick.b;
+  // 1. Pick a story and two characters
+  const pickP = async () => {
+    app.innerHTML = L_exactTag() + head('Pick a story for your puppet show!') + `<div class="pp-grid" id="ppS">${d.stories.map((s, i) => `<button class="pp-card" data-i="${i}"><span class="em">${L_esc(s.em)}</span>${L_esc(s.t)}<small>${L_esc(s.chars.join(', '))}</small></button>`).join('')}</div><div class="message" id="msg"></div>`;
+    say('Pick a story for your puppet show!', 0.95);
+    pick.story = d.stories[await new Promise(r => { $('ppS').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; say(d.stories[+b.dataset.i].t, 0.9); b.classList.add('on'); $('ppS').onclick = null; r(+b.dataset.i); }; })];
+    await nextUp(900);
+    const chars = pick.story.chars;
+    const ask = async (q, not) => {
+      app.innerHTML = L_exactTag() + head(L_esc(q)) + `<div style="font:600 18px Fredoka,sans-serif;color:var(--muted);text-align:center">${L_esc(pick.story.em)} ${L_esc(pick.story.t)}</div><div class="pp-chips" id="ppC">${chars.map((c, i) => `<button data-i="${i}"${c === not ? ' disabled' : ''}>${L_esc(P_cap(c))}</button>`).join('')}</div><div class="message" id="msg"></div>`;
+      say(q, 0.95);
+      const c = chars[await new Promise(r => { $('ppC').onclick = e => { const b = e.target.closest('[data-i]'); if (!b || b.disabled) return; say(chars[+b.dataset.i], 0.9); b.classList.add('right'); $('ppC').onclick = null; r(+b.dataset.i); }; })];
+      await nextUp(900); return c;
+    };
+    pick.a = await ask('Puppet 1: who has a problem?', '');
+    pick.b = await ask(`Puppet 2: who helps ${pick.a}?`, pick.a);
+    extra.puppets = { story: pick.story.t, a: pick.a, b: pick.b };
+    mark('Pick the Puppets', 'Story and characters', true, '', '', null, { text: `${pick.story.t}: ${P_cap(pick.a)} has a problem, and ${pick.b} helps.` }, [pick.story.t, pick.a, pick.b]); L_free();
+    partDone(`${P_cap(pick.a)} and ${pick.b}!`);
+  };
+  // 2. Draw each puppet, cut it out, tape it to a stick
+  const makeP = async () => {
+    for (const k of ['a', 'b']) {
+      const who = nameOf(k), n = k === 'a' ? 1 : 2;
+      app.innerHTML = L_exactTag() + head(`Puppet ${n}: draw and color <b>${L_esc(who)}</b>. Make it big!`) + '<div id="lsPad"></div>';
+      say(`Puppet ${n}. Draw and color ${who}. Make it big, so it fills the paper!`, 0.95);
+      const r = await L_drawPad();
+      r.img = await P_trim(r.img);
+      pups[k] = r.img;
+      // ✂️ cut it out: 4 snips round the corners
+      app.innerHTML = L_exactTag() + head(`Cut out ${L_esc(who)}! Tap ✂️ 4 times.`) + `<div style="display:flex;justify-content:center;margin:10px 0">${P_pupHtml(r.img, '', { id: 'ppP' })}</div><div class="row" style="justify-content:center"><button class="btn big primary" id="snip">✂️ Snip!</button></div><div class="message" id="msg"></div>`;
+      say(`Cut out ${who}! Tap the scissors 4 times.`, 0.95);
+      const paper = $('ppP').querySelector('.pp-paper'), R = ['46% 8px 8px 8px', '46% 46% 8px 8px', '46% 46% 40% 8px', '46% 46% 40% 40%'], SP = [[-10, -10], [160, -10], [160, 190], [-10, 190]];
+      for (let s = 0; s < 4; s++) {
+        await new Promise(go => { $('snip').onclick = go; });
+        paper.style.borderRadius = R[s]; const sn = document.createElement('span'); sn.className = 'pp-snip'; sn.textContent = '✂️'; sn.style.left = SP[s][0] + 'px'; sn.style.top = SP[s][1] + 'px'; paper.appendChild(sn); setTimeout(() => sn.remove(), 520);
+        fb(s < 3 ? 'Snip!' : 'All cut out!', 1.05);
+      }
+      paper.classList.add('cut');
+      $('snip').textContent = '🩹 Tape it to a stick!'; setMsg('Now tape it to a craft stick. Tap twice!', 'good'); fb('Now tape it to a craft stick. Tap twice!', 0.95);
+      $('ppP').querySelector('.pp-stick').classList.add('on');
+      for (let s = 0; s < 2; s++) { await new Promise(go => { $('snip').onclick = go; }); $('ppP').querySelectorAll('.pp-tape')[s].classList.add('on'); fb(s ? 'Done!' : 'Tape!', 1.05); }
+      $('snip').disabled = true; setMsg(`${P_cap(who)} is ready for the show!`, 'good'); fb(`${who} is ready for the show!`, 0.95);
+      mark('Make the Puppets', `Puppet ${n}: ${who}`, true, '', '', null, { img: r.img, text: `His puppet of ${who}.` }, [who]); L_free();
+      await nextUp(1600);
+    }
+    partDone('Two puppets on sticks!');
+  };
+  // 3. Say the three lines of the scene (his voice is the show)
+  const planP = async () => {
+    await L_mic();
+    const L = LINES();
+    await each(L.length, i => new Promise(async done => {
+      const ln = L[i], who = nameOf(ln.who);
+      app.innerHTML = L_exactTag() + head(L_esc(ln.ask)) + L_count(i, L.length, 'Line')
+        + `<div style="display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap"><div style="zoom:.62">${P_pupHtml(pups[ln.who], who, { cut: true, stick: true, tape: 2 })}</div><div class="pp-bubble side">${L_esc(ln.start)} <span class="blank"></span>${L_esc(ln.end)}</div></div>
+        <button class="btn" id="hearL">${SPK}Hear it</button><div class="message" id="msg"></div><div id="lsSay"></div>`;
+      const hint = () => say(`${ln.ask} You can start with: ${ln.start}, blank.`, 0.92);
+      $('hearL').onclick = hint; hint();
+      const rd = await L_read({ minMs: 1500, label: 'I said it 🗣️', nudge: `I’m listening… be ${who}!` });
+      lines[i] = { who: ln.who, clip: rd.clip || null, start: ln.start };
+      mark('Plan the Scene', `${P_cap(who)}: ${ln.start} ___${ln.end}`, true, '', '', null, { text: `${P_cap(who)} (line ${i + 1}): ${ln.start} ___${ln.end}${rd.clip ? '' : ' (no recording)'}`, clips: rd.clip ? L_keepClip('puppets', run, i, rd.clip) : undefined }, [rd.heard ? 'said it out loud' : 'said it']); L_free();
+      done();
+    }));
+    stopMic();
+    partDone('Your lines are ready. Time for the show!');
+  };
+  // 4. The puppet show
+  const showP = async () => {
+    const pos = { a: 30, b: 70 };
+    app.innerHTML = L_exactTag() + head(`${L_esc(pick.story ? pick.story.t : d.heading)}: the puppet show!`)
+      + `<div class="pp-stage" id="ppStage"><div class="lamp" style="left:10%"></div><div class="lamp" style="left:58%"></div><div class="floor"></div>
+          <div class="pp-actor" id="actA" style="left:${pos.a}%">${P_pupHtml(pups.a || '', '', { cut: true, stick: true, tape: 2 })}</div>
+          <div class="pp-actor" id="actB" style="left:${pos.b}%">${P_pupHtml(pups.b || '', '', { cut: true, stick: true, tape: 2 })}</div>
+          <div class="pp-bubble pp-say" id="saySay" hidden></div>
+          <div class="pp-cur l"></div><div class="pp-cur r"></div><div class="pp-valance"></div><div class="pp-sign" id="ppSign">🎭 ${L_esc(P_cap(pick.a || 'Puppet 1'))} and ${L_esc(pick.b || 'Puppet 2')}</div></div>
+        <div class="row" style="justify-content:center"><button class="btn big primary" id="ppGo">🎬 Start the show!</button><button class="btn big" id="ppDone" hidden>Done ✓</button></div>
+        <div class="message" id="msg">Tip: you can slide your puppets across the stage with your finger.</div>
+        ${d.real ? `<div class="pp-real"><b style="font:700 22px Fredoka,sans-serif">✂️ Make real puppets too!</b><ol><li>Get paper, crayons, scissors, tape and craft sticks.</li><li>Draw and color ${L_esc(pick.a || 'your two characters')}${pick.b ? ' and ' + L_esc(pick.b) : ''}.</li><li>Cut them out and tape them to the sticks.</li><li>Put on your show for your family!</li></ol></div>` : ''}`;
+    say('Time for the puppet show! Tap Start the show.', 0.95);
+    // slide the puppets left and right
+    ['A', 'B'].forEach(K => { const el = $('act' + K); let pid = null; el.onpointerdown = e => { pid = e.pointerId; try { el.setPointerCapture(pid); } catch (x) { } }; el.onpointermove = e => { if (e.pointerId !== pid) return; const r = $('ppStage').getBoundingClientRect(); el.style.left = Math.max(10, Math.min(90, (e.clientX - r.left) / r.width * 100)) + '%'; }; el.onpointerup = el.onpointercancel = () => { pid = null; }; });
+    const stage = $('ppStage'), sign = $('ppSign');
+    const play = async () => {
+      $('ppGo').disabled = true; $('ppDone').hidden = true;
+      sign.textContent = `🎭 ${P_cap(pick.a || 'Puppet 1')} and ${pick.b || 'Puppet 2'}`; sign.hidden = false;
+      await say(`Welcome to the puppet show! ${pick.story ? pick.story.t : ''}. Starring ${pick.a} and ${pick.b}!`, 0.95);
+      sign.hidden = true; stage.classList.add('open'); await wait(1600);
+      for (const ln of lines) {
+        if (!ln) continue;
+        const el = $(ln.who === 'a' ? 'actA' : 'actB'), sb = $('saySay');
+        el.classList.add('talk'); sb.hidden = false; sb.textContent = `${ln.start} …`; sb.style.left = el.style.left;
+        if (ln.clip) await P_play(ln.clip); else { await say(`${nameOf(ln.who)} says: ${ln.start}…`, 0.9); await wait(600); }
+        el.classList.remove('talk'); sb.hidden = true; await wait(500);
+      }
+      stage.classList.remove('open'); await wait(1300);
+      sign.textContent = '👏 The End! 👏'; sign.hidden = false; confetti(); fb('The end! What a great show!', 0.95);
+      $('ppGo').textContent = '▶ Watch it again'; $('ppGo').disabled = false; $('ppDone').hidden = false;
+    };
+    $('ppGo').onclick = play;
+    await new Promise(r => { $('ppDone').onclick = r; });
+    mark('Puppet Show', 'The show', true, '', '', null, { text: `He put on the puppet show: ${pick.story ? pick.story.t : ''}, ${pick.a} and ${pick.b}.` }, ['watched the show']); L_free();
+    partDone('Bravo! What a show!');
+  };
+  PARTS = [{ name: 'Pick the Puppets', run: pickP }, { name: 'Make the Puppets', run: makeP }, { name: 'Plan the Scene', run: planP }, { name: 'Puppet Show', run: showP }];
+  return { intro: `${d.heading}: make two puppets and put on a show where one character helps the other solve a problem.` };
 };

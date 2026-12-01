@@ -379,6 +379,7 @@ body.wsv2 .classes, body.wsv2 .folders, body.wsv2 .tabs { display: none !importa
   <button role="tab" data-tool="question">What Is the Question Asking?</button>
   <button role="tab" data-tool="steps">Daily Steps Chart</button>
   <button role="tab" data-tool="chores">🧹 Chore Chart</button>
+  <button role="tab" data-tool="reading">📚 Reading Stars</button>
   <button role="tab" data-tool="eagles">Count the Eagles</button>
   <button role="tab" data-tool="weather">My Weather Watch</button>
   <button role="tab" data-tool="seasons">Four Seasons</button>
@@ -401,6 +402,8 @@ body.wsv2 .classes, body.wsv2 .folders, body.wsv2 .tabs { display: none !importa
   <button role="tab" data-tool="wsearch">Word Search</button>
   <button role="tab" data-tool="fillin">Fill in the Blank</button>
   <button role="tab" data-tool="silente">Silent e Detective</button>
+  <button role="tab" data-tool="syllables">Count the Syllables</button>
+  <button role="tab" data-tool="puppets">⭐ Puppet Show</button>
   <button role="tab" data-tool="letter">Handwriting</button>
   <button role="tab" data-tool="sort">Spelling Sort</button>
   <button role="tab" data-tool="respond">Draw and Write</button>
@@ -981,7 +984,7 @@ function countEagles() {
 }
 
 </script>
-<script src="lessons.js?v=38"></script>
+<script src="lessons.js?v=39"></script>
 <script src="science.js?v=7"></script>
 <script src="rain.js?v=1"></script>
 <script src="social.js?v=1"></script>
@@ -1276,14 +1279,14 @@ function fridayWords(bank, ds) {
 const isFriday = ds => new Date(ds + 'T12:00:00').getDay() === 5;
 /* ---------- Classes: the worksheets grouped like his school subjects ---------- */
 const CLASSES = [
-  { id: 'ela', name: 'ELA', icon: '📖', tools: ['question', 'letter', 'sort', 'respond', 'compare'] },
+  { id: 'ela', name: 'ELA', icon: '📖', tools: ['question', 'letter', 'sort', 'respond', 'compare', 'puppets'] },
   { id: 'math', name: 'Math', icon: '🔢', tools: ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton'] },
   { id: 'music', name: 'Music', icon: '🎵', tools: [] },
-  { id: 'phonics', name: 'Phonics', icon: '🔤', tools: ['daily', 'helper', 'sight', 'master', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente'] },
+  { id: 'phonics', name: 'Phonics', icon: '🔤', tools: ['daily', 'helper', 'sight', 'master', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'syllables'] },
   { id: 'pe', name: 'PE', icon: '🏃', tools: [] },
   { id: 'science', name: 'Science', icon: '🔬', tools: ['weather', 'seasons', 'seacycle', 'quiz', 'raingauge', 'raindraw', 'relearn'] },
   { id: 'social', name: 'Social Studies', icon: '🌎', tools: ['pledge', 'relearn'] },
-  { id: 'every', name: 'Every Day', icon: '📋', tools: ['steps', 'chores'] }
+  { id: 'every', name: 'Every Day', icon: '📋', tools: ['steps', 'chores', 'reading'] }
 ];
 const classOf = t => (CLASSES.find(c => c.tools.includes(t)) || CLASSES[3]).id;
 // a template can sit in more than one class (🧠 Learn It Again: Science and Social Studies), so stay in the open class when it has the tool
@@ -1398,7 +1401,7 @@ async function openDay(ds) {
   const sb = await studySession();
   if (!sb) { list.innerHTML = '<p class="help">Sign in first to see his day.</p>'; return; }
   try {
-    const { data: st } = await sb.from('study_state').select('key,data').in('key', ['daily', 'sheets', 'spellq', 'sightbank', 'points', 'profile', 'chores', 'routines', 'skills']);
+    const { data: st } = await sb.from('study_state').select('key,data').in('key', ['daily', 'sheets', 'spellq', 'sightbank', 'points', 'profile', 'chores', 'routines', 'skills', 'reading']);
     const S = Object.fromEntries((st || []).map(r => [r.key, r.data]));
     const { data: logs } = await sb.from('study_log').select('kind,t,data').neq('kind', 'bugsnap').gte('t', new Date(Date.parse(addDays(ds < td ? ds : td, -31) + 'T00:00:00')).toISOString());
     if (dayView !== ds) return;   // he moved to another day while this loaded
@@ -1518,6 +1521,11 @@ async function openDay(ds) {
       const xs = Object.keys(ch.marks || {}).filter(s => s.slice(0, 7) === mk).reduce((n, s) => n + Object.values(ch.marks[s]).filter(m => m && m.s === 'x').length, 0), lim = ch.limit || 8;
       items.push({ stage: 9, title: `🧹 Chores${isToday ? ' today' : ''} · ${daily.length}`, sub: `${esc(daily.map(c => c.name).join(', '))}<br>X’s this month: ${xs} of ${lim}${xs >= lim ? ` (no ${esc(ch.reward)} this month)` : ''}`, st: `${done} ✓${xd ? ` · ${xd} ✗` : ''} · ${daily.length - done - xd} not marked`, ok: done + xd === daily.length, acts: '<button class="btn btn-small" data-goto="chores">Check off chores</button>' });
     }
+    { // Dec 1: 📚 Reading Stars (reading.html): extra, never counted
+      const rl = S.reading && S.reading.log ? Object.values(S.reading.log).filter(e => e && !e.del) : [];
+      const onDay = rl.filter(e => e.d === ds), upTo = rl.filter(e => e.d <= ds).length, KN = { story: '📖 story', article: '📰 article', poem: '🎵 poem' };
+      items.push({ stage: 9, title: `📚 Read on his own${isToday ? ' today' : ''} · just for fun`, sub: `${onDay.length ? esc(onDay.map(e => (KN[e.k] || e.k) + (e.title ? ` “${e.title}”` : '')).join(', ')) : 'Nothing marked that day.'}<br>Reading Stars: ${upTo} of ${(S.reading && S.reading.goal) || 100}`, st: onDay.length ? `⭐ ${onDay.length}` : 'extra (not required)', ok: !!onDay.length, acts: '<button class="btn btn-small" data-goto="reading">Reading Stars</button>' });
+    }
     // Nov 20: same order as his start screen (worksheets → extra help → quiz → test → sight words → Mastered Words Test; spell.html renderKidHome)
     items.forEach((it, i) => { it.k = i; }); items.sort((x, y) => (x.stage ?? 1) - (y.stage ?? 1) || x.k - y.k);
     items.forEach(it => { const lb = DAY_STAGE_NAMES[it.stage]; if (lb) it.sub = `<b class="stage-tag">${lb}</b> · ${it.sub}`; });
@@ -1548,8 +1556,8 @@ document.getElementById('dayClose').onclick = () => { document.getElementById('d
 document.getElementById('dayWrap').onclick = e => { if (e.target.id === 'dayWrap') e.target.hidden = true; };
 window.__switchUser = async () => { try { const sb = sbClient(); if (sb) await sb.auth.signOut(); } catch (e) { } location.href = 'spell.html'; };
 
-const EMBED = { daily: 'Daily Sight Words', helper: 'Spelling Helper', chores: 'Chore Chart' };
-const embedSrc = t => t === 'chores' ? 'chores.html?embed=1' : `spell.html?embed=1#${t}`;
+const EMBED = { daily: 'Daily Sight Words', helper: 'Spelling Helper', chores: 'Chore Chart', reading: 'Reading Stars' };
+const embedSrc = t => t === 'chores' ? 'chores.html?embed=1' : t === 'reading' ? 'reading.html?embed=1' : `spell.html?embed=1#${t}`;   // reading: 📚 Reading Stars (Dec 1)
 let frame = null;
 // the page inside tells us its height, and when to go full screen (while he's doing the words) and back
 window.addEventListener('message', e => {
@@ -1734,7 +1742,7 @@ const schoolDayOf = a => (a.data && (a.data.schoolDay || (a.data.exact ? '2026-1
 const sheetDay = a => a.day || (a.data && a.data.schoolDay) || (a.data && a.data.exact ? '2026-11-09' : dayOf(a.at));   // the old undated “📄 School copy” ones were all the 11/09/26 sheets
 /* Nov 9 (Dylan): only chores are every day. Daily Steps is an extra (never counted). Weather Watch stays on until he's done its days
    (never counted as missed). Sight words: Monday to Friday. */
-const OPTIONAL = ['steps', 'weather'];
+const OPTIONAL = ['steps', 'weather', 'puppets'];   // Dec 1: ⭐ Puppet Show is just for fun
 const isWeekday = ds => { const g = new Date(ds + 'T12:00:00').getDay(); return g > 0 && g < 6; };
 function onList(a, ds, doneDays) {
   const d = sheetDay(a);
@@ -2003,7 +2011,7 @@ if (fromLink.get('fixup')) {
   history.replaceState(null, '', location.pathname + '#fixup');
 }
 const fromHash = location.hash.slice(1);
-if (['daily', 'helper', 'sight', 'master', 'fixup', 'question', 'steps', 'eagles', 'weather', 'chores', ...L_IDS].includes(fromHash)) { state.tool = fromHash; state.cls = classOf(fromHash); }
+if (['daily', 'helper', 'sight', 'master', 'fixup', 'question', 'steps', 'eagles', 'weather', 'chores', 'reading', ...L_IDS].includes(fromHash)) { state.tool = fromHash; state.cls = classOf(fromHash); }
 else if (CLASSES.some(c => c.id === fromHash)) state.cls = fromHash;
 renderPanel();
 // The Worksheets page is for grown-ups: nobody signed in → the Parent / Child screen; his login → his start screen.

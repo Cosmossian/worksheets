@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading Stars · The Study</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='14' width='56' height='40' rx='8' fill='%233C7DD9' stroke='%2317201A' stroke-width='4'/%3E%3Crect x='22' y='30' width='20' height='7' rx='3.5' fill='%2317201A'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="The Study">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* 📚 Reading Stars (Dec 1, 2026). Like the school's "Celebrate" sheet: color a star for each story, article or poem he reads, up to 100.
+   Daily "Did I read on my own?", never required, never counted in his day. He adds his own stars; grown-ups can add or take one away. */
+:root { color-scheme: dark; --navy: #8DB8F2; --ink: #E5ECF4; --muted: #9AABBF; --line: #2B3A4D; --bg: #0E151D; --accent: #7FB0F0;
+  --study: #3C7DD9; --surface: #16202B; --surface-2: #1C2836; --field: #0F1822; --field-line: #3A4B60;
+  --good: #34D399; --good-bg: #0F2E25; --bad: #F87171; --bad-bg: #3A1618; --try: #FBBF24; --try-bg: #33270C; --star: #FBBF24; --plum: #A78BFA; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: Andika, system-ui, sans-serif; min-height: 100vh; -webkit-tap-highlight-color: transparent; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #F59E0B; outline-offset: 3px; }
+[hidden] { display: none !important; }
+body.authwait main { visibility: hidden; }
+body.embed #tod-nav, body.embed .app-header { display: none !important; }
+body.kid #tod-nav .tod-links { display: none !important; }
+body.kid #tod-nav .tod-home { pointer-events: none; }
+body.kid .app-header { display: none; }
+.app-header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.app-header h1 { margin: 0; font: 700 24px Fredoka, sans-serif; color: var(--navy); flex: 1; }
+.hdr-btn { font: 600 15px Fredoka, sans-serif; border: 2px solid var(--line); border-radius: 12px; padding: 7px 14px; background: var(--surface-2); color: var(--ink); cursor: pointer; }
+main { max-width: 900px; margin: 0 auto; padding: 18px 16px 60px; display: flex; flex-direction: column; gap: 16px; }
+body.embed main { padding-top: 4px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px 18px; }
+.card h2 { margin: 0 0 6px; font: 700 24px Fredoka, sans-serif; }
+.help { color: var(--muted); margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 600 16px Fredoka, sans-serif; border: 2px solid var(--line); border-radius: 12px; padding: 8px 14px; min-height: 42px; cursor: pointer; background: var(--surface-2); color: var(--ink); }
+.btn.primary { background: var(--study); border-color: var(--study); color: #fff; }
+.btn.small { font-size: 14px; min-height: 34px; padding: 5px 10px; border-radius: 10px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.say { border: 2px solid var(--line); background: var(--surface-2); border-radius: 12px; font-size: 22px; width: 48px; height: 48px; cursor: pointer; flex: none; }
+.status { font: 600 14px Fredoka, sans-serif; color: var(--muted); min-height: 1.2em; }
+.status.bad { color: var(--bad); }
+
+/* the big question */
+.kidtop { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 44px; }   /* below the 🙋 / 🐞 / ↻ buttons */
+.kidtop h1 { margin: 0; flex: 1; font: 700 34px Fredoka, sans-serif; }
+.ask { text-align: center; border: 2px solid var(--plum); background: linear-gradient(180deg, #1F1A33, var(--surface)); }
+.ask h2 { font-size: 30px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.ask .sub { color: var(--muted); font: 600 17px Fredoka, sans-serif; margin: 2px 0 14px; }
+.yes { font: 700 30px Fredoka, sans-serif; background: #15803D; border: 3px solid #4ADE80; color: #fff; border-radius: 24px; padding: 18px 30px; min-height: 90px; cursor: pointer; box-shadow: 0 6px 0 #14532D; touch-action: manipulation; }
+.yes:active { transform: translateY(4px); box-shadow: 0 2px 0 #14532D; }
+.today-line { font: 700 22px Fredoka, sans-serif; margin-top: 14px; }
+.today-line .st { font-size: 28px; letter-spacing: 2px; }
+.kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 6px; }
+.kind { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 8px; border-radius: 22px; border: 3px solid var(--line); background: var(--surface-2); cursor: pointer; font: 700 24px Fredoka, sans-serif; touch-action: manipulation; position: relative; }
+.kind .em { font-size: 64px; line-height: 1; }
+.kind small { font: 600 15px Andika, sans-serif; color: var(--muted); }
+.kind:hover, .kind:focus-visible { border-color: var(--star); }
+.kind .say { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; font-size: 18px; }
+@media (max-width: 560px) { .kinds { grid-template-columns: 1fr; } .kind { flex-direction: row; justify-content: flex-start; padding: 10px 16px; } .kind .em { font-size: 44px; } }
+.undo { margin-top: 12px; }
+
+/* this week */
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.week div { text-align: center; border: 2px solid var(--line); border-radius: 14px; padding: 6px 2px; background: var(--field); font: 600 14px Fredoka, sans-serif; color: var(--muted); }
+.week div b { display: block; font-size: 26px; min-height: 34px; }
+.week div.on { border-color: var(--star); color: var(--ink); background: var(--try-bg); }
+.week div.today { box-shadow: 0 0 0 3px var(--study); }
+
+/* the star chart, rows of 5 like the school sheet */
+.chart-top { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.chart-top .n { font: 700 46px Fredoka, sans-serif; color: var(--star); line-height: 1; }
+.chart-top .n small { font-size: 22px; color: var(--muted); }
+.next { font: 600 17px Fredoka, sans-serif; color: var(--muted); }
+.bar { height: 14px; border-radius: 999px; background: var(--field); border: 1px solid var(--line); overflow: hidden; margin: 8px 0 12px; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, #F59E0B, #FDE047); border-radius: 999px; transition: width .8s ease; }
+.stars { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 22px; }
+.srow { display: flex; align-items: center; gap: 4px; }
+.srow .lbl { font: 700 24px Fredoka, sans-serif; color: var(--plum); width: 54px; text-align: right; margin-left: 6px; }
+.srow.got .lbl { color: var(--star); }
+.st5 { width: 40px; height: 40px; position: relative; flex: none; }
+.st5 svg { width: 100%; height: 100%; display: block; }
+.st5 .k { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; padding-top: 3px; }
+.st5.on svg path { fill: var(--star); stroke: #B45309; }
+.st5.nextup svg path { stroke: #FDE047; stroke-width: 2.6; }
+.st5.nextup { animation: pulse 1.4s ease-in-out infinite; }
+.st5.pop { animation: pop .9s ease; }
+@keyframes pulse { 50% { transform: scale(1.14); } }
+@keyframes pop { 0% { transform: scale(.2) rotate(-90deg); } 60% { transform: scale(1.6) rotate(10deg); } 100% { transform: scale(1) rotate(0); } }
+.done100 { text-align: center; font: 700 26px Fredoka, sans-serif; color: var(--star); }
+
+/* celebration */
+.party { position: fixed; inset: 0; z-index: 60; background: rgba(5, 10, 18, .82); display: grid; place-items: center; padding: 20px; }
+.party .box { background: var(--surface); border: 3px solid var(--star); border-radius: 26px; padding: 24px 28px; text-align: center; max-width: 520px; width: 100%; }
+.party .big { font-size: 110px; line-height: 1; animation: pop 1s ease; }
+.party h2 { font: 700 34px Fredoka, sans-serif; margin: 10px 0 4px; }
+.party p { font: 600 19px Fredoka, sans-serif; color: var(--muted); margin: 0 0 16px; }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; }
+.confetti i { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 3px; animation: fall 3s linear forwards; }
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+/* grown-up list */
+.log { display: flex; flex-direction: column; }
+.log .day { border-top: 1px solid var(--line); padding: 8px 0; display: flex; gap: 10px; align-items: flex-start; }
+.log .day:first-child { border-top: 0; }
+.log .d { font: 600 15px Fredoka, sans-serif; width: 130px; flex: none; color: var(--muted); }
+.log .its { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.log .it { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.log .it .who { font-size: 13px; color: var(--muted); }
+.addrow { display: grid; grid-template-columns: 150px 150px 1fr auto; gap: 8px; align-items: center; }
+.addrow input, .addrow select, .field input { background: var(--field); border: 2px solid var(--field-line); border-radius: 10px; padding: 7px 9px; min-width: 0; width: 100%; }
+@media (max-width: 640px) { .addrow { grid-template-columns: 1fr 1fr; } }
+.field { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.field input { width: 90px; }
+</style>
+</head>
+<body class="authwait">
+<script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); if (new URLSearchParams(location.search).get('embed') === '1' && window.parent !== window) document.body.classList.add('embed'); } catch (e) { }</script>
+<header class="app-header">
+  <h1>📚 Reading Stars</h1>
+  <button type="button" class="hdr-btn" id="backBtn" data-href="index.html#every">Back to The Study</button>
+</header>
+
+<!-- His screen -->
+<main id="kid" hidden>
+  <div class="kidtop"><h1>📚 My Reading Stars</h1><button type="button" class="btn" data-href="spell.html">My Agenda</button></div>
+  <section class="card ask" id="askCard">
+    <div id="askOne">
+      <h2>Did you read on your own today? <button class="say" data-say="Did you read on your own today? If you read a story, an article, or a poem, tap Yes, and color a star!" aria-label="Hear it">🔊</button></h2>
+      <p class="sub">Read a story, an article or a poem? Color a star! (Only if you want to.)</p>
+      <button type="button" class="yes" id="yesBtn">📖 Yes! I read something!</button>
+      <div class="today-line" id="todayLine"></div>
+    </div>
+    <div id="askTwo" hidden>
+      <h2>What did you read? <button class="say" data-say="What did you read? A story, an article, or a poem?" aria-label="Hear it">🔊</button></h2>
+      <div class="kinds">
+        <button type="button" class="kind" data-k="story"><span class="em">📖</span>A story<small>like a fairy tale</small><span class="say" data-say="A story. Like a fairy tale, or a book about characters." role="img" aria-label="Hear it">🔊</span></button>
+        <button type="button" class="kind" data-k="article"><span class="em">📰</span>An article<small>true facts about something</small><span class="say" data-say="An article. It tells true facts about something, like animals or weather." role="img" aria-label="Hear it">🔊</span></button>
+        <button type="button" class="kind" data-k="poem"><span class="em">🎵</span>A poem<small>words with a beat or rhyme</small><span class="say" data-say="A poem. Words with a beat, and sometimes they rhyme." role="img" aria-label="Hear it">🔊</span></button>
+      </div>
+      <div class="row" style="justify-content:center;margin-top:14px"><button type="button" class="btn" id="backOne">← Back</button></div>
+    </div>
+    <div class="undo" id="undoBox" hidden><button type="button" class="btn small" id="undoBtn">↶ Oops, I tapped that by mistake</button></div>
+  </section>
+  <section class="card"><h2>📅 This week</h2><div class="week" id="kWeek"></div><p class="help" id="kWeekLine" style="margin-top:10px"></p></section>
+  <section class="card" id="kChart"></section>
+</main>
+
+<!-- Grown-ups -->
+<main id="parent" hidden>
+  <section class="card" id="pChart"></section>
+  <section class="card"><h2>📅 This week</h2><div class="week" id="pWeek"></div><p class="help" id="pWeekLine" style="margin-top:10px"></p></section>
+  <section class="card">
+    <h2>➕ Add a star for him</h2>
+    <p class="help">For a story, article or poem he read on his own that wasn’t added on his iPad. He can add his own from “📚 Did I read today?” on his start screen; it’s extra and never counts toward his day.</p>
+    <div class="addrow"><input type="date" id="addDay" aria-label="Day"><select id="addKind" aria-label="What he read"><option value="story">📖 Story</option><option value="article">📰 Article</option><option value="poem">🎵 Poem</option></select><input type="text" id="addTitle" placeholder="What was it called? (optional)" aria-label="Title"><button class="btn primary" id="addBtn">Add ⭐</button></div>
+    <div class="field"><label for="goalIn" style="font:600 15px Fredoka,sans-serif">Stars on the chart</label><input type="number" id="goalIn" min="10" max="500" step="5"><button class="btn small" id="goalSave">Save</button></div>
+    <div class="status" id="saveStatus"></div>
+  </section>
+  <section class="card"><h2>Every star</h2><div class="log" id="pLog"></div></section>
+</main>
+<main id="msg" hidden><section class="card"><h2 id="msgH"></h2><p class="help" id="msgP"></p></section></main>
+<div class="party" id="party" hidden><div class="box"><div class="big" id="partyBig">⭐</div><h2 id="partyH"></h2><p id="partyP"></p><button class="btn primary" id="partyOk" style="font-size:22px;min-height:56px;padding:10px 26px">Yay! ⭐</button></div></div>
+
+<script src="listen.js?v=4"></script>
+<script src="study-ui.js?v=4"></script>
+<script src="v2.js?v=9"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndwZ2Nsd21zc25taWlkdm5la21sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM1NzE4NDUsImV4cCI6MjEwOTE0Nzg0NX0.o19X9l7zS1bk34DpR3id0gt6mAB42ZZb6olRr8ohzTc';
+/* study_state "reading" = { goal: 100, setAt, log: { <id>: { d: 'YYYY-MM-DD', t, k: 'story'|'article'|'poem', title?, by, del? } } }
+   Saved with fetch + merge (every star is its own entry; a removed one keeps del = when, so it stays removed on every device).
+   His login can write this key (only daily, settings, sounds and chores are grown-up only). Unsaved stars wait in study-reading-pending. */
+const KEY = 'reading', LS = 'study-reading', PEND = 'study-reading-pending';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+const EMBED = document.body.classList.contains('embed');
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const toDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const addDays = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return ymd(d); };
+const todayS = () => ymd(new Date());
+const KINDS = { story: { em: '📖', name: 'a story' }, article: { em: '📰', name: 'an article' }, poem: { em: '🎵', name: 'a poem' } };
+
+let R = lsGet(LS) || { goal: 100, setAt: 0, log: {} };
+let sb = null, me = '', role = null, saving = false;
+window.LISTEN_ON = () => role === 'kid';
+const stars = () => Object.entries(R.log || {}).filter(([, e]) => e && !e.del).map(([id, e]) => ({ id, ...e })).sort((a, b) => a.t - b.t);
+const goal = () => Math.max(10, +R.goal || 100);
+function merge(a, b) {
+  if (!a) return b; if (!b) return a;
+  const base = (b.setAt || 0) >= (a.setAt || 0) ? b : a, log = {};
+  new Set([...Object.keys(a.log || {}), ...Object.keys(b.log || {})]).forEach(id => {
+    const x = (a.log || {})[id], y = (b.log || {})[id];
+    log[id] = !x ? y : !y ? x : ((y.del || y.t || 0) >= (x.del || x.t || 0) ? y : x);
+  });
+  return { goal: base.goal || 100, setAt: base.setAt || 0, log };
+}
+async function pull() {
+  if (!sb) return;
+  const { data, error } = await sb.from('study_state').select('data').eq('key', KEY).maybeSingle();
+  if (error) throw error;
+  const remote = data && data.data && data.data.log ? data.data : null;
+  R = merge(remote, lsGet(PEND)) || R || { goal: 100, setAt: 0, log: {} };
+  if (!R.log) R = { goal: 100, setAt: 0, log: {} };
+  lsSet(LS, R);
+  if (lsGet(PEND)) save();
+}
+function status(t, bad) { const el = $('saveStatus'); if (el) { el.textContent = t; el.classList.toggle('bad', !!bad); } }
+// every change goes in the pending copy first, so it survives no internet or a closed page
+function change(fn) { const p = lsGet(PEND) || { goal: R.goal, setAt: R.setAt, log: {} }; fn(p); R = merge(R, p); lsSet(PEND, p); lsSet(LS, R); save(); render(); }
+let retry = null;
+async function save() {
+  if (saving || !sb) return; const p = lsGet(PEND); if (!p) return;
+  saving = true; status('Saving…');
+  try {
+    const { data, error } = await sb.from('study_state').select('data').eq('key', KEY).maybeSingle();
+    if (error) throw error;
+    const merged = merge(data && data.data && data.data.log ? data.data : null, p);
+    const r = await sb.from('study_state').upsert({ key: KEY, data: merged, updated_at: new Date().toISOString() });
+    if (r.error) throw r.error;
+    const now = lsGet(PEND); if (JSON.stringify(now) === JSON.stringify(p)) localStorage.removeItem(PEND);
+    R = merge(merged, lsGet(PEND)); lsSet(LS, R); status('Saved ✓'); render();
+  } catch (e) {
+    status(`Not saved yet (${e.message || e}). It will try again.`, true);
+    clearTimeout(retry); retry = setTimeout(save, 10000);
+  } finally { saving = false; if (lsGet(PEND) && !retry) setTimeout(save, 400); }
+}
+window.addEventListener('online', save);
+
+/* ---------- pieces both screens use ---------- */
+const STAR = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L25 14.5 L37.5 15.6 L28 23.9 L30.9 36.3 L20 29.7 L9.1 36.3 L12 23.9 L2.5 15.6 L15 14.5 Z" fill="none" stroke="#FB923C" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+function chartHtml(kid, popAt = -1) {
+  const S = stars(), G = goal(), n = S.length, rows = Math.ceil(G / 5), next = Math.min(G, (Math.floor(n / 5) + 1) * 5);
+  const nextLine = n >= G ? `🎉 You filled all ${G} stars!` : `${next - n} more to ${next}${n < 25 && next < 25 ? '' : ''}`;
+  let h = `<div class="chart-top"><h2 style="margin:0">⭐ ${kid ? 'My stars' : 'His stars'}</h2><span class="n">${n}<small> / ${G}</small></span><span class="next">${esc(nextLine)}</span>${kid ? `<button class="say" data-say="${esc(n ? `You have ${n} star${n > 1 ? 's' : ''}! ${n >= G ? `You filled all ${G}!` : `${next - n} more to get to ${next}.`}` : 'No stars yet. Read a story, an article, or a poem, and color your first star!')}" aria-label="Hear it">🔊</button>` : ''}</div>
+    <div class="bar"><i style="width:${Math.min(100, n / G * 100)}%"></i></div><div class="stars">`;
+  for (let r = 0; r < rows; r++) {
+    h += `<div class="srow${n >= (r + 1) * 5 ? ' got' : ''}">`;
+    for (let c = 0; c < 5; c++) { const i = r * 5 + c; if (i >= G) break; const s = S[i];
+      h += `<span class="st5${s ? ' on' : ''}${i === n ? ' nextup' : ''}${i === popAt ? ' pop' : ''}" title="${s ? esc(`${i + 1}: ${KINDS[s.k] ? KINDS[s.k].name : ''}${s.title ? ` (${s.title})` : ''}, ${s.d}`) : `star ${i + 1}`}">${STAR}${s ? `<span class="k">${KINDS[s.k] ? KINDS[s.k].em : ''}</span>` : ''}</span>`; }
+    h += `<span class="lbl">${Math.min(G, (r + 1) * 5)}</span></div>`;
+  }
+  return h + '</div>';
+}
+function weekHtml(el, line, kid) {
+  const t = todayS(), sun = addDays(t, -toDate(t).getDay()), S = stars(); let days = 0;
+  $(el).innerHTML = Array.from({ length: 7 }, (_, i) => { const s = addDays(sun, i), c = S.filter(x => x.d === s).length; if (c) days++;
+    return `<div class="${c ? 'on' : ''}${s === t ? ' today' : ''}">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][i]}<b>${c ? '📚' + (c > 1 ? `<small style="font-size:15px">×${c}</small>` : '') : ''}</b></div>`; }).join('');
+  $(line).textContent = days ? `${kid ? 'You' : 'He'} read on ${days} day${days > 1 ? 's' : ''} this week!${kid ? ' 🌟' : ''}` : kid ? 'Read on your own any day this week to fill a box!' : 'Nothing read on his own yet this week.';
+}
+
+/* ---------- his screen ---------- */
+let lastAdded = null, undoTimer = null;
+function renderKid(popAt) {
+  const t = todayS(), mine = stars().filter(x => x.d === t);
+  $('todayLine').innerHTML = mine.length ? `Today: <span class="st">${'⭐'.repeat(Math.min(mine.length, 8))}</span> ${mine.length} thing${mine.length > 1 ? 's' : ''} read! Read more? Tap Yes again.` : '<span style="color:var(--muted)">Not yet today.</span>';
+  $('kChart').innerHTML = chartHtml(true, popAt);
+  weekHtml('kWeek', 'kWeekLine', true);
+  $('undoBox').hidden = !lastAdded;
+}
+$('yesBtn').onclick = () => { $('askOne').hidden = true; $('askTwo').hidden = false; speak('What did you read? A story, an article, or a poem?'); };
+$('backOne').onclick = () => { $('askTwo').hidden = true; $('askOne').hidden = false; };
+document.querySelector('.kinds').addEventListener('click', e => {
+  if (e.target.closest('.say')) return;
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  addStar(todayS(), b.dataset.k, '', true);
+  $('askTwo').hidden = true; $('askOne').hidden = false;
+});
+function addStar(d, k, title, kid) {
+  const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  change(p => { p.log[id] = { d, t: Date.now(), k, ...(title ? { title } : {}), by: me }; });
+  if (!kid) return;
+  lastAdded = id; clearTimeout(undoTimer); undoTimer = setTimeout(() => { lastAdded = null; $('undoBox').hidden = true; }, 20000);
+  const n = stars().length, i = stars().findIndex(x => x.id === id);
+  renderKid(i); celebrate(n, k);
+}
+$('undoBtn').onclick = () => { if (!lastAdded) return; const id = lastAdded; lastAdded = null; change(p => { p.log[id] = { ...(R.log[id] || {}), del: Date.now() }; }); speak('Okay, I took that star away.'); };
+function celebrate(n, k) {
+  const G = goal(), big = n === G || n % 25 === 0, five = n % 5 === 0;
+  $('partyBig').textContent = n >= G ? '🏆' : big ? '🌟' : five ? '🎉' : '⭐';
+  $('partyH').textContent = n >= G ? `You did it! ${G} stars!` : big ? `WOW! ${n} stars!` : five ? `${n} stars! You filled a row!` : `Star number ${n}!`;
+  const next = (Math.floor(n / 5) + 1) * 5;
+  $('partyP').textContent = n >= G ? 'You read so much! Show a grown-up!' : `You read ${KINDS[k].name} on your own. ${next - n} more to ${next}!`;
+  $('party').hidden = false;
+  speak(`${$('partyH').textContent} ${$('partyP').textContent}`);
+  if (five || big) confetti(big ? 120 : 60);
+}
+$('partyOk').onclick = () => { $('party').hidden = true; };
+function confetti(n) { const c = document.createElement('div'); c.className = 'confetti'; const cols = ['#3C7DD9', '#F59E0B', '#34D399', '#C4B5FD', '#F87171', '#FACC15']; c.innerHTML = Array.from({ length: n }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-delay:${Math.random() * 0.9}s"></i>`).join(''); document.body.appendChild(c); setTimeout(() => c.remove(), 4200); }
+function speak(t) { if (!('speechSynthesis' in window) || !t) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = 0.9; speechSynthesis.speak(u); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (!b) return; e.stopPropagation(); speak(b.dataset.say); }, true);
+
+/* ---------- grown-up screen ---------- */
+function renderParent() {
+  $('pChart').innerHTML = chartHtml(false);
+  weekHtml('pWeek', 'pWeekLine', false);
+  if (!$('addDay').value) $('addDay').value = todayS();
+  if (document.activeElement !== $('goalIn')) $('goalIn').value = goal();
+  const S = stars().reverse(), byDay = {};
+  S.forEach(s => (byDay[s.d] = byDay[s.d] || []).push(s));
+  const num = Object.fromEntries(stars().map((s, i) => [s.id, i + 1]));
+  $('pLog').innerHTML = Object.keys(byDay).sort().reverse().map(d => `<div class="day"><div class="d">${esc(toDate(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}</div><div class="its">${byDay[d].map(s => `<div class="it"><b>⭐ ${num[s.id]}</b> ${KINDS[s.k] ? KINDS[s.k].em + ' ' + esc(KINDS[s.k].name) : ''}${s.title ? ` · “${esc(s.title)}”` : ''} <span class="who">${/@kids\./.test(s.by || '') ? 'added on his iPad' : 'added by a grown-up'}</span><button class="btn small" data-rm="${esc(s.id)}">Remove</button></div>`).join('')}</div></div>`).join('') || '<p class="help">No stars yet.</p>';
+}
+$('pLog').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; const id = b.dataset.rm; change(p => { p.log[id] = { ...(R.log[id] || {}), del: Date.now() }; }); });
+$('addBtn').onclick = () => { const d = $('addDay').value || todayS(); if (d > todayS()) return status('Pick today or an earlier day.', true); addStar(d, $('addKind').value, $('addTitle').value.trim(), false); $('addTitle').value = ''; };
+$('goalSave').onclick = () => { const g = Math.max(10, Math.min(500, Math.round((+$('goalIn').value || 100) / 5) * 5)); change(p => { p.goal = g; p.setAt = Date.now(); }); };
+
+/* ---------- start ---------- */
+function render(popAt) {
+  if (role === 'grownup') renderParent(); else if (role === 'kid') renderKid(popAt);
+  if (EMBED) try { parent.postMessage({ studyH: document.documentElement.scrollHeight }, location.origin); } catch (e) { }
+}
+function showOnly(id) { ['parent', 'kid', 'msg'].forEach(x => $(x).hidden = x !== id); document.body.classList.remove('authwait'); }
+function showMsg(h, p) { $('msgH').textContent = h; $('msgP').innerHTML = p; showOnly('msg'); }
+if (EMBED) new ResizeObserver(() => { try { parent.postMessage({ studyH: document.documentElement.scrollHeight }, location.origin); } catch (e) { } }).observe(document.body);
+(async () => {
+  if (!window.supabase || !window.supabase.createClient) {
+    try { role = localStorage.getItem('study-role') === 'grownup' ? 'grownup' : 'kid'; } catch (e) { role = 'kid'; }
+    showOnly(role); render(); status('Offline: stars are kept on this iPad and saved when the internet is back.', true); return;
+  }
+  sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { storageKey: 'study-auth', persistSession: true, autoRefreshToken: true } });
+  let session = null;
+  try { session = (await sb.auth.getSession()).data.session; } catch (e) { }
+  if (!session) { location.replace('spell.html?next=reading.html'); return; }
+  me = session.user.email.toLowerCase();
+  try { const { data, error } = await sb.from('study_members').select('role').eq('email', me).maybeSingle(); if (error) throw error; role = data ? data.role : null; }
+  catch (e) { return showMsg('Couldn’t open Reading Stars', `The Study didn’t answer (${esc(e.message || e)}). Reload to try again.`); }
+  if (!role) { location.replace('spell.html'); return; }
+  try { localStorage.setItem('study-role', role); } catch (e) { }
+  document.body.classList.toggle('kid', role === 'kid');
+  if (role === 'kid') { $('backBtn').dataset.href = 'spell.html'; $('backBtn').textContent = 'My Agenda'; }
+  try { await pull(); } catch (e) { status(`Couldn’t load the latest stars (${e.message || e}).`, true); }
+  showOnly(role === 'kid' ? 'kid' : 'parent'); render();
+  if (role === 'kid' && !stars().some(x => x.d === todayS())) setTimeout(() => speak('Did you read on your own today?'), 600);
+  const refresh = async () => { if (document.hidden || saving || !$('party').hidden) return; try { await pull(); render(); } catch (e) { } };
+  document.addEventListener('visibilitychange', refresh);
+  setInterval(refresh, 60000);
+})();
+</script>
+<script src="/nav.js" defer></script>
+</body>
+</html>
