@@ -3259,7 +3259,7 @@ function startTestDay(fresh, day = '') {
     const wp = store('weather-progress'); if (wp && Array.isArray(wp.entries)) { wp.entries = wp.entries.filter(notToday); store('weather-progress', wp); }
   }
   if (day) { sessionStorage.setItem('study-testday-date', day); location.reload(); return; }   // testclock.js moves the clock to that day on load
-  renderTestBar(); show('kidhome'); window.scrollTo(0, 0); say('Test day. Nothing will be saved.', 1);
+  renderTestBar(); show('kidhome'); window.scrollTo(0, 0); if (!sessionStorage.getItem('study-testday-open')) say('Test day. Nothing will be saved.', 1);   // ▶ Try it: no announcement, it goes straight in
 }
 async function endTestDay() {
   let snap = {}; try { snap = JSON.parse(sessionStorage.getItem('study-testday-snap') || '{}'); } catch (e) { }
@@ -3930,7 +3930,9 @@ function renderKidHome() {
   // ▶ Try it, open that one item right away (his start screen's own button, so locks and links work like on his iPad)
   if (TESTDAY()) { const want = sessionStorage.getItem('study-testday-open'); if (want) setTimeout(() => {
     sessionStorage.removeItem('study-testday-open');
-    if (want === 'check') { const b = $('kidStart'); if (b) { b.hidden = false; b.disabled = false; b.classList.remove('locked'); b.click(); } document.body.classList.remove('trying'); return; }   // past the lock, straight into the sight words
+    // past the lock, straight into the sight words. Called directly, not by tapping his button: while the page is talking, taps are
+    // ignored (listen.js), and that swallowed the tap (Dec 1, Dylan: "its still doing the same thing")
+    if (want === 'check') { const d = store('spell-daily') || {}, words = d.on === false ? [] : dailyWords(); document.body.classList.remove('trying'); if (words.length) { if (canTalk) speechSynthesis.cancel(); startDaily(words, d); } return; }
     // straight in, even if it's locked or already done on his real day (a grown-up testing it)
     const el = [...document.querySelectorAll('#kidhome [data-href]')].find(x => x.dataset.href.includes('a=' + encodeURIComponent(want)) || x.dataset.href.includes('cid=' + encodeURIComponent(want)));
     if (el) { location.href = el.dataset.href; return; }
