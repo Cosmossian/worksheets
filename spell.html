@@ -580,6 +580,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <body class="authwait">
 <script src="testclock.js?v=1"></script>
 <script src="listen.js?v=4"></script>
+<script src="misspell.js?v=1"></script>
 <script src="study-ui.js?v=8"></script>
 <script src="v2.js?v=10"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
@@ -656,7 +657,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
       <small class="note" style="display:block">The Study counts the <i>kind</i> of spelling mistake (like i before ng in “thing”) from the Spelling Helper and the sight word test. When one kind reaches this many, it’s marked <b>suggested</b> here. He only sees a practice when you turn it on; it shows at the bottom of his day as <b>Extra practice</b> (never locked, never counted), and goes away when he’s done it.</small>
       <small class="note">Suggest a practice after this many of the same kind:</small><div class="seg" id="trapSeg" role="group" aria-label="Mistakes before a practice is suggested" style="margin:8px 0"><button type="button" data-trap="2">2</button><button type="button" data-trap="3">3</button><button type="button" data-trap="4">4</button><button type="button" data-trap="5">5</button><button type="button" data-trap="0">Off</button></div>
       <div id="trapList"></div>
-      <div class="bank-h" style="margin-top:12px"><b>Words he missed on sight word tests</b><small>last 30 days</small></div>
+      <div class="bank-h" style="margin-top:12px"><b>Words he misspelled</b><small>last 30 days · worksheets, quizzes, Fix-Ups</small></div>
       <div id="missList"></div>
     </div>
     <div class="bankbox" id="bankBox" hidden>
@@ -2088,9 +2089,9 @@ function renderMistakes() {
   $('trapList').innerHTML = all.length ? all.map(k => { const b = by[k] || { n: 0, words: new Set(), fresh: 0 }, sug = N > 0 && b.fresh >= N && OPT_PACKS[k] && !(on[k] && !(cl[k] > on[k]));
     return `<div style="margin:8px 0"><b>${esc(TRAP_NAMES[k] || k)}</b>${sug ? ' <b style="color:#F59E0B">· suggested</b>' : ''} · ${b.n} time${b.n === 1 ? '' : 's'}${b.words.size ? ': ' + [...b.words].slice(0, 8).map(esc).join(', ') : ''}${state(k)}${tog(k)}${OPT_PACKS[k] ? `<br><small class="note">Practice: ${OPT_PACKS[k].map(x => esc(x[1].replace(/^🎯\s*/, ''))).join(' · ')}</small>` : ''}</div>`; }).join('')
     : `<small class="note">None counted yet (counting started Nov 30). You can still turn on a practice:</small>${packs.map(k => `<div style="margin:6px 0">${esc(TRAP_NAMES[k])}${tog(k)}</div>`).join('')}`;
-  const miss = {}; allLog('spell-check-log').filter(c => c.t > Date.now() - 30 * 864e5).forEach(c => (c.results || []).filter(r => !r.ok).forEach(r => { const w = String(r.word || '').toLowerCase(); (miss[w] = miss[w] || { n: 0, his: [] }); miss[w].n++; if (r.typed && !miss[w].his.includes(r.typed)) miss[w].his.push(r.typed); }));
-  const mw = Object.keys(miss).sort((a, b) => miss[b].n - miss[a].n);
-  $('missList').innerHTML = mw.length ? mw.slice(0, 20).map(w => `<div style="margin:3px 0"><b>${esc(w)}</b> · missed ${miss[w].n}× · he wrote ${miss[w].his.slice(0, 3).map(x => `<s>${esc(x)}</s>`).join(', ')}</div>`).join('') : '<small class="note">None in the last 30 days.</small>';
+  // Dec 1: every source (misspell.js), not just the sight word tests; fixed ones say so
+  const mby = missedBy(), mw = Object.values(mby).filter(g => g.last.t > Date.now() - 30 * 864e5).sort((a, b) => b.misses.length - a.misses.length || b.last.t - a.last.t);
+  $('missList').innerHTML = mw.length ? mw.slice(0, 25).map(g => `<div style="margin:3px 0"><b>${esc(g.w)}</b> · missed ${g.misses.length}×${g.his.length ? ` · he wrote ${g.his.slice(-3).map(x => `<s>${esc(x)}</s>`).join(', ')}` : ''}${g.fixedAt ? ' · <span style="color:#34D399">✓ fixed</span>' : ''}</div>`).join('') + '<small class="note">Parent Review has the full list, with buttons to make a Fix-Up.</small>' : '<small class="note">None in the last 30 days.</small>';
 }
 $('trapList').addEventListener('click', e => { const b = e.target.closest('[data-opt]'); if (!b) return; const k = b.dataset.opt, on = { ...optOnFor() };
   if (b.dataset.v === '1') on[k] = Date.now(); else delete on[k]; settings.optOn = on; store('spell-settings', settings); renderMistakes(); });
@@ -3024,7 +3025,7 @@ async function renderReview(noPull) {
       const all = allLogs.filter(l => l.aid === a.id && (RECUR.includes(a.tool) ? ymd(l.t) === calSel : ymd(l.t) <= calSel)).sort((x, y) => y.t - x.t), d = all[0], g = d && d.grade;
       const st = d ? `<span class="ok">✓ done${g ? `: ${esc(g.letter)} (${g.pct}%)` : ''}${all.length > 1 ? ` · ${all.length} tries (1 + ${all.length - 1} redo${all.length > 2 ? 's' : ''})` : ''}</span>` : OPTIONAL.includes(a.tool) ? '<span class="wait">extra (not required)</span>' : calSel < td ? '<span class="no">✗ Not completed</span>' : calSel === td ? '<span class="wait">not done yet</span>' : '<span class="wait">coming up</span>';
       return `<div class="rv-asg-row"><span>${esc(a.title)}${bugTag(a.id)}</span>${st}</div>`; }).join('')}${swRow}</div>` : '';
-  const bugBanner = RV_ONLY ? '' : bugBannerHtml(BUGS);
+  const bugBanner = (RV_ONLY ? '' : bugBannerHtml(BUGS)) + (RV_ONLY ? '' : misspellCard());
   if (!order.length) { $('reviewList').innerHTML = bugBanner + asgHtml + (asgHtml ? '' : '<p class="rv-empty">Nothing on this day.</p>'); return; }
   // Nov 10 (Dylan: "First attempt" then "Redo 1", "Redo 2"…): number each try at the same assignment, in time order.
   // Worksheets / Fix-Ups by assignment id (Daily Steps by assignment and day), the sight word check by day.
@@ -3058,20 +3059,22 @@ async function renderReview(noPull) {
         <div class="ln">${x.micOk === false && x.find ? `No microphone, so he did Look &amp; Find: ${findLine(x.find)}.` : x.micOk === false && x.micWanted ? 'The microphone wasn’t available, so it couldn’t check.' : x.total ? `Said out loud: ${x.heard} of ${x.total}` : ''}</div>
         ${x.clips && x.clips.length ? `<div class="clips">${clipButtons(x)}</div><button class="del" data-delsess="${x.session}">Delete these recordings</button>` : '<div class="ln rv-empty">No recordings saved.</div>'}</div>`;
       if (it.kind === 'check') { const right = x.results.filter(r => r.ok).length, g = x.grade || gradeFor(right, x.results.length);
-        return `<div class="rv-sec"><h4>Sight word check${tryTag('check:' + x.id)}<span>${esc(timeOf(x.t))} · ${g.pct}% ${g.letter} · ${right} of ${x.results.length} right${x.sent ? ' · emailed ✓' : ''}</span></h4><div class="ln">${wordList(x.results)}</div>${seeAll(answerRows(x.results.map(r => ({ part: 'Check', label: r.word, ok: r.ok, answer: r.word, shown: { text: 'He heard the word and a sentence. The word wasn’t shown.' }, picks: [r.typed] }))), '', 'check:' + x.id)}</div>`; }
+        return `<div class="rv-sec"><h4>Sight word check${tryTag('check:' + x.id)}<span>${esc(timeOf(x.t))} · ${g.pct}% ${g.letter} · ${right} of ${x.results.length} right${x.sent ? ' · emailed ✓' : ''}</span></h4><div class="ln">${wordList(x.results)}${fxBtn(x.results.filter(r => !r.ok).map(r => ({ w: String(r.word).toLowerCase(), his: String(r.typed || '').toLowerCase() })))}</div>${seeAll(answerRows(x.results.map(r => ({ part: 'Check', label: r.word, ok: r.ok, answer: r.word, shown: { text: 'He heard the word and a sentence. The word wasn’t shown.' }, picks: [r.typed] }))), '', 'check:' + x.id)}</div>`; }
       if (it.kind === 'sheet') {
         const wrong = (x.items || []).filter(r => !r.ok);
         return `<div class="rv-sec"><h4>${esc(x.title)}${bugTag(x.aid)}${tryTag('sheet:' + x.id)}<span>${esc(timeOf(x.t))}${x.grade ? ` · ${x.grade.pct}% ${x.grade.letter} · ${x.right} of ${x.of} right the first time` : ' · done'}${x.sent ? ' · emailed ✓' : ''}</span></h4>
           ${wrong.length ? `<div class="ln">${wrong.map(r => `<span class="no">✗ ${esc(r.part)}: ${esc(r.label)}${r.typed ? ` (put “${esc(r.typed)}”)` : ''} → ${esc(r.answer)}</span>`).join(' · ')}</div>` : (x.items || []).length ? '<div class="ln"><span class="ok">Everything right the first time ✓</span></div>' : ''}
           ${x.extra && x.extra.marks ? `<div class="ln">Quarters: ${x.extra.marks.map((m, i) => `${i + 1} ${m === 'has' ? '🦅' : '✗'}`).join(' · ')}</div>` : ''}
+          ${(x.missed || []).length && x.tool !== 'fixup' ? `<div class="ln">Misspelled: ${x.missed.map(m => `${esc(m.word)}${m.typed && m.typed.toLowerCase() !== String(m.word).toLowerCase() ? ` (<s>${esc(m.typed)}</s>)` : ''}`).join(', ')}${fxBtn(x.missed.map(m => ({ w: String(m.word).toLowerCase(), his: String(m.typed || '').toLowerCase() })))}</div>` : ''}
           ${x.extra && x.extra.ws ? wsLine(x.extra.ws) : ''}
           ${x.extra && x.extra.stepTimes ? `<div class="ln">Steps done at ${x.extra.stepTimes.map(t => esc(timeOf(t))).join(', ')}</div>` : ''}
           ${(x.parts || []).length > 1 ? `<div class="ln" style="color:var(--muted)">${x.parts.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(' · ')}</div>` : ''}
           ${seeAll(answerRows(x.items || []), x.extra && x.extra.traces ? `<div class="ans-row"><div class="ans-h"><b>Trace</b><span>what he traced with his finger</span></div><div class="traces">${x.extra.traces.map(tr => `<figure><img src="${tr.img}" alt="His tracing of ${esc(tr.word)}"><figcaption>${esc(tr.word)}${tr.redo ? ` · traced more ${tr.redo}×` : ''}</figcaption></figure>`).join('')}</div></div>` : '', 'sheet:' + x.id)}</div>`;
       }
       const right = x.test.filter(r => r.ok).length;
+      const fxMiss = (x.test || []).filter(r => !r.ok).map(r => ({ w: String(r.word).toLowerCase(), his: String(r.typed || '').toLowerCase() }));
       return `<div class="rv-sec"><h4>Spelling Fix-Up${bugTag(x.cid)}${tryTag('fix:' + x.id)}<span>${esc(timeOf(x.t))} · Practice Test ${x.grade.pct}% ${x.grade.letter} · ${right} of ${x.test.length} right</span></h4>
-        <div class="ln">${wordList(x.test)}</div><div class="ln" style="color:var(--muted)">${x.parts.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(' · ')}</div>${seeAll(answerRows(x.detail || x.test.map(r => ({ part: 'Practice Test', label: r.word, ok: r.ok, answer: r.word, picks: [r.typed] }))), '', 'fixup:' + x.id)}</div>`;
+        <div class="ln">${wordList(x.test)}${fxBtn(fxMiss, fxMiss.length ? `Another Fix-Up on ${dayShort(nextSchoolDay(ymd(Date.now())))}` : '')}</div><div class="ln" style="color:var(--muted)">${x.parts.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(' · ')}</div>${seeAll(answerRows(x.detail || x.test.map(r => ({ part: 'Practice Test', label: r.word, ok: r.ok, answer: r.word, picks: [r.typed] }))), '', 'fixup:' + x.id)}</div>`;
   };
   const stackHtml = it => {   // Nov 10 (Dylan: "stack the tries together"): every try at the same thing that day, in one box, oldest first
     const a = it.att, day = t => new Date(t).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -3094,6 +3097,33 @@ function bugList() {
   return [...m.values()].filter(b => b.t).sort((a, b) => a.t - b.t);
 }
 const bugTag = aid => aid && bugList().some(b => b.aid === aid && !b.fixed) ? '<b class="bug-tag">🐞 BUG REPORTED</b>' : aid && bugList().some(b => b.aid === aid) ? '<b class="bug-tag fixed">🐞 bug fixed</b>' : '';
+/* Dec 1, 2026: ✏️ Words he misspelled (Parent Review, top). Last 2 weeks, newest first, from every result (misspell.js). Pick words and
+   make a Spelling Fix-Up for today or the next school day; unfixed words also go on the next day's Fix-Up by themselves. */
+const dayShort = ds => new Date(ds + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+function misspellCard() {
+  if (!window.MISSPELL || cloud.role === 'kid') return '';
+  const by = missedBy(), td = ymd(Date.now()), nx = nextSchoolDay(td), since = MISSPELL.addDays(td, -14);
+  const rows = Object.values(by).filter(g => g.last.day >= since).sort((a, b) => b.last.t - a.last.t);
+  if (!rows.length) return '';
+  const list = (store('study-sheets') || {}).list || [], mineToday = list.filter(a => a.tool === 'fixup' && sheetDay(a) === td);
+  const autoToday = new Set(MISSPELL.nextDay(by, td, mineToday.flatMap(a => ((a.data && a.data.words) || []).map(x => x.w))).map(x => x.w));   // the same rule his iPad uses
+  const planned = w => { const a = list.filter(a => a.tool === 'fixup' && sheetDay(a) >= td && ((a.data && a.data.words) || []).some(x => x.w.toLowerCase() === w)).sort((x, y) => sheetDay(x).localeCompare(sheetDay(y)))[0]; return a ? sheetDay(a) : autoToday.has(w) ? td : ''; };
+  const open = rows.filter(g => !g.fixedAt);
+  const stat = g => { if (g.fixedAt) return `<span class="ok">✓ fixed ${esc(dayShort(ymd(g.fixedAt)))}</span>`; const p = planned(g.w); if (p) return `<span class="wait">on the ${p === td ? 'today’s' : esc(dayShort(p))} Fix-Up</span>`.replace('the today’s', 'today’s'); return `<span class="wait">${g.last.day === td ? `goes on ${esc(dayShort(nx))}’s Fix-Up` : 'not fixed yet'}</span>`; };
+  return `<details class="rv-asg ms-card"${open.length ? ' open' : ''}><summary><h4 style="display:inline">✏️ Words he misspelled</h4> <small>last 2 weeks · ${open.length} not fixed yet</small></summary>
+    <p class="note" style="margin:6px 0">From every worksheet (school ones too), the sight word quiz and Fix-Up tests. Words he hasn’t fixed go on the next school day’s ✏️ Fix-Up by themselves. To make one yourself, tick words and pick a day.</p>
+    ${rows.map(g => `<label class="rv-asg-row ms-row"><span>${g.fixedAt ? '<span style="display:inline-block;width:22px"></span>' : `<input type="checkbox" data-msw="${esc(g.w)}" data-mshis="${esc(g.his[g.his.length - 1] || '')}">`} <b>${esc(g.w)}</b>${g.his.length ? ` · wrote ${g.his.slice(-3).map(h => `<s>${esc(h)}</s>`).join(', ')}` : ''}<br><small>${esc([...new Set(g.misses.map(m => m.from))].slice(-3).join('; '))} · ${esc(dayShort(g.last.day))}${g.misses.length > 1 ? ` · missed ${g.misses.length}×` : ''}</small></span>${stat(g)}</label>`).join('')}
+    ${open.length ? `<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="btn btn-small" data-msmake="${td}">✏️ Fix-Up for today</button><button class="btn btn-small" data-msmake="${nx}">✏️ Fix-Up for ${esc(dayShort(nx))}</button><small class="note" id="msNote"></small></div>` : ''}</details>`;
+}
+function addFixup(words, day) {
+  words = words.filter((x, i, a) => x.w && a.findIndex(y => y.w === x.w) === i).slice(0, 6);
+  if (!words.length) return '';
+  const cur = store('study-sheets') || { list: [] }, list = cur.list || [];
+  list.push({ id: 'fixup-' + Date.now().toString(36), tool: 'fixup', title: `✏️ Spelling Fix-Up · ${words.map(x => x.w).join(', ')}`, at: Date.now(), day, data: { words } });
+  store('study-sheets', { ...cur, list });
+  return `✓ Added a Fix-Up for ${day === ymd(Date.now()) ? 'today' : dayShort(day)}: ${words.map(x => x.w).join(', ')}`;
+}
+const fxBtn = (words, label) => words.length && window.MISSPELL && cloud.role !== 'kid' ? ` <button type="button" class="linkbtn" data-fxadd="${esc(words.map(x => `${x.w}:${x.his || ''}`).join('|'))}">✏️ ${label || `Fix-Up on ${dayShort(nextSchoolDay(ymd(Date.now())))}`}</button>` : '';
 function bugBannerHtml(all) {
   const open = all.filter(b => !b.fixed && b.t > Date.now() - 30 * 864e5);
   if (!open.length) return '';
@@ -3164,6 +3194,11 @@ async function openBugView(id) {
   $('bvFix').onclick = async () => { $('bvFix').disabled = true; await bugSetFixed(id, !b.fixed); close(); renderReview(true); };
 }
 $('reviewList').addEventListener('click', async e => {
+  { const b = e.target.closest('[data-fxadd]'); if (b) { e.preventDefault(); const words = b.dataset.fxadd.split('|').map(p => { const [w, his] = p.split(':'); return { w, his: his || '' }; });
+      const msg = addFixup(words, nextSchoolDay(ymd(Date.now()))); b.outerHTML = `<span class="ok"> ${esc(msg)}</span>`; return; } }
+  { const b = e.target.closest('[data-msmake]'); if (b) { e.preventDefault(); const words = [...document.querySelectorAll('[data-msw]:checked')].map(c => ({ w: c.dataset.msw, his: c.dataset.mshis }));
+      if (!words.length) { $('msNote').textContent = 'Tick the words first.'; return; }
+      const msg = addFixup(words, b.dataset.msmake); renderReview(true); setTimeout(() => { const n = $('msNote'); if (n) n.textContent = msg; }, 50); return; } }
   const bv = e.target.closest('[data-bugview]'); if (bv) return openBugView(bv.dataset.bugview);
   const bf = e.target.closest('[data-bugfix]'); if (bf) { bf.disabled = true; await bugSetFixed(bf.dataset.bugfix, bf.dataset.fixed !== '1'); return renderReview(true); }
   const rpb = e.target.closest('[data-replay]'); if (rpb) return openReplay(rpb.dataset.replay);
@@ -3624,7 +3659,22 @@ function autoOptional() {
   return out;
 }
 const FIXIT_TITLE = '🛠️ Let’s fix our mistakes from earlier';
+/* Dec 1, 2026: ✏️ the next-day Spelling Fix-Up (misspell.js). Words he misspelled on the 7 days before today (worksheets, school ones
+   too; sight word quizzes; Fix-Up practice tests) and hasn't spelled right on a Fix-Up since. Worked out once a day and kept in
+   localStorage study-fixup-auto, so the words don't change under him; words a grown-up already put on a Fix-Up for today are left out. */
+function missedBy() { return window.MISSPELL ? MISSPELL.collect({ sheets: allLog('sheet-log'), checks: allLog('spell-check-log'), fixups: allLog('fixup-log') }) : {}; }
+function autoFixupNext(ds, assigned) {
+  if (!window.MISSPELL || ds < MISSPELL.START) return null;
+  const id = `fixup-auto-${ds}`, prev = store('study-fixup-auto');
+  if (prev && prev.id === id && prev.data.words.length) return prev;   // an empty one is worked out again (results may still be loading)
+  const skip = assigned.filter(a => a.tool === 'fixup').flatMap(a => ((a.data && a.data.words) || []).map(x => x.w));
+  const words = MISSPELL.nextDay(missedBy(), ds, skip);
+  const A = { id, tool: 'fixup', title: MISSPELL.AUTO_TITLE, day: ds, at: Date.now(), auto: true, extra: true, data: { words } };
+  if (cloud.role === 'kid' && !TESTDAY() && words.length) store('study-fixup-auto', A);   // his device decides the day's words
+  return words.length ? A : null;
+}
 function autoFixit(ds, assigned) {
+  if (ds >= '2026-12-01') return null;   // Dec 1 (Dylan): no same-day Fix it any more; misspelled words get a Fix-Up the next day (autoFixupNext)
   if (assigned.some(a => a.tool === 'fixit')) return null;
   const day = r => ymd(r.t) === ds, log = withToday('sheet-log', store('sheet-log') || []).filter(day);
   const fixes = log.filter(r => r.tool === 'fixit'), miss = new Map();
@@ -3746,6 +3796,7 @@ function renderKidHome() {
   sheets.push(...autoSkills(ymd(Date.now()), sheets));   // Mon–Fri: 🪙 Money Practice + 🕒 Telling Time (Nov 28)
   sheets.push(...autoFriday(ymd(Date.now()), sheets));   // Fridays: Word Master Challenge + Mastered Words Test
   { const fx = autoFixit(ymd(Date.now()), sheets); if (fx) sheets.push(fx); }
+  { const fu = autoFixupNext(ymd(Date.now()), sheets); if (fu) sheets.push(fu); }   // Dec 1: ✏️ yesterday's misspelled words
   { const rl = autoRelearn(ymd(Date.now()), sheets); if (rl) sheets.push(rl); }
   const fun = sheets.filter(a => FUN_TOOLS.includes(a.tool)); fun.forEach(a => sheets.splice(sheets.indexOf(a), 1));   // ⭐ Just for fun (Dec 1): not part of his day
   $('kidMsg').textContent = words.length && sheets.length ? `First your worksheet${sheets.length > 1 ? 's' : ''}, then your ${words.length} sight word${words.length > 1 ? 's' : ''}. Take your time and try your best!` : words.length ? `Today you have ${words.length} word${words.length > 1 ? 's' : ''}. Take your time and try your best!` : sheets.length ? 'Here’s your work for today. Take your time and try your best!' : 'Nothing yet. Ask a grown-up to add today’s work.';
@@ -3757,7 +3808,7 @@ function renderKidHome() {
   // Nov 10 (Dylan: so he knows which ones he already did): to-do ones stay big and blue at the top; finished ones move to
   // the "All done" shelf at the bottom, smaller, with a star stamp. Tapping a finished one says so first (kidAgain).
   // Nov 10: Fix My Spelling Mistakes goes in its own "🛠️ Extra help" group, after the worksheets and before the sight words
-  const isExtra = a => a.tool === 'fixit' || a.tool === 'relearn' || a.extra;   // Nov 18: planned extra help (lessons.js L_PLANNED) too
+  const isExtra = a => a.tool === 'fixit' || a.tool === 'relearn' || a.tool === 'fixup' || a.extra;   // Dec 1: Spelling Fix-Ups too   // Nov 18: planned extra help (lessons.js L_PLANNED) too
   /* Nov 20, 2026 (Dylan's Study revamp): his day goes in a set order, and each step stays locked until the one before it is done.
      "If I label something as a QUIZ, that needs to be done after the worksheets but before sight words. TEST needs to be done after
      QUIZ. Master Words Test needs to be the last after sight words."

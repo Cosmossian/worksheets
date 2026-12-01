@@ -424,6 +424,7 @@ body.wsv2 .classes, body.wsv2 .folders, body.wsv2 .tabs { display: none !importa
     <div class="preview" id="preview" aria-label="Worksheet preview"></div>
   </div>
 </main>
+<script src="misspell.js?v=1"></script>
 <script src="study-ui.js?v=8"></script>
 <script src="v2.js?v=10"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -1468,7 +1469,16 @@ async function openDay(ds) {
     }
     // 🛠️ Extra help: his device adds Fix My Spelling Mistakes by itself for words he missed on that day's worksheets
     // (spell.html autoFixit; same rules here, from the results in the Study database). Not when one was assigned for that day.
-    if (!future && !((S.sheets && S.sheets.list) || []).some(a => a.tool === 'fixit' && onList(a, ds, doneDays))) {
+    // Dec 1, 2026: ✏️ the next-day Fix-Up (spell.html autoFixupNext, misspell.js): words misspelled the 7 days before, not fixed since
+    if (!future && window.MISSPELL && ds >= MISSPELL.START) {
+      const before = L.filter(x => dayOf(x.t) < ds), mine = ((S.sheets && S.sheets.list) || []).filter(a => a.tool === 'fixup' && onList(a, ds, doneDays));
+      const by = MISSPELL.collect({ sheets: before.filter(x => x.kind === 'sheet'), checks: before.filter(x => x.kind === 'check'), fixups: before.filter(x => x.kind === 'fixup') });
+      const ws = MISSPELL.nextDay(by, ds, mine.flatMap(a => ((a.data && a.data.words) || []).map(x => x.w)));
+      const done = L.filter(x => x.kind === 'fixup' && x.cid === `fixup-auto-${ds}`).sort((a, b) => b.t - a.t), g = done[0] && done[0].grade;
+      if (ws.length || done.length) items.push({ stage: 2, title: `${MISSPELL.AUTO_TITLE} · ${(done[0] ? done[0].words : ws).length}`, sub: `${(done[0] ? done[0].words : ws).map(m => m.his ? `${esc(m.w)} <s style="opacity:.7">${esc(m.his)}</s>` : esc(m.w)).join(', ')}<br>Added by itself: words he misspelled before this day and hasn’t fixed yet`,
+        st: done.length ? `✓ done${g ? `: ${g.letter} (${g.pct}%)` : ''}` : 'not done yet', ok: !!done.length, acts: '' });
+    }
+    if (!future && ds < '2026-12-01' && !((S.sheets && S.sheets.list) || []).some(a => a.tool === 'fixit' && onList(a, ds, doneDays))) {   // the same-day Fix it stopped Dec 1
       const dl = L.filter(x => x.kind === 'sheet' && today(x)), fixes = dl.filter(x => x.tool === 'fixit'), miss = new Map();
       // not the school's own worksheets (Nov 16, Dylan)
       const school = r => r.school || /^📄 School/.test(r.title || '') || ((S.sheets && S.sheets.list) || []).some(a => a.id === r.aid && a.data && (a.data.schoolDay || a.data.exact));

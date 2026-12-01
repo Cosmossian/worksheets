@@ -63,6 +63,12 @@ main { max-width: 980px; margin: 0 auto; padding: 12px 16px 24px; display: flex;
 .lbox.cur { border-style: solid; border-color: #F59E0B; animation: pulse 1.4s ease-in-out infinite; }
 .lbox.typed { border-style: solid; border-color: var(--study); background: var(--surface-2); color: #fff; }
 .lbox.sp { width: 26px; border: 0; background: none; }
+.lbox.wrongl { border-style: solid; border-color: var(--bad); background: var(--bad-bg); color: #FCA5A5; text-decoration: line-through; }
+.lbox.gap { border-style: dashed; border-color: var(--bad); color: var(--bad); font-size: 30px; }
+.lbox.fixedl { border-style: solid; border-color: var(--good); background: var(--good-bg); color: #fff; box-shadow: 0 0 0 3px rgba(52,211,153,.35); }
+button.lbox.tapl { cursor: pointer; color: #fff; } button.lbox.tapl:disabled { cursor: default; opacity: 1; }
+.whyrow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; margin: 6px 0; } .whyrow > b { font: 600 18px Fredoka, sans-serif; color: var(--muted); width: 120px; text-align: right; }
+.whybox { max-width: 640px; margin: 10px auto; background: var(--surface-2); border: 2px solid #F59E0B; border-radius: 16px; padding: 8px 16px; font: 600 20px Andika, sans-serif; line-height: 1.45; } .whybox p { margin: 6px 0; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(245, 158, 11, .25); } }
 .shake { animation: shake .4s; }
 @keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
@@ -550,15 +556,20 @@ const FROM = params.get('from') || 'Sight word check';
 const seed = seedOf(WORDS.map(x => x.w));
 
 /* ============ Parts, scores, progress ============ */
+/* Dec 1, 2026 (Dylan: "the spelling fix up should be changed to show him what he did wrong and explain why it's wrong and then give some
+   practice examples of fixing it"): it starts with ✏️ What Went Wrong (his spelling next to the right one, the letters that changed
+   marked, and why, said out loud; then he fixes his own spelling) and 🔧 Fix the Mistake (a made-up spelling with the same kind of
+   mistake: tap the wrong letter, then type it right). Pick the Right One and Word Search were dropped to keep it the same length.
+   It's now assigned the next day (spell.html autoFixupNext) or by a grown-up, never right after a worksheet. */
 const PARTS = [
-  { id: 'pick', name: 'Pick the Right One', run: partPick },
+  { id: 'why', name: 'What Went Wrong', run: partWhy },
+  { id: 'fixm', name: 'Fix the Mistake', run: partFixMistake },
   { id: 'chunk', name: 'Chunk It', run: partChunk },
   { id: 'rainbow', name: 'Rainbow Write', run: partRainbow },
   { id: 'fix', name: 'Fix the Sentence', run: partFix },
-  { id: 'search', name: 'Word Search', run: partSearch },
   { id: 'test', name: 'Practice Test', run: partTest }
 ];
-const score = { pick: { first: 0, of: 0, misses: 0 }, chunk: { mistakes: 0 }, rainbow: { clean: 0, of: 0 }, fix: { first: 0, of: 0 }, search: { found: 0, of: 0, wrongTaps: 0 }, test: [] };
+const score = { why: { first: 0, of: 0 }, fixm: { first: 0, of: 0 }, pick: { first: 0, of: 0, misses: 0 }, chunk: { mistakes: 0 }, rainbow: { clean: 0, of: 0 }, fix: { first: 0, of: 0 }, search: { found: 0, of: 0, wrongTaps: 0 }, test: [] };
 let partIdx = 0;
 const detail = [];
 /* Save his place (Nov 10, 2026, Dylan: "I need a reload button on all assignments and a save place on all assignments"): after every
@@ -654,7 +665,167 @@ document.addEventListener('keydown', e => {
 });
 function cool() { const k = $('keys'); if (!k) return; k.classList.add('cool'); setTimeout(() => k.classList.remove('cool'), 700); }   // a pause after a wrong letter, so he stops and looks
 
-/* ---------- 1. Pick the Right One: tap the correct spelling (his own mistake is one of the choices) ---------- */
+
+/* ---------- What went wrong: line up his spelling with the right one, and say why ---------- */
+// ops from the right word to his spelling: same / sub (he wrote b instead of a) / miss (he left out a) / extra (he added b)
+function alignSp(right, his) {
+  const a = [...right], b = [...his], n = a.length, m = b.length, D = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => i + j ? (i ? (j ? 0 : i) : j) : 0));
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) D[i][j] = Math.min(D[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1), D[i - 1][j] + 1, D[i][j - 1] + 1);
+  const ops = []; let i = n, j = m;
+  while (i || j) {
+    if (i && j && D[i][j] === D[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) { ops.unshift({ t: a[i - 1] === b[j - 1] ? 'same' : 'sub', a: a[i - 1], b: b[j - 1], i: i - 1, j: j - 1 }); i--; j--; }
+    else if (i && D[i][j] === D[i - 1][j] + 1) { ops.unshift({ t: 'miss', a: a[i - 1], i: i - 1, j }); i--; }
+    else { ops.unshift({ t: 'extra', b: b[j - 1], i, j: j - 1 }); j--; }
+  }
+  return ops;
+}
+const vowel = c => 'aeiou'.includes(c);
+const L_ = c => `“${c}”`;   // a letter, on screen
+const S_ = c => `the letter ${c.toUpperCase()}`;   // a letter, said out loud
+/* why his spelling is wrong: [{ show, say }] (at most 2 reasons), most specific first */
+function whyWrong(word, his) {
+  const w = word.toLowerCase(), h = String(his || '').toLowerCase().replace(/[^a-z]/g, '');
+  const out = [], add = (show, say, kind) => { if (out.length < 2 && !out.some(o => o.show === show)) out.push({ show, say: say || show, kind: kind || '' }); };
+  const covered = new Set(), cover = o => covered.add(o);
+  const tr = trickyFor(w), heart = TRICKY[w];
+  if (!h || h === w) { if (tr.tip) add(`The tricky part: ${tr.tip}.`); else add('Say it slowly and give every sound a letter.'); return out; }
+  const ops = alignSp(w, h), bad = ops.filter(o => o.t !== 'same'), at = new Set(bad.map(o => o.i));
+  const inIdx = idx => idx.some(k => at.has(k) || at.has(k + 1) && bad.some(o => o.t === 'extra' && o.i === k + 1));
+  if (heart && inIdx(heart[0])) { add(`“${w}” is a heart word: ${heart[1]}. That part doesn’t follow the rules, so we learn it by heart.`, `${w} is a heart word. ${heart[1].replace(/[“”]/g, '')}. That part doesn’t follow the rules, so we learn it by heart.`, 'heart'); bad.filter(o => heart[0].includes(o.i)).forEach(cover); }
+  // c that says /s/ (before e, i or y), written as s
+  { const sc = bad.filter(o => o.t === 'sub' && o.a === 'c' && o.b === 's' && /[eiy]/.test(w[o.i + 1] || '')); sc.forEach(cover); if (sc.length) add('Here the /s/ sound is spelled with a c. When c comes right before e, i or y, it says /s/, like in ice, nice and face.', 'Here the s sound is spelled with a c. When c comes right before e, i, or y, it says s. Like in ice, nice, and face.', 'softc'); }
+  // quiet e at the end
+  if (!heart && /[aeiou][^aeiou]{1,2}e$/.test(w) && !h.endsWith('e')) { const v = w.match(/([aeiou])[^aeiou]{1,2}e$/)[1]; bad.filter(o => o.i >= w.length - 1 || o.t === 'miss' && o.a === 'e').forEach(cover); add(`You forgot the quiet e at the end. It doesn’t make a sound, but it makes the ${v} say its name: ${w}.`, `You forgot the quiet e at the end. It doesn’t make a sound, but it makes the ${v} say its name. ${w}.`, 'quiete'); }
+  { const xe = bad.filter(o => o.t === 'extra' && o.b === 'e' && o.j === h.length - 1); if (xe.length && !w.endsWith('e')) { xe.forEach(cover); add(`There’s no e at the end of “${w}”.`, '', 'noe'); } }
+  // a letter team or pattern he spelled another way
+  for (const [p, tip] of PATTERNS) { const k = w.indexOf(p), idx = [...Array(p.length).keys()].map(x => x + k); if (k >= 0 && inIdx(idx) && !(heart && inIdx(heart[0]))) { bad.filter(o => idx.includes(o.i)).forEach(cover); add(`In “${w}”, that sound is spelled ${L_(p)}: ${tip}.`, `In ${w}, that sound is spelled ${[...p].join(' ')}. ${tip.replace(/[“”]/g, '')}.`, /^(.)\1$/.test(p) ? 'double' : p === 'ck' ? 'ck' : 'team'); break; } }
+  // two letters swapped
+  const sw = ops.findIndex((o, k) => o.t === 'sub' && ops[k + 1] && ops[k + 1].t === 'sub' && o.a === ops[k + 1].b && o.b === ops[k + 1].a);
+  if (sw >= 0) { cover(ops[sw]); cover(ops[sw + 1]); } if (sw >= 0) add(`You had the right letters, but ${L_(ops[sw].a)} and ${L_(ops[sw + 1].a)} got switched. It’s ${ops[sw].a}${ops[sw + 1].a}, in that order.`, `You had the right letters, but ${S_(ops[sw].a)} and ${S_(ops[sw + 1].a)} got switched.`, 'swap');
+  // double letters
+  const dbl = bad.find(o => o.t === 'miss' && (w[o.i - 1] === o.a || w[o.i + 1] === o.a)); if (dbl && !covered.has(dbl)) { cover(dbl); add(`This word has two ${dbl.a}’s.`, `This word has two ${dbl.a.toUpperCase()}'s.`, 'double'); }
+  const dex = bad.find(o => o.t === 'extra' && (h[o.j - 1] === o.b || h[o.j + 1] === o.b)); if (dex && !covered.has(dex)) { cover(dex); add(`There’s only one ${dex.b} here.`, `There is only one ${dex.b.toUpperCase()} here.`, 'single'); }
+  // what's left: plain words for each change
+  const left = bad.filter(o => !covered.has(o));
+  if (out.length < 2 && left.length && left.length <= 2) left.forEach(o => {
+    if (o.t === 'miss') add(`You left out ${L_(o.a)}. Say it slowly: every sound gets a letter.`, `You left out ${S_(o.a)}. Say it slowly. Every sound gets a letter.`);
+    else if (o.t === 'extra') add(`There’s an extra ${L_(o.b)} in your spelling.`, `There's an extra ${S_(o.b)} in your spelling.`);
+    else add(vowel(o.a) && vowel(o.b) ? `The vowel sound here is spelled with ${L_(o.a)}, not ${L_(o.b)}.` : `It’s ${L_(o.a)} here, not ${L_(o.b)}.`, vowel(o.a) && vowel(o.b) ? `The vowel sound here is spelled with ${S_(o.a)}, not ${S_(o.b)}.` : `It's ${S_(o.a)} here, not ${S_(o.b)}.`);
+  });
+  if (!out.length) add(`A few letters got mixed up. Look at it part by part: ${chunksFor(displayWord(w)).map(g => g.s).join(' · ')}.`, `A few letters got mixed up. Let's look at it part by part.`);
+  return out;
+}
+// his spelling and the right one, lined up: wrong letters red, left-out ones as red gaps; in the right word the fixed letters are green
+function diffHtml(w, his) {
+  const ops = alignSp(w.toLowerCase(), his.toLowerCase());
+  const mine = ops.map(o => o.t === 'same' ? `<span class="lbox typed">${esc(o.b)}</span>` : o.t === 'miss' ? '<span class="lbox gap">?</span>' : `<span class="lbox wrongl">${esc(o.b)}</span>`).join('');
+  const right = ops.filter(o => o.t !== 'extra').map(o => `<span class="lbox ${o.t === 'same' ? 'typed' : 'fixedl'}">${esc(o.a)}</span>`).join('');
+  return { mine, right };
+}
+function typeIt({ w, bad, msgOk, label, part, onDone }) {   // he types the word the right way (the shared keyboard), 2 misses → it's spelled out
+  let typed = '', tries = 0; const tried = [], dw = displayWord(w);
+  const draw = () => { $('ans').innerHTML = [...typed].map(c => `<span class="lbox typed">${esc(c)}</span>`).join('') + '<span class="lbox cur"></span>'; $('doneBtn').disabled = !typed; };
+  draw();
+  onKey = c => { if (typed.length < 20) { typed += c; draw(); } };
+  $('backBtn').onclick = () => { typed = typed.slice(0, -1); draw(); };
+  $('doneBtn').onclick = () => {
+    tried.push(typed);
+    if (typed.toLowerCase() === w.toLowerCase().replace(/\s+/g, '')) {
+      onKey = null; $('ans').innerHTML = [...dw].map(c => `<span class="lbox done">${esc(c)}</span>`).join('');
+      setMsg(msgOk, 'good'); fb(msgOk, 1); onDone(!tries, tried);
+    } else {
+      tries++; typed = ''; draw(); shakeEl($('ans')); cool();
+      if (tries >= 2) { setMsg(`It’s spelled: ${[...dw].join(' ')}. Now you type it.`, 'try'); spellOut(dw.replace(/\s+/g, '')); }
+      else setMsg('Not quite. Look at what changed and try again.', 'try');
+    }
+  };
+}
+/* ---------- 1. What Went Wrong: his spelling, the right one, and why. Then he fixes his own spelling. ---------- */
+function partWhy() {
+  let i = fxResume(); score.why = { first: 0, of: WORDS.length };
+  const show = () => {
+    const { w, his } = WORDS[i], dw = displayWord(w), why = whyWrong(w, his), known = his && his.toLowerCase() !== w.toLowerCase();
+    const d = known ? diffHtml(w, his) : null;
+    app.innerHTML = title('Let’s look at what happened, and why.') + `<div class="count">Word ${i + 1} of ${WORDS.length}</div>
+      ${known ? `<div class="whyrow"><b>You wrote</b><div class="boxes">${d.mine}</div></div><div class="whyrow"><b>The right way</b><div class="boxes">${d.right}</div></div>`
+        : `<div class="whyrow"><b>The word</b><div class="boxes">${[...dw].map(c => `<span class="lbox typed">${esc(c)}</span>`).join('')}</div></div>`}
+      <div class="whybox">${why.map(x => `<p>💡 ${esc(x.show)}</p>`).join('')}</div>
+      <div class="row"><button class="btn" id="hearWhy">${SPK}Hear it again</button><button class="btn" id="hear">${SPK}Hear the word</button></div>
+      <div class="row"><button class="btn big primary" id="got">I see it! Let me fix it →</button></div>`;
+    const talk = () => lockKeysFor(playWord(w).then(() => wait(300)).then(() => known ? say(`You wrote it like this.`, 0.9) : null).then(() => say(why.map(x => x.say).join(' '), 0.88)));
+    $('hearWhy').onclick = talk; $('hear').onclick = () => playWord(w); talk();
+    $('got').onclick = () => {
+      app.innerHTML = title('Now you fix it. Type the word the right way.') + `<div class="count">Word ${i + 1} of ${WORDS.length}</div>
+        ${known ? `<div class="sentence"><span class="bad">${esc(his)}</span> → ?</div>` : ''}
+        <div class="row"><button class="btn" id="hear">${SPK}Hear the word</button></div>
+        <div class="boxes" id="ans"></div><div class="message" id="msg"></div>${keysHtml()}
+        <div class="row acts"><button class="btn big" id="backBtn">⌫ Back</button><button class="btn big primary" id="doneBtn" disabled>Check ✓</button></div>`;
+      $('hear').onclick = () => playWord(w); lockKeysFor(playWord(w));
+      typeIt({ w, msgOk: 'You fixed it!', onDone: (first, tried) => {
+        if (first) score.why.first++;
+        note('What Went Wrong', w, first, w, { text: `${known ? `He wrote “${his}”. ` : ''}Why: ${why.map(x => x.show).join(' ')}` }, tried);
+        nextUp(1300).then(() => { i++; fxSave(i); i < WORDS.length ? show() : partDone(`You fixed ${score.why.first} of ${WORDS.length} on the first try.`); });
+      } });
+    };
+  };
+  show();
+}
+/* ---------- 2. Fix the Mistake: a made-up spelling with the same kind of mistake. Tap the wrong letter, then fix it. ---------- */
+/* Fix the Mistake uses another word with the same kind of mistake when there is one (he wrote "plase" → fix "fase"), so he practices
+   the rule, not just the word; otherwise a made-up misspelling of the same word */
+const PRACTICE = {
+  // never one whose mistake makes another real word (rice → rise, hope → hop)
+  softc: ['face', 'ice', 'nice', 'race', 'mice', 'place', 'space', 'slice', 'dance', 'city', 'pencil', 'spice', 'lace', 'twice'],
+  quiete: ['cake', 'bike', 'home', 'game', 'bone', 'make', 'time', 'rope', 'lake'],
+  double: ['bell', 'hill', 'doll', 'kiss', 'puff', 'mess', 'tell', 'fill', 'grass', 'yell'],
+  ck: ['duck', 'back', 'sock', 'kick', 'neck', 'rock', 'pick', 'luck']
+};
+const MAKEBAD = {
+  softc: x => x.replace(/c(?=[eiy])/, 's'), quiete: x => x.replace(/e$/, ''), double: x => x.replace(/(.)\1/, '$1'), ck: x => x.replace('ck', 'k')
+};
+function practiceFor(w, his) {
+  const kind = (whyWrong(w, his)[0] || {}).kind, bank = PRACTICE[kind], mine = new Set(WORDS.map(x => x.w.toLowerCase()));
+  if (bank) { const pick = shuffle(bank.filter(x => !mine.has(x) && MAKEBAD[kind](x) !== x), seed + w.length)[0]; if (pick) return { word: pick, bad: MAKEBAD[kind](pick) }; }
+  const bad = practiceBad(w, his); return bad ? { word: w, bad } : null;
+}
+function practiceBad(w, his) {
+  const lw = w.toLowerCase(), cands = misspellings(lw).filter(x => x !== String(his || '').toLowerCase());
+  const usable = x => alignSp(lw, x).some(o => o.t === 'sub' || o.t === 'extra');   // there's a letter to tap
+  const kindOf = x => alignSp(lw, x).filter(o => o.t !== 'same').map(o => o.t).join();
+  const mine = his ? kindOf(String(his).toLowerCase()) : '';
+  return cands.filter(usable).sort((a, b) => (kindOf(b) === mine) - (kindOf(a) === mine))[0] || (usable(String(his || '').toLowerCase()) ? String(his).toLowerCase() : '');
+}
+function partFixMistake() {
+  let i = fxResume(); score.fixm = { first: 0, of: WORDS.length };
+  const show = () => {
+    const pr = practiceFor(WORDS[i].w, WORDS[i].his), w = pr && pr.word, bad = pr && pr.bad;
+    if (!pr) { i++; return i < WORDS.length ? show() : partDone(`You fixed ${score.fixm.first} of ${score.fixm.of} on the first try.`); }
+    const ops = alignSp(w.toLowerCase(), bad), wrongJ = new Set(ops.filter(o => o.t === 'sub' || o.t === 'extra').map(o => o.j));
+    let missTap = 0; const taps = [];
+    app.innerHTML = title('Oops! Someone spelled it wrong. Tap the wrong letter.') + `<div class="count">Word ${i + 1} of ${WORDS.length}</div>
+      <div class="boxes" id="badw">${[...bad].map((c, j) => `<button class="lbox typed tapl" data-j="${j}">${esc(c)}</button>`).join('')}</div>
+      <div class="row"><button class="btn" id="hear">${SPK}Hear the word</button></div><div class="message" id="msg"></div>`;
+    $('hear').onclick = () => playWord(w); fb(`Someone tried to spell ${w}. Which letter is wrong?`, 0.92);
+    if (w !== WORDS[i].w) app.querySelector('.count').textContent += ` · same kind of mistake as in “${WORDS[i].w}”`;
+    $('badw').onclick = e => {
+      const b = e.target.closest('[data-j]'); if (!b || b.disabled) return; const j = +b.dataset.j; taps.push(bad[j]);
+      if (wrongJ.has(j)) {
+        b.classList.add('wrongl'); wrongJ.delete(j); app.querySelectorAll('#badw [data-j]').forEach(x => { if (!wrongJ.has(+x.dataset.j)) x.disabled = true; });
+        if (wrongJ.size) { setMsg('Yes! Is there another one?', 'good'); return; }
+        const why = whyWrong(w, bad);
+        setMsg(`You found it! ${why[0] ? why[0].show : ''}`, 'good'); fb(`You found it! ${why[0] ? why[0].say : ''}`, 0.9);
+        app.insertAdjacentHTML('beforeend', `<div class="boxes" id="ans"></div>${keysHtml()}<div class="row acts"><button class="btn big" id="backBtn">⌫ Back</button><button class="btn big primary" id="doneBtn" disabled>Check ✓</button></div>`);
+        typeIt({ w, msgOk: 'Fixed it!', onDone: (first, tried) => {
+          const ok = first && !missTap; if (ok) score.fixm.first++;
+          note('Fix the Mistake', w, ok, w, { text: `He saw “${bad}”, tapped the wrong letter${missTap ? ` (after ${missTap} wrong tap${missTap > 1 ? 's' : ''})` : ''}, then typed it.` }, [...taps, ...tried]);
+          nextUp(1300).then(() => { i++; fxSave(i); i < WORDS.length ? show() : partDone(`You fixed ${score.fixm.first} of ${score.fixm.of} on the first try.`); });
+        } });
+      } else { missTap++; shakeEl(b); setMsg('That letter is right. Look again!', 'try'); }
+    };
+  };
+  show();
+}
+/* ---------- (not used since Dec 1) Pick the Right One: tap the correct spelling (his own mistake is one of the choices) ---------- */
 function partPick() {
   let i = fxResume(); score.pick = { first: 0, of: WORDS.length, misses: 0 };
   const show = () => {
@@ -1051,11 +1222,12 @@ const shortDate = t => new Date(t).toLocaleDateString(undefined, { weekday: 'sho
 function partLines() {
   const s = score;
   return [
-    ['Pick the Right One', `${s.pick.first} of ${s.pick.of} right on the first try`],
+    ['What Went Wrong', `fixed ${s.why.first} of ${s.why.of} of his own spellings on the first try`],
+    ['Fix the Mistake', `${s.fixm.first} of ${s.fixm.of} found and fixed on the first try`],
     ['Chunk It (tricky part)', s.chunk.mistakes ? `${s.chunk.mistakes} wrong letter${s.chunk.mistakes > 1 ? 's' : ''}` : 'no wrong letters'],
     ['Rainbow Write', `${s.rainbow.clean} of ${s.rainbow.of} with no mistakes (last one from memory)`],
     ['Fix the Sentence', `${s.fix.first} of ${s.fix.of} fixed on the first try`],
-    ['Word Search', `found ${s.search.found} of ${s.search.of}${s.search.wrongTaps ? `, ${s.search.wrongTaps} wrong tap${s.search.wrongTaps > 1 ? 's' : ''}` : ''}`]
+...(s.search.of ? [['Word Search', `found ${s.search.found} of ${s.search.of}${s.search.wrongTaps ? `, ${s.search.wrongTaps} wrong tap${s.search.wrongTaps > 1 ? 's' : ''}` : ''}`]] : [])
   ];
 }
 function showResults() {
