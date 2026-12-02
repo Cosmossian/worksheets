@@ -553,6 +553,8 @@ function L_optFind(id) {   // opt-<kind>-<k>-<YYYY-MM-DD> → { pack, item, day 
   const pack = L_OPT_PACKS[m[1]], item = pack && pack.items.find(x => x.k === m[2]); return item ? { pack, item, day: m[3] } : null;
 }
 const L_PLANNED = [
+  { key: 'bigY-1202', day: '2026-12-02', tool: 'letter', title: '🛠️ Redo: uppercase Y (big Y, not small y)', why: 'On Handwriting: Uppercase Y (12/2) he wrote a lowercase y on Write the Letter and in Yara (the tail went below the line; the capital check said it looked small). Yesterday was lowercase y, so the two got mixed up. Same letter and names with the writing checks on, so a small y gets caught and he fixes it. Uppercase Y: two slanted lines meet in the middle, then one line straight down to the bottom line; it touches the top line and nothing hangs below.',
+    set: () => ({ letter: 'Y', words: 'Yara, Yuna, Yul', trace: 'Yuki yelps for help.', copy: 'Yuna yells yes for yams.', strict: true }) },
   { key: 'tricky-1201', day: '2026-12-01', tool: 'heart', title: '🛠️ Tricky parts: what, was, said, of, the', why: 'On Heart Word make-up: what (11/30) he picked t, then a, for the heart part, and tapped “when” for “what”. The question now says what a heart part is (the part that doesn’t sound the way it looks), with a tip, then 4 more words to practice it.',
     set: () => ({ word: 'what', parts: 'wh|a*|t', row: 'when what wait what that want what hat what', tip: 'In cat, the a says /a/. In what, the a says /u/.',
       more: 'was | w|a*|s | In cat, the a says /a/. In was, the a says /u/.\nsaid | s|ai*|d | In rain, ai says /ay/. In said, it says /e/.\nof | o*|f* | In of, the o says /u/ and the f says /v/. Both are tricky!\nthe | th|e* | In he, the e says /ee/. In the, it says /u/.' }) },
