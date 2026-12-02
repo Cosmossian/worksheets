@@ -14,6 +14,13 @@ function S_art(k, size = 120) {
   if (k === 'winter') return `<svg ${v} aria-label="Winter snow"><path d="M4 96 Q60 80 116 98 L116 116 L4 116Z" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="2"/><circle cx="60" cy="82" r="16" fill="#fff" stroke="#94A3B8" stroke-width="2"/><circle cx="60" cy="58" r="11" fill="#fff" stroke="#94A3B8" stroke-width="2"/><circle cx="56" cy="56" r="1.8" fill="#1F2937"/><circle cx="64" cy="56" r="1.8" fill="#1F2937"/><path d="M60 59 l7 2 l-7 2z" fill="#F97316"/><rect x="50" y="42" width="20" height="6" fill="#1F2937"/><rect x="54" y="32" width="12" height="11" fill="#1F2937"/>${[[18, 18], [40, 30], [92, 22], [100, 52], [22, 58], [84, 40], [30, 82], [96, 76], [70, 14], [12, 38]].map(([x, y]) => `<g stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"><line x1="${x - 5}" y1="${y}" x2="${x + 5}" y2="${y}"/><line x1="${x}" y1="${y - 5}" x2="${x}" y2="${y + 5}"/><line x1="${x - 3.5}" y1="${y - 3.5}" x2="${x + 3.5}" y2="${y + 3.5}"/><line x1="${x - 3.5}" y1="${y + 3.5}" x2="${x + 3.5}" y2="${y - 3.5}"/></g>`).join('')}</svg>`;
   if (k === 'spring') return `<svg ${v} aria-label="Spring flowers">${[[30, 52, '#EC4899'], [62, 38, '#A855F7'], [92, 56, '#F43F5E']].map(([x, y, c]) => `<line x1="${x}" y1="${y}" x2="${x}" y2="112" stroke="#16A34A" stroke-width="5"/><path d="M${x} ${y + 34} q12 -10 18 0 q-10 6 -18 0z" fill="#22C55E"/>${Array.from({ length: 6 }, (_, i) => { const a = i * Math.PI / 3; return `<circle cx="${x + 11 * Math.cos(a)}" cy="${y + 11 * Math.sin(a)}" r="8" fill="${c}"/>`; }).join('')}<circle cx="${x}" cy="${y}" r="7" fill="#FACC15"/>`).join('')}<path d="M86 14 q6 -6 12 0 q6 -6 12 0" stroke="#64748B" stroke-width="2" fill="none"/><circle cx="16" cy="18" r="8" fill="#FDE68A"/></svg>`;
   if (k === 'sun') return S_art('summer', size);
+  // Dec 2, 2026 (By the Light of the Moon): moon shapes and fruit
+  if (k === 'crescent') return `<svg ${v} aria-label="Crescent moon"><path d="M74 16 A44 44 0 1 0 74 104 A52 52 0 0 1 74 16 Z" fill="#FDE68A" stroke="#CA8A04" stroke-width="3"/></svg>`;
+  if (k === 'halfmoon') return `<svg ${v} aria-label="Half moon"><path d="M60 20 A40 40 0 0 1 60 100 Z" fill="#FDE68A" stroke="#CA8A04" stroke-width="3"/><path d="M60 20 A40 40 0 0 0 60 100" fill="none" stroke="#CBD5E1" stroke-width="3" stroke-dasharray="5 5"/></svg>`;
+  if (k === 'fullmoon') return `<svg ${v} aria-label="Full moon"><circle cx="60" cy="60" r="40" fill="#FDE68A" stroke="#CA8A04" stroke-width="3"/><circle cx="46" cy="48" r="7" fill="#FCD34D"/><circle cx="70" cy="72" r="10" fill="#FCD34D"/><circle cx="74" cy="42" r="5" fill="#FCD34D"/></svg>`;
+  if (k === 'banana') return `<svg ${v} aria-label="Banana"><path d="M22 40 Q30 96 92 92 Q104 90 100 82 Q50 84 34 34 Q30 26 22 40 Z" fill="#FACC15" stroke="#A16207" stroke-width="3" stroke-linejoin="round"/><path d="M24 36 L20 26" stroke="#713F12" stroke-width="5" stroke-linecap="round"/><circle cx="99" cy="86" r="3" fill="#713F12"/></svg>`;
+  if (k === 'orange') return `<svg ${v} aria-label="Orange"><circle cx="60" cy="66" r="38" fill="#FB923C" stroke="#C2410C" stroke-width="3"/><g fill="#EA580C">${[[46, 56], [70, 52], [58, 80], [78, 74], [42, 76]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2"/>`).join('')}</g><path d="M60 28 Q74 14 88 22 Q76 34 60 28 Z" fill="#22C55E" stroke="#15803D" stroke-width="2"/></svg>`;
+  if (k === 'apple') return `<svg ${v} aria-label="Apple"><path d="M60 38 Q40 24 26 40 Q12 62 30 92 Q44 110 60 98 Q76 110 90 92 Q108 62 94 40 Q80 24 60 38 Z" fill="#EF4444" stroke="#991B1B" stroke-width="3"/><path d="M60 38 Q60 24 66 16" stroke="#713F12" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M64 28 Q80 16 90 26 Q78 36 64 28 Z" fill="#22C55E" stroke="#15803D" stroke-width="2"/></svg>`;
   if (k === 'moon') return `<svg ${v} aria-label="Moon"><circle cx="60" cy="60" r="40" fill="#E5E7EB" stroke="#94A3B8" stroke-width="3"/><circle cx="46" cy="48" r="7" fill="#CBD5E1"/><circle cx="70" cy="72" r="10" fill="#CBD5E1"/><circle cx="74" cy="42" r="5" fill="#CBD5E1"/></svg>`;
   if (k === 'mars') return `<svg ${v} aria-label="Mars"><circle cx="60" cy="60" r="40" fill="#DC6B3C" stroke="#9A3412" stroke-width="3"/><circle cx="48" cy="50" r="8" fill="#B4532A"/><circle cx="72" cy="70" r="6" fill="#B4532A"/></svg>`;
   if (k === 'earth') return `<svg ${v} aria-label="Earth"><circle cx="60" cy="60" r="40" fill="#3B82F6" stroke="#1E3A8A" stroke-width="3"/><path d="M38 40 q12 -8 20 2 q-4 10 -14 8 q-8 6 -6 -10z M64 62 q14 -6 20 6 q-6 16 -18 10z" fill="#22C55E"/></svg>`;
@@ -31,6 +38,8 @@ function S_choicePic(t) {
   const x = String(t).toLowerCase();
   if (/rain gauge|how much rain/.test(x)) return 'gauge'; if (/thermometer|how hot/.test(x)) return 'thermo'; if (/wind vane/.test(x)) return 'vane';   // Nov 20 (The Rain Catcher)
   if (/cloudy|windy/.test(x)) return 'cloud';
+  if (/^(a )?banana/.test(x)) return 'banana'; if (/^(an )?orange/.test(x)) return 'orange'; if (/^(an )?apple/.test(x)) return 'apple';   // Dec 2 (By the Light of the Moon)
+  if (/crescent/.test(x)) return 'crescent'; if (/half moon/.test(x)) return 'halfmoon'; if (/full moon/.test(x)) return 'fullmoon';
   if (/\bsummer\b/.test(x)) return 'summer'; if (/\b(fall|autumn)\b/.test(x)) return 'fall'; if (/\bwinter\b/.test(x)) return 'winter'; if (/\bspring\b/.test(x)) return 'spring';
   if (/tip|tilt/.test(x)) return 'tilt'; if (/\bsun\b/.test(x)) return 'sun'; if (/moon/.test(x)) return 'moon'; if (/mars/.test(x)) return 'mars';
   if (/day|hour/.test(x)) return 'clock'; if (/week|year|month/.test(x)) return 'calendar'; if (/earth/.test(x)) return 'earth';
@@ -100,16 +109,22 @@ Object.assign(LT, {
         'What is the name of this tool you made? | a thermometer | a rain gauge | a wind vane | a rain gauge // It’s a rain gauge. It catches rain so we can measure how much fell.',
         'What are the markings on the side of the rain gauge used for? | to measure how much rain fell | to tell how hot it is | to make it look nice | to measure how much rain fell // The marks measure how much rain has fallen, in centimeters.',
         '!What are some of the weather observations you made today? Say yours, then tap the one that is about the weather. | It is cloudy and windy | I ate cereal | My shoes are blue | It is cloudy and windy // A weather observation tells about the weather: sun, clouds, rain, wind, hot or cold.'
+      ].join('\n') }) },
+      '2026-12-02': { note: 'For the school quiz “7.01 Check-In: By the Light of the Moon (A)” (What does the article say a crescent moon looks like?). A fun moon quiz: he first watches the moon shrink from a full moon to a crescent, then answers. A wrong pick shows that fruit next to the moon so he sees it doesn’t match, and he tries again (stars count only the first try). Question 1 is the school’s question; the other two are ours.', set: () => ({ heading: 'Moon Shapes Quiz', moon: true, questions: [
+        'What does the article say a crescent moon looks like? | banana | orange | apple | banana // A crescent moon is thin and curved, like a banana.',
+        'Which one is a crescent moon? | crescent moon | full moon | half moon | crescent moon // The crescent moon is the thin, curved one.',
+        'A full moon is big and round. Which fruit is round like a full moon? | banana | orange | orange // An orange is round, like a full moon. A banana is curved, like a crescent moon.'
       ].join('\n') }) }
     },
     own: () => ({ heading: 'My Quiz', questions: 'What season comes after winter? | spring | fall | summer | spring // Spring comes after winter.\nWhat do we see in the sky at night? | the moon | the sun | spring | the moon' }),
     fields: () => [
       { k: 'heading', label: 'Title', type: 'text' },
-      { k: 'questions', label: 'Questions', type: 'area', rows: 8, help: 'One per line: question | choice | choice | answer // why (the why is optional). Start a line with ! to have him say his answer out loud first.' }
+      { k: 'questions', label: 'Questions', type: 'area', rows: 8, help: 'One per line: question | choice | choice | answer // why (the why is optional). Start a line with ! to have him say his answer out loud first.' },
+      { k: 'moon', label: '🌙 Moon fun: watch the moon change shape first, show his pick next to the moon, and let him try again', type: 'check' }
     ],
     acts: () => [],
     title: c => (c.heading || '').trim() || 'Quiz',
-    data: c => ({ heading: LT.quiz.title(c), qs: S_quizParse(c.questions) }),
+    data: c => ({ heading: LT.quiz.title(c), qs: S_quizParse(c.questions), moon: !!c.moon }),
     check: d => d.qs.length ? '' : 'Type at least one question: question | choice | choice | answer'
   }
 });
@@ -152,7 +167,7 @@ const S_css = `
   .s-split { display:flex; flex-wrap:wrap; gap:14px 22px; align-items:center; justify-content:center; width:100%; }
   .s-side { display:flex; flex-direction:column; align-items:center; gap:10px; min-width:240px; max-width:360px; flex:0 1 320px; }
   .s-side .ls-bub-home { min-height:64px; } .s-wheel .q.over { stroke:#FACC15; stroke-width:6; } .s-wheel .q.good { stroke:var(--good); stroke-width:6; }
-  .s-qpic svg { display:block; margin:0 auto; } .ls-choices button .s-cp { display:block; margin:0 auto 4px; }
+  .s-qpic svg { display:block; margin:0 auto; } .s-mcmp { display:flex; align-items:center; justify-content:center; gap:18px; margin:8px 0; font:700 40px Fredoka,sans-serif; color:#DC2626; } .s-mcmp .s-roll { animation: sRoll .9s ease-out; display:inline-block; } @keyframes sRoll { from { transform: translateX(160px) rotate(360deg); opacity:0 } to { transform:none; opacity:1 } } .s-morph { position:relative; display:inline-block; width:96px; height:96px; } .s-morph > span { position:absolute; inset:0; } .s-morph > span:first-child { animation: sOut 1.6s forwards; } .s-morph > span:last-child { opacity:0; animation: sIn 1.6s forwards; } @keyframes sOut { 0%,40% { opacity:1; transform:none } 100% { opacity:0; transform:rotate(-40deg) scale(.8) } } @keyframes sIn { 0%,40% { opacity:0; transform:rotate(40deg) scale(.8) } 100% { opacity:1; transform:none } } .ls-choices button .s-cp { display:block; margin:0 auto 4px; }
   .s-stars { display:flex; gap:6px; justify-content:center; font-size:26px; } .s-stars .on { filter:none; } .s-stars span { filter:grayscale(1) opacity(.35); }
   .s-why { background:#1B2D47; border:2px solid var(--study); border-radius:14px; padding:10px 14px; font-size:20px; width:min(640px,94vw); }
 `;
@@ -322,11 +337,20 @@ LT.quiz.run = () => {
         $('ch').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; $('ch').onclick = null; rr({ b, c: choices[+b.dataset.c] }); };
       });
       const ok = first.c === q.answer;
+      if (d.moon && !ok) {   // Dec 2 moon fun: show his pick next to the moon, then he tries again (stars = first try only)
+        first.b.classList.add('wrong'); first.b.disabled = true;
+        const pk = S_choicePic(first.c), cmp = `<div class="s-mcmp"><span class="s-roll">${S_art('crescent', 90)}</span><b>≠</b><span class="s-roll">${pk ? S_art(pk, 90) : ''}</span></div>`;
+        const why = /crescent/i.test(q.q) && pk && !/moon/.test(pk) ? `A crescent moon is thin and curved. Does ${/^[aeiou]/i.test(first.c) ? 'an' : 'a'} ${first.c} look thin and curved? Not quite!` : `Not that one. Look again!`;
+        setMsg(why + ' Try again!', 'try'); $('io').insertAdjacentHTML('afterbegin', cmp); say(why + ' Try again!', 0.9);
+        await new Promise(rr => { $('ch').onclick = e => { const b = e.target.closest('[data-c]'); if (!b || b.disabled) return; const c = choices[+b.dataset.c]; if (c === q.answer) { $('ch').onclick = null; rr(); } else { b.classList.add('wrong'); b.disabled = true; say('Not that one. Try again!', 0.9); } }; });
+        app.querySelector('.s-mcmp')?.remove();
+      }
       $('ch').querySelectorAll('button').forEach(x => { x.disabled = true; if (choices[+x.dataset.c] === q.answer) x.classList.add('right'); });
       if (!ok) first.b.classList.add('wrong'); else stars++;
-      setMsg(ok ? 'Yes! You got it! ⭐' : `The answer is: ${q.answer}.`, ok ? 'good' : 'try');
+      if (d.moon) { const ap = S_choicePic(q.answer); $('io').insertAdjacentHTML('afterbegin', `<div class="s-mcmp s-yay">${/crescent/i.test(q.q) && ap === 'banana' ? `<span class="s-morph"><span>${S_art('crescent', 96)}</span><span>${S_art('banana', 96)}</span></span>` : ap ? S_art(ap, 96) : ''}</div>`); confetti(); }
+      setMsg(ok ? 'Yes! You got it! ⭐' : d.moon ? `You found it: ${q.answer}! 🌙` : `The answer is: ${q.answer}.`, ok || d.moon ? 'good' : 'try');
       if (q.why) $('io').insertAdjacentHTML('beforeend', `<div class="s-why">💡 ${L_esc(q.why)}</div>`);
-      fb((ok ? 'Yes! ' : `The answer is ${q.answer}. `) + (q.why || ''), 0.9);
+      fb((ok ? 'Yes! ' : d.moon ? `You found it! ${q.answer}! ` : `The answer is ${q.answer}. `) + (q.why || ''), 0.9);
       mark('Quiz', q.q, ok, first.c, q.answer, null, { text: q.q, why: q.why, choices: q.choices, choiceHtml: Object.fromEntries(q.choices.map(c => [c, S_choicePic(c) ? S_art(S_choicePic(c), 60) : ''])) }, [first.c]);
       $('io').insertAdjacentHTML('beforeend', `<div class="row acts"><button class="btn big primary" id="nx">${i < d.qs.length - 1 ? 'Next question →' : 'See my stars →'}</button></div>`);
       await new Promise(rr => { $('nx').onclick = rr; });
@@ -337,8 +361,21 @@ LT.quiz.run = () => {
     fb(`You got ${stars} of ${d.qs.length} stars!`, 0.95); await wait(1800);
     partDone(`${stars} of ${d.qs.length} right the first time.`);
   };
-  PARTS = [{ name: 'Quiz', run: ask }];
-  return { intro: `${d.heading}: ${d.qs.length} questions. Listen to each one and tap your answer!` };
+  const moonWatch = async () => {   // Dec 2: the moon goes from full to a thin crescent
+    const sky = `<svg class="s-sky" viewBox="0 0 240 200" width="320" height="267" aria-label="The moon changing shape"><rect width="240" height="200" rx="18" fill="#1E1B4B"/>${[[30, 30], [200, 40], [40, 160], [210, 170], [120, 20], [180, 110], [20, 100]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#FFF"/>`).join('')}<defs><mask id="mmask"><rect width="240" height="200" fill="#FFF"/><circle id="mshade" cx="260" cy="100" r="62" fill="#000"/></mask></defs><circle cx="120" cy="100" r="60" fill="#33305E"/><circle cx="120" cy="100" r="60" fill="#FDE68A" mask="url(#mmask)"/></svg>`;
+    app.innerHTML = L_exactTag() + head('Watch the Moon 🌙') + `<div class="s-card" style="text-align:center">${sky}</div><div class="message" id="msg"></div><div class="row acts" id="mrow"></div>`;
+    setMsg('This is a full moon. It is big and round!'); say('This is a full moon. It is big and round! Watch the moon change shape.', 0.9);
+    await wait(3200);
+    const sh = $('mshade'), t0 = performance.now(), D = 4500;
+    await new Promise(rr => { const step = t => { const k = Math.min(1, (t - t0) / D); sh.setAttribute('cx', String(260 - (260 - 136) * k)); if (k < 1) requestAnimationFrame(step); else rr(); }; requestAnimationFrame(step); });
+    setMsg('Now it is a crescent moon! A crescent is thin and curved. 🌙', 'good'); say('Now it is a crescent moon! A crescent is thin and curved. What does it look like to you?', 0.9);
+    mark('Watch the Moon', 'Watched the moon go from full to crescent', true, '', '', null, { text: 'He watched the moon change from a full moon to a crescent moon.' }, ['watched']); L_free();
+    $('mrow').innerHTML = `<button class="btn" id="again">↻ Watch again</button>`; $('again').onclick = () => { sh.setAttribute('cx', '260'); const t1 = performance.now(); const st = t => { const k = Math.min(1, (t - t1) / D); sh.setAttribute('cx', String(260 - (260 - 136) * k)); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); };
+    $('mrow').insertAdjacentHTML('beforeend', `<button class="btn big primary" id="mnx">I saw it! →</button>`);
+    await new Promise(rr => { $('mnx').onclick = rr; }); partDone('You watched the moon change!');
+  };
+  PARTS = d.moon ? [{ name: 'Watch the Moon', run: moonWatch }, { name: 'Quiz', run: ask }] : [{ name: 'Quiz', run: ask }];
+  return { intro: d.moon ? `${d.heading}! First watch the moon change shape, then answer ${d.qs.length} questions.` : `${d.heading}: ${d.qs.length} questions. Listen to each one and tap your answer!` };
 };
 
 /* =====================================================================
