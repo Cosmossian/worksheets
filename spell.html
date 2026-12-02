@@ -4177,6 +4177,6 @@ if ((store('spell-check-outbox') || []).length) sendOutbox();   // send anything
 const q = new URLSearchParams(location.search).get('word');
 if (q) { $('wordIn').value = q; renderSetup(); }
 </script>
-<script src="/nav.js" defer></script>
+<script>/* Dec 2, 2026: no site menu when this page is shown inside another one (result boxes, his worksheet frame), so a tap can’t leave the page */ if (window.self === window.top) { const n = document.createElement("script"); n.src = "/nav.js"; n.defer = true; document.body.appendChild(n); }</script>
 </body>
 </html>
