@@ -5,6 +5,7 @@
 (() => {
   try {
     if (sessionStorage.getItem('study-testday') !== '1') return;
+    if (/[?&]embed=review/.test(location.search) && window.parent !== window) return;   // Dec 2: result boxes on the Today page keep the real clock
     const day = sessionStorage.getItem('study-testday-date'); if (!/^\d{4}-\d{2}-\d{2}$/.test(day || '')) return;
     const Real = Date, now = Real.now(), at = new Real(now), target = new Real(day + 'T00:00:00');
     target.setHours(at.getHours(), at.getMinutes(), at.getSeconds(), at.getMilliseconds());

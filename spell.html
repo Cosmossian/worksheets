@@ -582,7 +582,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <style>body.trying > *:not(#tryingMsg) { visibility: hidden !important; } #tryingMsg { display: none; } body.trying #tryingMsg { display: grid; position: fixed; inset: 0; place-items: center; font: 600 22px Fredoka, sans-serif; color: #9AABBF; background: #0E151D; z-index: 2147483000; }</style>
 <div id="tryingMsg">🧪 Opening it for you to try…</div>
 <script>try { if (/[?&]tryid=/.test(location.search) || sessionStorage.getItem('study-testday-open')) { document.body.classList.add('trying'); setTimeout(() => document.body.classList.remove('trying'), 8000); } } catch (e) { }</script>
-<script src="testclock.js?v=1"></script>
+<script src="testclock.js?v=2"></script>
 <script src="listen.js?v=4"></script>
 <script src="misspell.js?v=1"></script>
 <script src="learnw.js?v=2"></script>
@@ -1189,7 +1189,7 @@ let plan = null;        // { text, parts: [{ text, say, start, end, word }], let
 let pos = 0, tries = 0, level = 0, helpedAt = new Set();
 let mustHear = new Set();   // gold Help letters he still has to listen to
 let triedSet = new Set(), lastTry = 0, triesAtHelp = 0, stats = { tries: 0, helps: 0, letters: 0, ghost: 0 };
-const TESTDAY = () => { try { return sessionStorage.getItem('study-testday') === '1'; } catch (e) { return false; } };   // grown-up's test day: nothing saved
+const TESTDAY = () => { try { if (/[?&]embed=review/.test(location.search) && window.parent !== window) return false; return sessionStorage.getItem('study-testday') === '1'; } catch (e) { return false; } };   // Dec 2: a result box on the Today page always shows his real work, even while a ▶ Try it test day is on in that tab   // grown-up's test day: nothing saved
 const emailOn = () => { if (TESTDAY()) return false; try { return (JSON.parse(localStorage.getItem('spell-settings') || '{}') || {}).email === true; } catch (e) { return false; } };   // results emails are off unless turned on (Parent Review always has them)
 let settings = Object.assign({ need: 2, win: 60, sens: 3 }, store('spell-settings') || {});
 /* Microphone sensitivity: how much louder than the room his voice must be, the lowest level that counts, and how long it must last. */
