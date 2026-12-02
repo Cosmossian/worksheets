@@ -303,10 +303,18 @@ function SW_learn() {
         const tr = await L_pad({ text: x.w, guide: true, fsMax: 130, check: false });
         mark(x.w, 'Trace it', true, '', '', null, { img: tr.img, text: `Tracing “${x.w}”.${L_padNote(tr, true)}` }, []); L_free();
       }
-      app.innerHTML = head(`Now write <b>${esc(x.w)}</b> on the lines by yourself. Tall letters reach the sky, tails dig into the dirt.`) + SW_count(i, n) + `${x.full ? '' : SW_partsHtml(x)}<div id="lsPad"></div>`;
-      say(`Now write ${x.w} on the lines.`, 0.9);
-      const r = await L_pad({ text: x.w, guide: false, fsMax: 130, label: `“${x.w}”` });
-      mark(x.w, 'Write it', !r.lines || r.lines.first >= L_LINE_NEED, '', '', null, { img: r.img, text: `Writing “${x.w}” on the lines.${L_padNote(r, false)}` }, []); L_free();
+      /* Dec 2, 2026 (Dylan: "the cover and write portion… is showing him the word still, he can still scroll up and see it"): the word stays
+         covered here too (it was in the heading and above the lines). He can hear it; after Done the word shows next to his writing to check. */
+      app.innerHTML = head('Now write the word on the lines from memory. No peeking! Tall letters reach the sky, tails dig into the dirt.') + SW_count(i, n)
+        + `<div class="hidden-word">The word is covered</div><div class="row"><button class="btn" id="hear">${SPK}Hear it</button></div><div id="lsPad"></div>`;
+      $('hear').onclick = () => playWord(x.w);
+      say(`Now write ${x.w} on the lines, from memory.`, 0.9);
+      const r = await L_pad({ text: x.w, guide: false, fsMax: 130, label: 'the word' });
+      mark(x.w, 'Write it', !r.lines || r.lines.first >= L_LINE_NEED, '', '', null, { img: r.img, text: `Writing “${x.w}” on the lines from memory (the word was covered).${L_padNote(r, false)}` }, []); L_free();
+      app.innerHTML = head('Check it! Does yours match?') + SW_count(i, n) + `${r.img ? `<div style="text-align:center"><img src="${r.img}" alt="His writing" style="max-width:min(560px,92%);border-radius:14px;background:#fff"></div>` : ''}${SW_partsHtml(x)}`
+        + '<div class="row acts"><button class="btn big primary" id="lwNext">It matches! Next →</button></div>';
+      fb(`Check it. Here is ${x.w}. Does yours match?`, 0.95);
+      await new Promise(rr => { $('lwNext').onclick = rr; });
       done();
     };
     look(false);
