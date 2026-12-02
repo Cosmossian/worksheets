@@ -78,6 +78,15 @@ const CK_centsSay = n => `${n} cent${n === 1 ? '' : 's'}`;
 const CK_cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const CK_pickOf = arr => arr[Math.floor(Math.random() * arr.length)];
 const CK_side = () => Math.random() < 0.5 ? 'heads' : 'tails';
+/* Dec 2, 2026 (Dylan: "I don't want him to rely on words… either way"): on Check (the questions that move him up a level) the coin he is
+   asked about shows heads (no words on it) 2 times in 3, and every coin he's asked about shows heads at least once. Practice stays 50/50. */
+function CK_headsCheck(qs) {
+  const tgt = q => (q.side && q.c) ? q : (q.set && q.c) ? q.set.find(x => x.c === q.c) : null;
+  const byCoin = {};
+  qs.forEach(q => { const t = tgt(q); if (!t) { (q.set || []).forEach(x => { if (x.side) x.side = Math.random() < 0.67 ? 'heads' : 'tails'; }); return; } t.side = Math.random() < 0.67 ? 'heads' : 'tails'; (byCoin[q.c] = byCoin[q.c] || []).push(t); });
+  Object.values(byCoin).forEach(ts => { if (!ts.some(t => t.side === 'heads')) CK_pickOf(ts).side = 'heads'; });
+  return qs;
+}
 const CK_sum = cs => cs.reduce((a, c) => a + CK_COIN[c].cents, 0);
 const CK_row = (cs, px = 96, sides) => `<div class="ck-row">${cs.map((c, i) => `<span class="ck-c" data-i="${i}">${CK_coin(c, sides ? sides[i] : 'heads', px)}<b class="ck-lab"></b></span>`).join('')}</div>`;
 
@@ -578,6 +587,7 @@ function CK_run(kind) {
     const lower = Array.from({ length: L - 1 }, (_, k) => k + 1), rv = [];
     if (lower.length) { const picks = [lower.at(-1), CK_pickOf(lower)]; if (d.done) picks.push(CK_pickOf(lower)); picks.forEach(l => { const q = CK_pickOf(CK_genFor(kind, l).check()); rv.push({ ...q, lvl: l, review: true }); }); }
     const qs = [...mine]; rv.forEach((q, k) => qs.splice(Math.min(qs.length, 2 + k * 3), 0, q));   // the earlier-level ones mixed in
+    if (kind === 'coins') CK_headsCheck(qs);
     await each(qs.length, i => ask(qs[i], i, qs.length, 'Check', 'check'));
     const at = items.filter(x => x.part === 'Check' && x.lvl === L && !x.review), right = at.filter(x => x.ok).length, total = at.length, pct = total ? Math.round(right / total * 100) : 0;
     extra.dk = { kind, level: L, right, total, pct, daily: !!d.daily };
