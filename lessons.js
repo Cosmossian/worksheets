@@ -1357,7 +1357,7 @@ async function L_pad({ text, guide = true, fsMax = 150, H = 230, need = 0.45, la
     layout();
     const base = geo(0).base;
     let more = 0; const why = { missed: 0, off: 0, lines: 0, short: 0 };   // for Parent Review: what each "try again" was about, and ➕ taps
-    let strokes = [], cur = null, orange = new Set(), redo = 0, flagged = null, offLines = new Set(), caseAsked = '', lineTries = 0, lineFirst = null, lineLast = null;
+    let strokes = [], cur = null, orange = new Set(), redo = 0, flagged = null, offLines = new Set(), caseAsked = '', caseN = 0, lineTries = 0, lineFirst = null, lineLast = null;
     { const k = $('lsPad').querySelector('.ls-lsay'); if (k) k.onclick = () => say(L_LINES_SAY, 0.9); }
     try { const d = new Date().toDateString(); if (!guide && localStorage.getItem('study-lines-intro') !== d) { localStorage.setItem('study-lines-intro', d); setTimeout(() => say(L_LINES_SAY, 0.9), 400); } } catch (e) { }   // said once a day, the first time he writes
     $('lsFixO').onclick = () => { strokes = strokes.filter(st => !offLines.has(st)); offLines.clear(); $('lsFixO').hidden = true; draw(); setMsg('Now write those letters again. Keep them on the lines!', 'good'); };
@@ -1386,7 +1386,7 @@ async function L_pad({ text, guide = true, fsMax = 150, H = 230, need = 0.45, la
     };
     draw();
     const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * Wd / r.width, (e.clientY - r.top) * Ht / r.height]; };
-    const changed = () => { flagged = null; caseAsked = ''; offLines.clear(); if ($('lsFixO')) $('lsFixO').hidden = true; };
+    const changed = () => { flagged = null; caseAsked = ''; caseN = 0; offLines.clear(); if ($('lsFixO')) $('lsFixO').hidden = true; };
     let penId = null;
     cv.onpointerdown = e => { e.preventDefault(); if (e.pointerType === 'pen') L_usedPen = true; if ((L_usedPen && e.pointerType === 'touch') || (cur && penId !== e.pointerId)) return; penId = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (er) { } cur = [pt(e)]; strokes.push(cur); changed(); draw(); };
     cv.onpointermove = e => { if (!cur || e.pointerId !== penId) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (evs.length ? evs : [e]).forEach(ev => cur.push(pt(ev))); draw(); };
@@ -1464,9 +1464,9 @@ async function L_pad({ text, guide = true, fsMax = 150, H = 230, need = 0.45, la
       if (check && typeof hcCheck === 'function') {
         const dense = hcDense(strokes), rows = Array.from({ length: nRows }, (_, r) => ({ ...geo(r), pts: dense.filter(p => rowOf(p[1]) === r) }));
         const flags = hcCheck(rows, text), key = flags.map(f => f.ch + f.row + Math.round(f.x0)).join();
-        if (flags.length && caseAsked !== key) {   // ask once; Done again means "it's right" (the check can be wrong)
-          caseAsked = key; flagged = flags; draw();
-          const m = hcMessage(flags); setMsg(`${m} Fix it with ↶ Undo, or tap Done again if it’s right.`, 'try'); fb(m, 0.95); return;
+        if (flags.length && (caseAsked !== key || caseN < 2)) {   // ask twice (Dec 2: was once); Done a third time means "it's right" (the check can be wrong)
+          caseN = caseAsked === key ? caseN + 1 : 1; caseAsked = key; flagged = flags; draw();
+          const m = (caseN > 1 ? 'Look again! ' : '') + hcMessage(flags); setMsg(`${m} Fix it with ↶ Undo or 🧽 Eraser.${caseN > 1 ? ' If it really is right, tap Done again.' : ''}`, 'try'); fb(m, 0.95); return;
         }
         if (flags.length) return finishPad({ caseFlags: flags.map(f => `${f.ch} in “${f.word}” (${f.want === 'small' ? 'looked like a capital' : 'looked small'})`) });
       }

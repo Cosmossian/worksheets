@@ -80,12 +80,16 @@ function hcCheck(rows, text) {
   return out;
 }
 function hcMessage(flags) {
-  const f = flags[0], small = flags.filter(x => x.want === 'small'), cap = flags.filter(x => x.want === 'capital');
-  if (small.length) {
-    const ls = [...new Set(small.map(x => x.ch))];
-    return `Look at your ${ls.join(' and ')}. In “${small[0].word}”, ${ls.length > 1 ? 'they are small letters' : `${ls[0]} is a small letter`}. Small letters stay under the dashed line.`;
+  /* Dec 2, 2026 (Dylan: he wrote a small y for the uppercase Y; "it should tell him to make sure its an uppercase Y… it shouldn't be in the grass here").
+     Names the letter and says where it goes on the sky / grass / dirt lines. */
+  const small = flags.filter(x => x.want === 'small'), cap = flags.filter(x => x.want === 'capital');
+  const tail = ch => /[gjpqy]/.test(ch.toLowerCase());
+  if (cap.length) {
+    const f = cap[0], C = f.ch.toUpperCase();
+    return `Make sure it’s an uppercase ${C}! In “${f.word}”, the ${C} is a big letter. A big ${C} starts up in the sky, at the top line, and stops on the bottom line.${tail(C) ? ' Nothing goes down into the dirt.' : ''}`;
   }
-  return `“${cap[0].word}” starts with a capital ${cap[0].ch}. Make it tall, all the way up to the top line.`;
+  const f = small[0], c = f.ch.toLowerCase();
+  return `Make sure it’s a lowercase ${c}! In “${f.word}”, the ${c} is a small letter.${/[bdfhklt]/.test(c) ? '' : ` A small ${c} starts at the dashed line, in the grass${tail(c) ? ', and its tail goes down into the dirt' : ''}.`}`;
 }
 
 /* ---- Eraser + Undo history for the writing pads (Nov 9, 2026, Dylan: "add an eraser option in addition to the undo button") ----
