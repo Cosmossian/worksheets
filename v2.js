@@ -19,7 +19,7 @@
   const LS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const J = k => { try { return JSON.parse(LS(k) || 'null'); } catch (e) { return null; } };
   const PAGE = location.pathname.split('/').pop() || 'index.html';
-  const EMBED = new URLSearchParams(location.search).get('embed') === '1' && window.parent !== window;
+  const EMBED = ['1', 'review'].includes(new URLSearchParams(location.search).get('embed')) && window.parent !== window;   // Dec 2: Today page result boxes (embed=review) too, so no 🙋 I need help there
   try {
     const q = new URLSearchParams(location.search);
     if (q.has('v2')) {
