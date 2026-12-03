@@ -3884,7 +3884,9 @@ function renderKidHome() {
   { const fx = autoFixit(ymd(Date.now()), sheets); if (fx) sheets.push(fx); }
   { const fu = autoFixupNext(ymd(Date.now()), sheets); if (fu) sheets.push(fu); }   // Dec 1: ✏️ yesterday's misspelled words
   { const rl = autoRelearn(ymd(Date.now()), sheets); if (rl) sheets.push(rl); }
-  const fun = sheets.filter(a => FUN_TOOLS.includes(a.tool)); fun.forEach(a => sheets.splice(sheets.indexOf(a), 1));   // ⭐ Just for fun (Dec 1): not part of his day
+  const fun = sheets.filter(a => FUN_TOOLS.includes(a.tool)); fun.forEach(a => sheets.splice(sheets.indexOf(a), 1));
+  // Dec 3, 2026: school sheets the teacher marked OPTIONAL (data.optional): not part of his day, not locked, not counted, no brain break
+  const optSchool = sheets.filter(a => a.data && a.data.optional); optSchool.forEach(a => sheets.splice(sheets.indexOf(a), 1));   // ⭐ Just for fun (Dec 1): not part of his day
   $('kidMsg').textContent = words.length && sheets.length ? `First your worksheet${sheets.length > 1 ? 's' : ''}, then your ${words.length} sight word${words.length > 1 ? 's' : ''}. Take your time and try your best!` : words.length ? `Today you have ${words.length} word${words.length > 1 ? 's' : ''}. Take your time and try your best!` : sheets.length ? 'Here’s your work for today. Take your time and try your best!' : 'Nothing yet. Ask a grown-up to add today’s work.';
   $('kidWordsH').hidden = !(words.length && sheets.length);
   // On-screen worksheets assigned from the Worksheets page (done ones show their grade; Daily Steps counts today only)
@@ -3957,11 +3959,13 @@ function renderKidHome() {
   const opt = autoOptional();
   // ⭐ Just for fun (Dec 1): 📚 Did I read on my own? (every day) and just-for-fun worksheets like the ⭐ Puppet Show
   const rd = readingInfo(), funI = fun.map(a => ({ id: a.id, title: a.title, href: href(a), done: doneFor(a) }));
+  const optI = optSchool.map(a => ({ id: a.id, title: a.title.replace(/^📄\s*School[^·]*·\s*/, ''), href: href(a), done: doneFor(a) }));
+  const optHtml = optI.length ? `<h3 class="kid-h">📄 Optional from school <small>(only if you want to)</small></h3>` + optI.map(a => `<button type="button" class="kbtn opt${a.done ? ' done' : ''}" data-href="${esc(a.href)}"><span>${a.done ? '✓ ' : ''}${esc(a.title)}</span><small>${a.done ? 'Done! You can do it again.' : 'Optional: only if you want to'}</small></button>`).join('') : '';
   const rdLine = rd.today ? `✓ You read today! ⭐ ${rd.n} of ${rd.goal} stars` : `⭐ ${rd.n} star${rd.n === 1 ? '' : 's'} · tap if you read on your own`;
   const funHtml = `<h3 class="kid-h">⭐ Just for fun <small>(only if you want to)</small></h3><button type="button" class="kbtn opt${rd.today ? ' done' : ''}" data-href="reading.html"><span>📚 Did I read on my own?</span><small>${esc(rdLine)}</small></button>`
     + funI.map(a => `<button type="button" class="kbtn opt${a.done ? ' done' : ''}" data-href="${esc(a.href)}"><span>${a.done ? '✓ ' : ''}${esc(a.title)}</span><small>${a.done ? 'Done! You can do it again.' : 'Only if you want to'}</small></button>`).join('');
   $('kidOptional').hidden = false;
-  $('kidOptional').innerHTML = funHtml + (opt.length ? `<h3 class="kid-h">🎯 Extra practice <small>(optional)</small></h3>${opt.map(a => `<button type="button" class="kbtn opt${a.done ? ' done' : ''}" data-href="do.html?a=${encodeURIComponent(a.id)}"><span>${a.done ? '✓ ' : ''}${esc(a.title.replace(/^🎯\s*/, ''))}</span><small>${a.done ? 'Done! You can do it again.' : 'Only if you want to'}</small></button>`).join('')}` : '');
+  $('kidOptional').innerHTML = optHtml + funHtml + (opt.length ? `<h3 class="kid-h">🎯 Extra practice <small>(optional)</small></h3>${opt.map(a => `<button type="button" class="kbtn opt${a.done ? ' done' : ''}" data-href="do.html?a=${encodeURIComponent(a.id)}"><span>${a.done ? '✓ ' : ''}${esc(a.title.replace(/^🎯\s*/, ''))}</span><small>${a.done ? 'Done! You can do it again.' : 'Only if you want to'}</small></button>`).join('')}` : '');
   // sight words: the Start button, locked until the steps before it are done
   const ws = STAGES.find(st => st.k === 'words');
   $('kidWordsH').textContent = ws.label || 'Today’s sight words';
@@ -4014,7 +4018,7 @@ function renderKidHome() {
   $('kidDone').hidden = true;
   // v2 (Nov 29, 2026): the same day, drawn as one path with one big Next (renderKidHomeV2). Everything above still runs, so the order,
   // the locks, the automatic Friday / Money / Clock / Extra help items and what counts as done are exactly v1's.
-  window.__kidDay = { sheets, words, fin, wordsDone, wordsTodo, total, nDone, href, href2, doneFor, doneLine, stageOf, chores: ch, opt, fun: funI, reading: rd, rdLine };
+  window.__kidDay = { sheets, words, fin, wordsDone, wordsTodo, total, nDone, href, href2, doneFor, doneLine, stageOf, chores: ch, opt, fun: [...optI.map(a => ({ ...a, title: '📄 Optional: ' + a.title })), ...funI], reading: rd, rdLine };
   if (window.STUDY_V2) renderKidHomeV2(); else $('kidV2').hidden = true;
   // Dec 3, 2026: 🧠 Brain Break between subjects (brainbreak.js). His path in order: each worksheet subject (ELA, Math, Phonics…), then
   // Extra help, Quiz, Test, sight words, Mastered Words Test, Money and time. When one is all done and more is still to come, a 1½-minute

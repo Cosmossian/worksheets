@@ -362,7 +362,7 @@ const LT = {
       '2026-11-16': { note: 'Same letter grid and words as the school word search “o_e /ō/” (UFLI Lesson 56).', set: () => ({ heading: 'o_e /ō/', pattern: 'o_e', words: 'hole, rode, home, rose, those, phone, close, stove, globe', grid: 'QTCMAHOLEOHF\nRHLWGDXXNHRC\nDOOSXPGLOBER\nTSSTIHLPMIRO\nZEEOEORPSKQD\nLFBVANSHOMEE\nKREEBEHROSEK\nBWSQQHRBZTWF' }) },
       '2026-11-18': { note: 'Same letter grid and words as the school word search “VCe Review” (UFLI Lesson 57).', set: () => ({ heading: 'VCe Review', pattern: 'VCe', words: 'home, theme, eve, time, same, here, ride', grid: 'EPVRRZGHOMER\nTXKCIAJQKKNZ\nABTHDTCSRSJK\nOTHEEGIVXAKD\nEIERVHLFFMQQ\nVMMETTSFFEBJ\nEEEJMYNAUBZE\nFNQSAMNNNCJS' }) },
       '2026-12-01': { note: 'Same letter grid and words as the school word search “_ce /s/” (UFLI Lesson 60). Words go across, down and diagonally, and some go backward (PRICE reads up).', set: () => ({ heading: '_ce /s/ Word Search', pattern: 'ce', words: 'face, ice, nice, price, slice', grid: 'UFACEDAXIH\nHEXDVXRCSN\nBACGHQTAIR\nGWUWRNHOCS\nSLICEIZAEY\nZFWNEKIEGE\nYKDCCMDLLC\nTIIZBXORDI\nMNCRJUTLSR\nGWCBVHYJCP', any: true }) },
-      '2026-12-03': { note: 'Same letter grid and words as the school word search “_ge /j/” (UFLI Lesson 61). Words go across, down and diagonally (HUGE goes up on a slant).', set: () => ({ heading: '_ge /j/', pattern: 'ge', words: 'cage, page, huge, age, stage', grid: 'QCAGENZJLJ\nFYWWRVIDAH\nMXNIQZKUPV\nXMERBEZGAE\nWRRZVGKRGD\nSTAGEWUCEJ\nNCQGPUTEVZ\nNQUKANLSBE\nYHXLBPLSYG\nAMHDRGHQLA', any: true }) }
+      '2026-12-03': { optional: true, note: 'OPTIONAL on the teacher’s list, so it shows under “📄 Optional from school” on his day (not locked, not counted). Same letter grid and words as the school word search “_ge /j/” (UFLI Lesson 61). Words go across, down and diagonally (HUGE goes up on a slant).', set: () => ({ heading: '_ge /j/', pattern: 'ge', words: 'cage, page, huge, age, stage', grid: 'QCAGENZJLJ\nFYWWRVIDAH\nMXNIQZKUPV\nXMERBEZGAE\nWRRZVGKRGD\nSTAGEWUCEJ\nNCQGPUTEVZ\nNQUKANLSBE\nYHXLBPLSYG\nAMHDRGHQLA', any: true }) }
     },
     own: () => { const c = { heading: 'Long a: a_e', pattern: 'a_e', words: 'cake, game, lake, name, plate, snake, gate, wave', grid: '' }; c.grid = L_makeSearch(L_list(c.words)); return c; },
     fields: () => [
@@ -1030,7 +1030,7 @@ function L_snapshotDay(t, day) {
   const st = state[t] || {}, have = st.schools && st.schools[day];
   const c = have ? have : (() => { const x = sc.set(); if (L.prefill) L.prefill(x); return x; })();
   const d = L.data(c), need = L.check(d) || (sc.need ? sc.need(c) : '');
-  return { title: L_schoolTag(day) + L.title(c), data: { ...d, exact: true, schoolDay: day }, ok: !need, need };
+  return { title: L_schoolTag(day) + L.title(c), data: { ...d, exact: true, schoolDay: day, ...(sc.optional ? { optional: true } : {}) }, ok: !need, need };   // Dec 3: optional: true = the teacher marked it OPTIONAL
 }
 function L_build(t) { const L = LT[t], s = L_st(t), d = L.data(L_cur(t)); return L.print(d, s.mode === 'school'); }
 function L_defaults() { return Object.fromEntries(L_IDS.map(k => [k, { mode: 'school', day: L_days(k).at(-1), schools: {}, own: LT[k].own() }])); }

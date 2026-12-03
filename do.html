@@ -620,7 +620,7 @@ const seedOf = words => words.join('').split('').reduce((a, c) => a + c.charCode
 const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A', '#6366F1', '#D97706'];
 </script>
 <script src="handcheck.js?v=3"></script>
-<script src="lessons.js?v=48"></script>
+<script src="lessons.js?v=49"></script>
 <script src="learnw.js?v=2"></script>
 <script src="science.js?v=9"></script>
 <script src="rain.js?v=1"></script>
@@ -2222,11 +2222,13 @@ async function autoSchoolHere() {
   let added = 0;
   const add = (o) => { list.push({ id: (Date.now() + list.length).toString(36), at: Date.now(), auto: true, ...o }); added++; };
   L_IDS.forEach(t => { const L = LT[t], sc = L && L.schools && L.schools[today]; if (!sc || skip.has(`${t}@${today}`)) return;
+    // Dec 3: a school sheet marked optional after it was already on his list → mark that one optional too
+    if (sc.optional) list.forEach(a => { if (a.tool === t && a.data && a.data.exact && dayOfA(a) === today && !a.data.optional) { a.data = { ...a.data, optional: true }; added++; } });
     if (list.some(a => a.tool === t && a.data && a.data.exact && dayOfA(a) === today)) return;
     try {
       const c = sc.set(); try { if (L.prefill) L.prefill(c); } catch (e) { }
       const d = L.data(c), need = L.check(d) || (sc.need ? sc.need(c) : ''); if (need) return;
-      add({ tool: t, title: L_schoolTag(today) + L.title(c), day: today, data: { ...d, exact: true, schoolDay: today } });
+      add({ tool: t, title: L_schoolTag(today) + L.title(c), day: today, data: { ...d, exact: true, schoolDay: today, ...(sc.optional ? { optional: true } : {}) } });
     } catch (e) { console.warn('autoschool', t, e); }
   });
   (typeof L_PLANNED === 'undefined' ? [] : L_PLANNED).forEach(p => {
