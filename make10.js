@@ -192,28 +192,34 @@ LT.make10.run = () => {
 };
 /* the lesson: 1) make-10 partners, 2) count the empty boxes (4 needs 6, 8 needs 2), 3) ten and some more (10 + 4 = 14) */
 async function M10_learn(mark, P) {
+  /* Dec 3, 3:30 PM: he got "stuck for 5 minutes" here (last thing said "12"). Now: no wait on the voice can last more than a few seconds
+     (sayT), each screen shows "Step N of 4" (so the stuck check sees him moving on), and if anything goes wrong the lesson just ends. */
+  const sayT = (t, rate = 0.9, cap = 2500 + t.length * 90) => Promise.race([say(t, rate), wait(cap)]);
+  let stepN = 0;
+  try {
   const nextBtn = (t = 'Next →') => new Promise(r => { $('io').innerHTML = `<div class="row acts"><button class="btn big primary" id="lnx">${t}</button></div>`; $('lnx').onclick = r; });
-  const scr = (sub, html) => { app.innerHTML = L_exactTag() + head(sub) + html + '<div class="message" id="msg"></div><div id="io"></div>'; };
+  const scr = (sub, html) => { stepN++; app.innerHTML = L_exactTag() + head(sub) + `<div class="count">Step ${stepN} of 4</div>` + html + '<div class="message" id="msg"></div><div id="io"></div>'; };
   // 1. partners
   scr('Make-10 partners: these pairs always make 10.', `<div class="m10-pairs">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<div class="m10-pair" style="animation-delay:${n * 0.25}s">${M10_frame([...M10_cells(n)].map((c, k) => k < n ? 'a' : 'b'), { small: true })}<b>${n} + ${10 - n}</b></div>`).join('')}</div>`);
   setMsg('Blue dots + red dots = 10. Every time!');
-  await say('These pairs make 10. One and nine. Two and eight. Three and seven. Four and six. Five and five. Six and four. Seven and three. Eight and two. Nine and one.', 0.85);
+  await sayT('These pairs make 10. One and nine. Two and eight. Three and seven. Four and six. Five and five. Six and four. Seven and three. Eight and two. Nine and one.', 0.85);
   await nextBtn();
   // 2. count the empty boxes
   for (const n of [4, 8]) {
     scr('How many more make 10? Count the EMPTY boxes!', `<div class="ls-add">${n}<i>+</i><span class="m10-bx now">?</span><i>=</i>10</div><div class="m10-row">${M10_frame(M10_cells(n), { id: 'lf' })}</div>`);
-    setMsg(`${n} dots. Let’s count the empty boxes.`); await say(`${n} dots. How many more make 10? Count the empty boxes with me.`, 0.9);
-    for (let k = n; k < 10; k++) { const c = $('lf').children[k]; c.innerHTML = `<i class="b pop"></i><span class="m10-num">${k - n + 1}</span>`; await say(String(k - n + 1), 1); await wait(350); }
+    setMsg(`${n} dots. Let’s count the empty boxes.`); await sayT(`${n} dots. How many more make 10? Count the empty boxes with me.`, 0.9);
+    for (let k = n; k < 10; k++) { const c = $('lf').children[k]; c.innerHTML = `<i class="b pop"></i><span class="m10-num">${k - n + 1}</span>`; sayT(String(k - n + 1), 1); await wait(1000); }
     app.querySelector('.m10-bx').textContent = String(10 - n); app.querySelector('.m10-bx').classList.add('ok');
-    setMsg(`${n} needs ${10 - n} more to make 10!`, 'good'); await say(`${n} needs ${10 - n} more to make 10. ${n} and ${10 - n} make 10.`, 0.9);
+    setMsg(`${n} needs ${10 - n} more to make 10!`, 'good'); await sayT(`${n} needs ${10 - n} more to make 10. ${n} and ${10 - n} make 10.`, 0.9);
     await nextBtn();
   }
   // 3. ten and some more
   scr('Ten and some more: a full ten-frame is 10.', `<div class="ls-add">10<i>+</i>4<i>=</i><span class="m10-bx now" id="lt">?</span></div><div class="m10-row">${M10_frame(M10_cells(10))}${M10_frame(M10_cells(0), { id: 'l4' })}</div>`);
-  setMsg('A full ten-frame is 10. Now count on: 11, 12, 13, 14.'); await say('A full ten frame is 10. Don’t count it again! Start at 10 and count on.', 0.9);
-  for (let k = 0; k < 4; k++) { $('l4').children[k].innerHTML = '<i class="b pop"></i>'; $('lt').textContent = String(11 + k); await say(String(11 + k), 1); await wait(350); }
-  $('lt').classList.add('ok'); setMsg('10 + 4 = 14. Ten and four is fourteen!', 'good'); await say('Ten plus four is fourteen. Ten and some more is a teen number!', 0.9);
+  setMsg('A full ten-frame is 10. Now count on: 11, 12, 13, 14.'); await sayT('A full ten frame is 10. Don’t count it again! Start at 10 and count on.', 0.9);
+  for (let k = 0; k < 4; k++) { $('l4').children[k].innerHTML = '<i class="b pop"></i>'; $('lt').textContent = String(11 + k); sayT(String(11 + k), 1); await wait(1000); }
+  $('lt').classList.add('ok'); setMsg('10 + 4 = 14. Ten and four is fourteen!', 'good'); await sayT('Ten plus four is fourteen. Ten and some more is a teen number!', 0.9);
   await nextBtn('I’m ready to practice →');
+  } catch (e) { console.warn('make10 lesson', e); }
   mark(P, 'Watched the lesson', true, '', '', null, { text: 'He watched the Make 10 lesson: make-10 partners, counting the empty boxes (4 needs 6, 8 needs 2), and 10 + 4 = 14.' }, ['watched']);
 }
 
