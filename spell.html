@@ -2613,8 +2613,13 @@ function practiceListDone() {
 /* ---- The check: the word is said (and used in a sentence), never shown; no help, no right/wrong until the end ---- */
 let typed = '';
 /* Sight Word Practice with today's words (do.html's sight worksheet, full screen over this page) before the check */
+/* Dec 3, 2026 (Dylan: if he reloads, will he lose his progress?): Learn My Words already picks up at the word and step he was on
+   (do.html sheet-progress, id daily-<day>). This adds: if he already FINISHED Learn My Words (or the warm-up) today and the page was
+   reloaded before the quiz, he goes straight on instead of doing it again. */
+function doneTodayRec(id) { const d = store('spell-daily') || {}, since = d.resetAt || 0; return allLog('sheet-log').filter(r => r.aid === id && r.t > since && new Date(r.t).toDateString() === new Date().toDateString()).sort((a, b) => b.t - a.t)[0] || null; }
 function dailySheet() {
   const words = daily.words.map(w => w.toLowerCase()), day = ymd(Date.now());
+  if (daily.learn && !TESTDAY()) { const r = doneTodayRec('daily-' + day); if (r && r.tool === 'learnw') { daily.sheetDone = true; daily.sheetRec = r; return readyForCheck(); } }
   if (daily.learn) {
     store('study-sheet-daily', { id: 'daily-' + day, tool: 'learnw', title: '📖 Learn My Words', at: Date.now(),
       data: { words: learnPlan(daily.words), silly: !settings.sillyOff, tips: settings.mouthTips || [], hear: !!settings.hearOn, mic: daily.micWanted } });
@@ -2664,7 +2669,7 @@ function dailyWarmup(ws) {
 }
 function readyForCheck() {
   if (daily.sheet && !daily.sheetDone) return dailySheet();
-  if (!daily.warmDone && !daily.only) { daily.warmDone = true; const ws = warmupWords(); if (ws.length) return dailyWarmup(ws); }
+  if (!daily.warmDone && !daily.only) { daily.warmDone = true; if (!TESTDAY() && doneTodayRec('warmup-' + ymd(Date.now()))) { /* finished earlier today (reloaded) */ } else { const ws = warmupWords(); if (ws.length) return dailyWarmup(ws); } }
   daily.phase = 'check'; daily.i = 0; daily.results = [];
   const o = [...daily.words];   // mixed up, like a real test
   for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
