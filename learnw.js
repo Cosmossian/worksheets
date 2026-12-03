@@ -309,10 +309,28 @@ function SW_learn() {
     // then write it on the lines with his pencil (long days: trace first)
     const lines = async () => {
       if (x.full) {
-        app.innerHTML = head(`Trace <b>${esc(x.w)}</b> on the lines. Say each letter as you trace it.`) + SW_count(i, n) + '<div id="lsPad"></div>';
-        say('Trace it on the lines. Say each letter as you trace it.', 0.9);
-        const tr = await L_pad({ text: x.w, guide: true, fsMax: 130, check: false });
-        mark(x.w, 'Trace it', true, '', '', null, { img: tr.img, text: `Tracing “${x.w}”.${L_padNote(tr, true)}` }, []); L_free();
+        /* Dec 3, 2026 (Dylan: "he doesn't say it, he skips over until I tell him to… I'm tired of micromanaging him"): the microphone listens
+           while he traces. If it didn't hear him saying the letters, he traces it again ("I didn't hear you say the letters…"); the second
+           time always counts. A dead microphone (pure silence) never makes him redo it. Parent Review notes whether he said them. */
+        let said = null;
+        for (let k = 0; k < 2; k++) {
+          app.innerHTML = head(k ? `Trace <b>${esc(x.w)}</b> again, and this time say each letter OUT LOUD as you trace it! 🗣️` : `Trace <b>${esc(x.w)}</b> on the lines. Say each letter as you trace it.`) + SW_count(i, n)
+            + '<div class="sw-saymeter" id="swSM"><span>🎤 Say each letter!</span><i><b id="swSMf"></b></i></div><div class="message" id="msg"></div><div id="lsPad"></div>';
+          const m = d.mic !== false ? await getMic() : null;
+          await say(k ? 'Trace it again. This time, say each letter out loud as you trace it!' : 'Trace it on the lines. Say each letter as you trace it.', 0.9); await quiet();
+          let voiced = 0, peak = 0, th = 0;
+          if (m) { if (m.ctx.state === 'suspended') { try { await m.ctx.resume(); } catch (e) { } } const room = []; for (let q = 0; q < 10; q++) { room.push(micLevel()); await wait(40); } room.sort((p1, p2) => p1 - p2); th = Math.max(sens().min * 1.5, Math.min(sens().min * 10, (room[5] || 0) * 1.6)); }
+          const need = Math.min(1800, 220 * x.w.length);
+          const tick = m ? setInterval(() => { if (canTalk && speechSynthesis.speaking) return; const l = micLevel(); if (l > peak) peak = l; if (l > th) voiced += 50; const f = $('swSMf'); if (f) f.style.width = Math.min(100, voiced / need * 100) + '%'; }, 50) : null;
+          const tr = await L_pad({ text: x.w, guide: true, fsMax: 130, check: false });
+          if (tick) clearInterval(tick);
+          said = !m ? null : peak === 0 ? null : voiced >= need;
+          mark(x.w, 'Trace it', true, '', '', null, { img: tr.img, text: `Tracing “${x.w}”.${L_padNote(tr, true)}${said === true ? ' 🗣️ He said the letters out loud.' : said === false ? ' 🤐 He didn’t say the letters out loud.' : m && peak === 0 ? ' (The microphone gave no sound, so saying wasn’t checked.)' : ''}${k ? ' (second time)' : ''}` }, []); L_free();
+          if (said !== false || k === 1) break;
+          setMsg('I didn’t hear you say the letters. Let’s trace it again and say each one out loud!', 'try');
+          await fb('I didn’t hear you say the letters. Let’s trace it again, and say each one out loud!', 0.95); await wait(600);
+        }
+        if (said === false) (extra.notSaid = extra.notSaid || []).push(x.w);
       }
       /* Dec 2, 2026 (Dylan: "the cover and write portion… is showing him the word still, he can still scroll up and see it"): the word stays
          covered here too (it was in the heading and above the lines). He can hear it; after Done the word shows next to his writing to check. */
