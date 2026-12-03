@@ -1980,11 +1980,14 @@ LT.heart.run = () => {
         const mine = [...on].sort((a, b) => a - b), pick = L.map((c, i) => (on.has(i) ? '|' : '') + c).join(''); picks.push(pick);
         if (mine.join() === ends.join()) { setMsg('Yes! Those are the sounds!', 'good'); fb('Yes!', 1); $('chk').disabled = true; $('sp').onclick = null; nextUp(1200).then(res); return; }
         tries++; shakeEl($('sp'));
-        if (tries >= 2) { on = new Set(ends); draw(); setMsg(`It’s ${parts.map(p => p.t).join(' | ')}. Look, then tap Check.`, 'try'); slow(); }
+        // Dec 3 (Dylan, after "yo|ur" for y|our): the first miss gets a hint and a free retry (right on the 2nd try still counts)
+        const hp = parts.find(p => p.heart && p.t.length > 1);
+        if (tries >= 3) { on = new Set(ends); draw(); setMsg(`It’s ${parts.map(p => p.t).join(' | ')}. Look, then tap Check.`, 'try'); slow(); }
+        else if (tries === 1) { const h = mine.length + 1 !== parts.length ? `It needs ${parts.length} boxes.` : 'Almost!'; const tip = hp ? ` The tricky ♥ part is “${hp.t}”: keep ${hp.t.split('').join(', ')} together in one box.` : ' Say it slowly. Where does each sound stop?'; setMsg(`${h}${tip} Try again!`, 'try'); say(`${h}${hp ? ` The tricky heart part is ${hp.t}. Keep those letters together.` : ''} Try again!`, 0.92); }
         else setMsg(mine.length + 1 !== parts.length ? `It needs ${parts.length} boxes. Say it slowly and try again.` : 'Not quite. Say it slowly. Where does each sound stop?', 'try');
       };
     });
-    mark('Map the Word', w, tries === 0, picks[0], parts.map(p => p.t).join('|'), null, { text: `He split “${w}” into its sounds.` }, picks);
+    mark('Map the Word', w, tries <= 1, picks[0], parts.map(p => p.t).join('|'), null, { text: `He split “${w}” into its sounds.${tries === 1 ? ' (right on the free 2nd try, after the hint)' : ''}` }, picks);
     const hearts = parts.map((p, i) => p.heart ? i : -1).filter(i => i >= 0);
     if (hearts.length && hearts.length < parts.length) {
       const sel = new Set(), hp = []; let t2 = 0;

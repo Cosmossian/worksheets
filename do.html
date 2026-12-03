@@ -622,7 +622,7 @@ const seedOf = words => words.join('').split('').reduce((a, c) => a + c.charCode
 const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A', '#6366F1', '#D97706'];
 </script>
 <script src="handcheck.js?v=3"></script>
-<script src="lessons.js?v=49"></script>
+<script src="lessons.js?v=50"></script>
 <script src="learnw.js?v=3"></script>
 <script src="science.js?v=9"></script>
 <script src="rain.js?v=1"></script>
@@ -2113,7 +2113,7 @@ function showResults() {
   if (A.tool === 'weather') return weatherResults();
   if (A.tool === 'mtest') return mtestResults();
   onKey = null; partIdx = PARTS.length; renderProg(); document.body.classList.remove('inpart'); window.scrollTo(0, 0);
-  const G = items.filter(x => !x.free), right = G.filter(x => x.ok).length, n = G.length, graded = n >= 2;   // Look & Say isn't graded
+  const G = items.filter(x => !x.free), right = G.filter(x => x.ok).length, n = G.length, graded = n >= 8;   // Look & Say isn't graded. Dec 3 (Dylan): under 8 graded answers → no letter grade, just "3 of 5 right" (one slip made a D)
   const g = graded ? gradeFor(right, n) : null;
   // spelling words he missed anywhere → the on-screen Fix-Up
   const missed = [];
@@ -2127,7 +2127,7 @@ function showResults() {
   const fixHref = `fixup.html?w=${encodeURIComponent(missed.map(m => `${m.word}:${m.typed}`).join('|'))}&from=${encodeURIComponent(A.title)}`;
   const doneHref = HOME;
   app.innerHTML = `<div class="part-title"><h2>You finished ${esc(A.title)}!</h2><p>${A.tool === 'steps' ? 'Every step is done.' : A.tool === 'eagles' && extra.count != null ? `You had ${extra.count} eagle${extra.count === 1 ? '' : 's'}.` : ''}</p></div>
-    ${g ? `<div class="grade"><span class="letter" style="background:${g.color}">${g.letter}</span><span class="pct">${g.pct}%<small>${right} of ${n} right the first time</small></span></div><p class="grade-msg">${esc(g.msg)}</p>` : A.tool === 'steps' ? `<div>${STAR('#FACC15')}${STAR('#FACC15')}${STAR('#FACC15')}</div>` : ''}
+    ${!g && n ? `<div class="grade"><span class="pct">${right} of ${n}<small>right the first time</small></span></div>` : ''}${g ? `<div class="grade"><span class="letter" style="background:${g.color}">${g.letter}</span><span class="pct">${g.pct}%<small>${right} of ${n} right the first time</small></span></div><p class="grade-msg">${esc(g.msg)}</p>` : A.tool === 'steps' ? `<div>${STAR('#FACC15')}${STAR('#FACC15')}${STAR('#FACC15')}</div>` : ''}
     ${stars}
     ${wrong.length ? `<div class="part-title"><h2 style="font-size:22px">Let’s look at what to fix</h2></div><div class="sumlist">${wrong.map(x => `<div class="res no"><span class="mark">✗</span><div><div class="his">${esc(x.part)}: ${esc(x.label)}</div>${x.typed ? `<div class="his">You put <s>${esc(x.typed)}</s></div>` : ''}<div class="w">${esc(x.answer)}</div></div></div>`).join('')}</div>` : ''}
     ${partSum.length > 1 ? `<div class="sumlist">${partSum.map(([k, v]) => `<div class="sum"><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('')}</div>` : ''}

@@ -3134,7 +3134,7 @@ async function renderReview(noPull) {
         return `<div class="rv-sec"><h4>Sight word check${tryTag('check:' + x.id)}<span>${esc(timeOf(x.t))} · ${g.pct}% ${g.letter} · ${right} of ${x.results.length} right${x.sent ? ' · emailed ✓' : ''}</span></h4><div class="ln">${wordList(x.results)}${fxBtn(x.results.filter(r => !r.ok).map(r => ({ w: String(r.word).toLowerCase(), his: String(r.typed || '').toLowerCase() })))}</div>${seeAll(answerRows(x.results.map(r => ({ part: 'Check', label: r.word, ok: r.ok, answer: r.word, shown: { text: 'He heard the word and a sentence. The word wasn’t shown.' }, picks: [r.typed] }))), '', 'check:' + x.id)}</div>`; }
       if (it.kind === 'sheet') {
         const wrong = (x.items || []).filter(r => !r.ok);
-        return `<div class="rv-sec"><h4>${esc(x.title)}${bugTag(x.aid)}${tryTag('sheet:' + x.id)}<span>${esc(timeOf(x.t))}${x.grade ? ` · ${x.grade.pct}% ${x.grade.letter} · ${x.right} of ${x.of} right the first time` : ' · done'}${x.sent ? ' · emailed ✓' : ''}</span></h4>
+        return `<div class="rv-sec"><h4>${esc(x.title)}${bugTag(x.aid)}${tryTag('sheet:' + x.id)}<span>${esc(timeOf(x.t))}${x.grade ? ` · ${x.grade.pct}% ${x.grade.letter} · ${x.right} of ${x.of} right the first time` : x.of ? ` · ${x.right} of ${x.of} right the first time` : ' · done'}${x.sent ? ' · emailed ✓' : ''}</span></h4>
           ${wrong.length ? `<div class="ln">${wrong.map(r => `<span class="no">✗ ${esc(r.part)}: ${esc(r.label)}${r.typed ? ` (put “${esc(r.typed)}”)` : ''} → ${esc(r.answer)}</span>`).join(' · ')}</div>` : (x.items || []).length ? '<div class="ln"><span class="ok">Everything right the first time ✓</span></div>' : ''}
           ${x.extra && x.extra.marks ? `<div class="ln">Quarters: ${x.extra.marks.map((m, i) => `${i + 1} ${m === 'has' ? '🦅' : '✗'}`).join(' · ')}</div>` : ''}
           ${(x.missed || []).length && x.tool !== 'fixup' ? `<div class="ln">Misspelled: ${x.missed.map(m => `${esc(m.word)}${m.typed && m.typed.toLowerCase() !== String(m.word).toLowerCase() ? ` (<s>${esc(m.typed)}</s>)` : ''}`).join(', ')}${fxBtn(x.missed.map(m => ({ w: String(m.word).toLowerCase(), his: String(m.typed || '').toLowerCase() })))}</div>` : ''}
@@ -4012,7 +4012,7 @@ function renderKidHome() {
   $('kidMicSlot').hidden = !wordsTodo || wLocked;
   $('kidWordsBox').hidden = !wordsTodo;
   const href2 = a => a.tool === 'weather' ? '#weather' : href(a);
-  const doneLine = (a, d) => { const g = d.grade; return g ? `${g.letter} (${g.pct}%)` : a.tool === 'weather' ? `day ${d.extra && d.extra.day} done today` : ''; };
+  const doneLine = (a, d) => { const g = d.grade; return g ? `${g.letter} (${g.pct}%)` : d.of ? `${d.right} of ${d.of}` : a.tool === 'weather' ? `day ${d.extra && d.extra.day} done today` : ''; };
   const shelf = [...(wordsDone ? [(() => { const r = today.at(-1), g = r.grade || gradeFor(r.results.filter(x => x.ok).length, r.results.length);
       return `<button type="button" class="kbtn done" data-again="#words" data-title="${esc('📝 Today’s sight words')}" data-line="${esc(`${g.letter} (${g.pct}%)`)}"><span>📝 Today’s sight words</span><small>Done! ⭐ ${esc(`${g.letter} (${g.pct}%)`)}</small><i class="stamp" aria-hidden="true">⭐</i></button>`; })()] : []),
     ...fin.map(a => { const d = doneFor(a), line = doneLine(a, d);
