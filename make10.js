@@ -192,6 +192,16 @@ function MG_rover(w = 320) {   // our own drawing: an astronaut driving a moon r
     <circle cx="168" cy="70" r="15" fill="#F8FAFC" stroke="#374151" stroke-width="3"/><path d="M160 66 h16 v8 h-16 z" fill="#F59E0B" stroke="#374151" stroke-width="2"/><rect x="155" y="84" width="26" height="14" rx="4" fill="#F8FAFC" stroke="#374151" stroke-width="3"/>
     ${[112, 150, 188, 222].map(x => `<circle cx="${x}" cy="124" r="15" fill="#4B5563" stroke="#111827" stroke-width="3"/><circle cx="${x}" cy="124" r="5" fill="#D1D5DB"/>`).join('')}</svg>`;
 }
+/* Dec 3, 2026 (Dylan, after he put the caption in the heading spot and the heading in the text spot: "fix it moving forward"):
+   each empty spot is a faint outline of what goes there, with no words: the title = one big bar in the middle, a heading = one
+   medium bar on the left, text = many thin lines, the photo = a picture frame, a caption = one short thin line hugging the photo. */
+function MG_ghost(k) {
+  if (k === 'title') return '<span class="mg-gh t"><i></i></span>';
+  if (k === 'heading') return '<span class="mg-gh h"><i></i></span>';
+  if (k === 'text') return '<span class="mg-gh x"><i></i><i></i><i></i><i></i><i style="width:60%"></i></span>';
+  if (k === 'photo') return '<span class="mg-gh p"><svg viewBox="0 0 120 70" width="150"><rect x="2" y="2" width="116" height="66" rx="6" fill="none" stroke="#CBD5E1" stroke-width="4"/><circle cx="34" cy="24" r="9" fill="#CBD5E1"/><path d="M8 64 L44 34 L66 52 L84 38 L114 64 Z" fill="#CBD5E1"/></svg></span>';
+  return '<span class="mg-gh c"><i></i></span>';
+}
 const MG_parse = s => L_lines(s).map(l => { const i = l.indexOf('|'); if (i < 0) return null; const k = l.slice(0, i).trim().toLowerCase(), t = l.slice(i + 1).trim(); return MG_KINDS.includes(k) ? { k, t } : null; }).filter(Boolean);
 const MG_piece = (p, big = false) => p.k === 'photo' ? `<span class="mg-p photo">${MG_rover(big ? 300 : 210)}</span>` : `<span class="mg-p ${p.k}">${L_esc(p.t)}</span>`;
 
@@ -222,7 +232,7 @@ LT.magazine.print = (d, exact) => L_sheetOf(nameDate() + title(d.heading, 'Cut o
 
 LT.magazine.run = () => {
   const d = SD, P = d.pieces, slots = P.map(p => p.k), placed = new Set();
-  const page = (hl = null) => `<div class="mg-page" id="mgPage">${slots.map((k, i) => `<div class="mg-slot ${k}${placed.has(i) ? ' in' : ''}${hl === i ? ' hl' : ''}" data-h="${i}">${placed.has(i) ? MG_piece(P[i]) : `<span class="mg-ghost">${k === 'photo' ? '🖼️' : k === 'title' ? 'Aa' : k === 'heading' ? 'Aa' : '≡'}</span>`}</div>`).join('')}</div>`;
+  const page = (hl = null) => `<div class="mg-page" id="mgPage">${slots.map((k, i) => `<div class="mg-slot ${k}${placed.has(i) ? ' in' : ''}${hl === i ? ' hl' : ''}" data-h="${i}">${placed.has(i) ? MG_piece(P[i]) : MG_ghost(k)}</div>`).join('')}</div>`;
   const placeP = async () => {
     const order = L_shuf(P.map((_, i) => i));
     await each(order.length, j => new Promise(async done => {
@@ -276,10 +286,17 @@ if (L_IN_DO) { const st = document.createElement('style'); st.textContent = `
   .m10-bond svg line { stroke:var(--ink); stroke-width:3; } .m10-bond > div { display:flex; gap:20px; font:700 clamp(34px,6vw,52px) Fredoka,sans-serif; }
   .mg-page { background:#FFFBF2; color:#1F2937; border:3px solid #CBD5E1; border-radius:12px; padding:14px; max-width:640px; margin:10px auto; display:flex; flex-direction:column; gap:10px; }
   .mg-slot { border:3px dashed #94A3B8; border-radius:10px; min-height:54px; display:grid; place-items:center; padding:6px 10px; transition:background .2s; }
-  .mg-slot.text { min-height:110px; } .mg-slot.photo { min-height:130px; } .mg-slot.heading { align-self:flex-start; width:60%; } .mg-slot.caption { min-height:50px; }
+  .mg-slot.text { min-height:110px; } .mg-slot.photo { min-height:130px; } .mg-slot.heading { align-self:flex-start; width:60%; } .mg-slot.caption { min-height:40px; }
   .mg-slot.over { background:#DBEAFE; border-color:#3B82F6; } .mg-slot.in { border-style:solid; border-color:transparent; }
   .mg-slot.hl { border-color:#F59E0B; border-style:solid; box-shadow:0 0 0 6px rgba(245,158,11,.35); background:#FEF3C7; }
-  .mg-ghost { font:700 26px Fredoka,sans-serif; color:#CBD5E1; }
+  .mg-gh { display:flex; flex-direction:column; gap:7px; width:100%; } .mg-gh i { display:block; border-radius:6px; background:#E2E8F0; }
+  .mg-gh.t { align-items:center; } .mg-gh.t i { width:70%; height:26px; background:#FED7AA; }
+  .mg-gh.h i { width:55%; height:18px; background:#FDE2C4; }
+  .mg-gh.x i { width:100%; height:8px; }
+  .mg-gh.p { align-items:center; } .mg-gh.c { align-items:center; } .mg-gh.c i { width:70%; height:7px; }
+  .mg-slot.photo:not(.in) + .mg-slot.caption, .mg-slot.photo + .mg-slot.caption { margin-top:-10px; border-top-style:none; border-top-left-radius:0; border-top-right-radius:0; }
+  .mg-slot.photo:has(+ .mg-slot.caption) { border-bottom-left-radius:0; border-bottom-right-radius:0; }
+  .mg-slot.photo { background:#F8FAFC; } .mg-slot.caption { background:#F8FAFC; }
   .mg-p { display:block; color:#1F2937; } .mg-p.title { font:700 clamp(26px,4.4vw,38px) Fredoka,sans-serif; color:#9A3412; text-align:center; }
   .mg-p.heading { font:700 clamp(20px,3vw,26px) Fredoka,sans-serif; color:#C2410C; } .mg-p.text { font:400 clamp(16px,2.3vw,20px)/1.5 Andika,sans-serif; }
   .mg-p.caption { font:400 italic clamp(15px,2.1vw,18px)/1.4 Andika,sans-serif; } .mg-p.photo svg { display:block; max-width:100%; height:auto; border-radius:8px; }
