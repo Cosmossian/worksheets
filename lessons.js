@@ -558,6 +558,14 @@ function L_optFind(id) {   // opt-<kind>-<k>-<YYYY-MM-DD> → { pack, item, day 
   const pack = L_OPT_PACKS[m[1]], item = pack && pack.items.find(x => x.k === m[2]); return item ? { pack, item, day: m[3] } : null;
 }
 const L_PLANNED = [
+  /* Dec 3, 2026 (Dylan: "lets add it for tomorrow"): 🔟 Make 10 partners, a 2-minute warm-up with his Math, every school day from 12/4
+     until he gets all 6 right the first time 2 days in a row (do.html autoSchoolHere, repeat). 8, 9 and 4 every day (his misses on 12/3),
+     plus 3 more that change by day. */
+  { key: 'm10partners', repeat: true, from: '2026-12-04', streak: 2, work: true, tool: 'make10', title: '🔟 Make 10 partners (warm-up)', why: 'He knows how making 10 works but not the make-10 partners by heart yet (missed 4 needs 6, 8 needs 2, 9 needs 1). A little every day until he gets them all right 2 days in a row.',
+    set: day => { const rest = [1, 2, 3, 5, 6, 7], h = [...String(day || '')].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+      const pick = rest.map((n, i) => [n, (h >> (i * 3)) & 7, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).slice(0, 3).map(x => x[0]);
+      const all = [8, 9, 4, ...pick], order = all.map((n, i) => [n, (h * (i + 3)) % 97]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+      return { heading: 'Make 10 Partners', probs: order.map(n => `partner: ${n}`).join('\n') }; } },
   /* Dec 3, 2026, 2:44 PM (Dylan: C on the Making 10 quiz → "learning material… then requiz him on the same concepts, in the same
      assignment"). He missed 4 + 10 (put 5), "4 needs ? to make 10" (put 3) and "8 needs ? to make 10" (put 5). */
   { key: 'make10redo-1203', day: '2026-12-03', tool: 'make10', title: '🛠️ Making 10: learn it, practice, quiz again', why: 'He got a C on the Adding by Making 10 Quiz (missed how many more make 10, and 10 + 4). A short lesson, practice with help, then the same kinds of problems as a quiz.',
@@ -613,8 +621,8 @@ const L_PLANNED = [
       tips: 'whose: Look at the word after the blank: {next}. It’s a thing! Who owns the {next}? Use whose.\nwho: The word after the blank is {next}. That’s not a thing someone owns. We’re asking about a person, so use who.',
       sentences: '[Whose] cup is on the table?\n[Who] is at the door?\n[Whose] shoes are these?\n[Who] can jump high?\n[Whose] dog is barking?\n[Who] made this cake?\n[Whose] turn is it?\n[Who] wants a snack?\nDo you know [whose] bike this is?\nDo you know [who] took my pen?' }) }
 ];
-function L_plannedSnap(p) {
-  const c = p.set(), d = LT[p.tool].data(c), need = LT[p.tool].check(d);
+function L_plannedSnap(p, day) {
+  const c = p.set(day), d = LT[p.tool].data(c), need = LT[p.tool].check(d);
   return { ok: !need, need, title: p.title || LT[p.tool].title(c), data: d };
 }
 /* Add Three Numbers: two numbers that make 10 (indexes), and new numbers for ✏️ My own */

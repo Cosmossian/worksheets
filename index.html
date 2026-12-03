@@ -990,13 +990,13 @@ function countEagles() {
 }
 
 </script>
-<script src="lessons.js?v=52"></script>
+<script src="lessons.js?v=53"></script>
 <script src="science.js?v=11"></script>
 <script src="rain.js?v=1"></script>
 <script src="social.js?v=1"></script>
 <script src="dailyskills.js?v=1"></script>
 <script src="skills.js?v=2"></script>
-<script src="make10.js?v=4"></script>
+<script src="make10.js?v=5"></script>
 <script>
 /* First Grade Fun Worksheets — the page you use to make worksheets. */
 
@@ -1808,6 +1808,7 @@ async function autoSchool() {
     }));
     // Nov 18, 2026: planned extra help (lessons.js L_PLANNED) goes on his day the same way, as 🛠️ Extra help
     (typeof L_PLANNED === 'undefined' ? [] : L_PLANNED).forEach(p => {
+      if (p.repeat) return;   // Dec 3: daily repeats (like 🔟 Make 10 partners) are added by his iPad, one day at a time
       // Nov 30: moved to another day in lessons.js → the one already on his list moves with it (if it's still on an upcoming day)
       const had = list.find(a => a.planned === p.key);
       if (had) { if (p.day >= today && had.day !== p.day && had.day >= today) { had.day = p.day; changed = true; } return; }

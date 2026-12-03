@@ -20,7 +20,8 @@ const M10_KINDS = {
   left: { part: 'Make a 10', sub: 'Break a number apart to make a 10. Then add.' },
   right: { part: 'Make a 10', sub: 'Break a number apart to make a 10. Then add.' },
   add: { part: 'Add', sub: 'Add.' },
-  learn: { part: 'Learn: Make 10', sub: '' }   // Dec 3: a short lesson (make-10 partners, count the empty boxes, ten and some more)
+  learn: { part: 'Learn: Make 10', sub: '' },
+  partner: { part: 'Make 10 Partners', sub: 'How many more make 10?' }   // Dec 3: the daily warm-up (peek at the ten-frame if he needs it)   // Dec 3: a short lesson (make-10 partners, count the empty boxes, ten and some more)
 };
 /* Dec 3, 2026 (Dylan, after a C on the Making 10 quiz: "give him learning material to help and then requiz him on the same concepts
    (in the same assignment)"): a line `learn: 10` is a short lesson; a line `quiz:` splits the problems. Everything before it is
@@ -39,6 +40,7 @@ function M10_parse(s) {
 }
 function M10_one(kind, n) {
   {
+    if (kind === 'partner') return n.length && n[0] >= 1 && n[0] <= 9 ? { kind, a: n[0], b: 10 - n[0], sum: 10 } : null;
     if (kind === 'fill') return n.length && n[0] >= 0 && n[0] <= 10 ? { kind, a: n[0], b: 10 - n[0], sum: 10 } : null;
     if (n.length < 2) return null;
     const [a, b] = n; return { kind, a, b, sum: a + b };
@@ -49,7 +51,7 @@ function M10_split(x) {
   if (x.kind === 'left') return [x.a - (10 - x.b), 10 - x.b];      // 7 + 8 → 5 + 2 + 8
   return [10 - x.a, x.b - (10 - x.a)];                              // 8 + 9 → 8 + 2 + 7 (bond under the 9); 9 + 6 → 9 + 1 + 5
 }
-const M10_ok = x => x.kind === 'learn' || x.kind === 'fill' || x.kind === 'add' || x.kind === 'tens' ? true
+const M10_ok = x => x.kind === 'learn' || x.kind === 'partner' || x.kind === 'fill' || x.kind === 'add' || x.kind === 'tens' ? true
   : x.kind === 'left' ? x.b < 10 && x.a > 10 - x.b && x.a <= 10 : x.a < 10 && x.b > 10 - x.a && x.b <= 10;
 
 /* a ten-frame (2 rows of 5). cells: array of '' | 'a' | 'b' */
@@ -110,7 +112,7 @@ LT.make10.run = () => {
   const d = SD;
   const eqHtml = (x, boxes = {}) => {   // the problem, with its boxes (filled ones show their number; `now` = the box he's on)
     const bx = (k, w = '') => `<span class="m10-bx${boxes.now === k ? ' now' : ''}${boxes[k] != null ? ' f' : ''}${w}">${boxes[k] != null ? boxes[k] : ''}</span>`;
-    if (x.kind === 'fill') return `<div class="ls-add">${x.a}<i>+</i>${bx('m')}<i>=</i>10</div>`;
+    if (x.kind === 'fill' || x.kind === 'partner') return `<div class="ls-add">${x.a}<i>+</i>${bx('m')}<i>=</i>10</div>`;
     if (x.kind === 'bond') return `<div class="m10-eqw"><div class="ls-add">${x.a}<i>+</i><span class="m10-top">${x.b}</span><i>=</i>${bx('s')}</div><div class="m10-bond"><svg viewBox="0 0 120 44" width="120" height="44"><line x1="60" y1="2" x2="22" y2="42"/><line x1="60" y1="2" x2="98" y2="42"/></svg><div>${bx('p0')}${bx('p1')}</div></div></div>`;
     if (x.kind === 'left') return `<div class="m10-eqw"><div class="ls-add sm">${x.a}<i>+</i>${x.b}</div><div class="ls-add">${bx('p0')}<i>+</i>${bx('p1')}<i>+</i>${x.b}</div><div class="ls-add">${bx('s')}</div></div>`;
     if (x.kind === 'right') return `<div class="m10-eqw"><div class="ls-add sm">${x.a}<i>+</i>${x.b}</div><div class="ls-add">${x.a}<i>+</i>${bx('p0')}<i>+</i>${bx('p1')}</div><div class="ls-add">${bx('s')}</div></div>`;
@@ -123,14 +125,22 @@ LT.make10.run = () => {
   const partName = x => { const base = (x.practice ? 'Practice: ' : x.quiz ? 'Quiz: ' : '') + M10_KINDS[x.kind].part; used[base] = (used[base] || 0) + 1; return used[base] > 1 ? `${base} (${used[base]})` : base; };
 
   // the number he types shows right in the box he's on (the numpad's own display is hidden by CSS while a box is lit)
-  const NP = (ans, o) => { const pr = L_numpad(ans, o), nb = app.querySelector('.m10-bx.now'), ns = $('nshow');
-    if (nb && ns) new MutationObserver(() => { nb.textContent = ns.textContent; nb.classList.toggle('ok', ns.classList.contains('ok')); if (!ns.textContent && !ns.classList.contains('ok')) { nb.classList.remove('shake'); void nb.offsetWidth; } }).observe(ns, { childList: true, subtree: true, attributes: true });
+  const NP = (ans, o) => { const pr = L_numpad(ans, o), nbs = [...app.querySelectorAll('.m10-bx.now')], nb = nbs[0], ns = $('nshow');
+    if (nb && ns) new MutationObserver(() => { nbs.forEach(b => { b.textContent = ns.textContent; b.classList.toggle('ok', ns.classList.contains('ok')); }); if (!ns.textContent && !ns.classList.contains('ok')) { nb.classList.remove('shake'); void nb.offsetWidth; } }).observe(ns, { childList: true, subtree: true, attributes: true });
     return pr; };
   const mark0 = (...a) => mark(...a);   // the page's mark (doOne shadows the name)
   const doOne = async (x, P, i, n) => {
     const mark = (...a) => { mark0(...a); if (x.practice || x.kind === 'learn') L_free(); };   // practice isn't graded
     if (x.kind === 'learn') return M10_learn(mark, P);
     const top = (sub, boxes, extra = '') => { app.innerHTML = L_exactTag() + head(sub) + L_count(i, n, 'Problem') + eqHtml(x, boxes) + extra + '<div id="io"></div>'; };
+    if (x.kind === 'partner') {
+      top(M10_KINDS.partner.sub, { now: 'm' }, `<div class="row acts"><button class="btn" id="peek">👀 Peek at the ten-frame</button></div><div id="pk"></div>`);
+      let peeked = false; $('peek').onclick = () => { peeked = true; $('peek').remove(); $('pk').innerHTML = `<div class="m10-row">${M10_frame(M10_cells(x.a))}</div><div class="message">Count the empty boxes!</div>`; };
+      say(`${x.a} and what make 10?`, 0.9);
+      const r = await NP(x.b, { hint: 'Count the empty boxes on the ten-frame. Try again.' });
+      mark(P, `${x.a} + ? = 10`, r.ok, r.typed, String(x.b), null, { text: `${x.a} and what make 10?${peeked ? ' (he peeked at the ten-frame)' : ''}` }, r.attempts);
+      return;
+    }
     if (x.kind === 'fill') {
       top(M10_KINDS.fill.sub, { now: 'm' }, `<div class="m10-row">${M10_frame(M10_cells(x.a), { id: 'tf', tap: true })}</div><div class="message" id="msg0">Tap the empty boxes to fill the ten-frame.</div>`);
       say(`${x.a} plus what makes 10? Tap the empty boxes to fill the ten-frame.`, 0.9);
@@ -170,15 +180,17 @@ LT.make10.run = () => {
     const help = `<button class="btn ls-help" id="m10help">🆘 Show me ten-frames</button><div id="m10hb"></div>`;
     const wire = () => { const b = $('m10help'); if (b) b.onclick = () => { helped = true; b.remove(); $('m10hb').innerHTML = `<div class="m10-row">${M10_frame(M10_cells(tenWith), { small: true })}${M10_frame(M10_cells(broken, 'b'), { small: true })}</div>`; fb(`${tenWith} needs ${10 - tenWith} more to make 10.`, 0.95); }; };
     let helped = false;
-    boxes.now = tenBox; top(M10_KINDS[x.kind].sub, boxes, help); wire(); if (x.practice) { const hb = $('m10help'); if (hb) hb.click(); }   // practice: ten-frames open
+    /* Dec 3 (he got confused splitting the number): each step also shows as its own little number sentence, with the same lit box */
+    const stepL = (n, t, eq) => `<div class="m10-step"><small>Step ${n} of 3</small><b>${t}</b><div class="ls-add sm">${eq}</div></div>`, B = '<span class="m10-bx now"></span>';
+    boxes.now = tenBox; top(M10_KINDS[x.kind].sub, boxes, stepL(1, `How many more does ${tenWith} need to make 10?`, `${tenWith}<i>+</i>${B}<i>=</i>10`) + help); wire(); if (x.practice) { const hb = $('m10help'); if (hb) hb.click(); }   // practice: ten-frames open
     say(`${x.a} plus ${x.b}. How many more does ${tenWith} need to make 10?`, 0.9);
     const r1 = await NP(tenPart, { hint: `Count up from ${tenWith} to 10. Try again.` });
     mark(P, `${x.a} + ${x.b}: ${tenWith} needs ? to make 10`, r1.ok, r1.typed, String(tenPart), null, { text: `${x.a} + ${x.b}: how many more does ${tenWith} need to make 10?` }, r1.attempts);
-    boxes[tenBox] = tenPart; boxes.now = restBox; top(`Break ${broken} apart: ${tenPart} and what?`, boxes, helped ? '' : help); if (!helped) wire();
+    boxes[tenBox] = tenPart; boxes.now = restBox; top(`Break ${broken} apart: ${tenPart} and what?`, boxes, stepL(2, `Break ${broken} apart. ${tenPart} and what make ${broken}?`, `${broken}<i>=</i>${tenPart}<i>+</i>${B}`) + (helped ? '' : help)); if (!helped) wire();
     say(`${broken} is ${tenPart} and what?`, 0.9);
     const r2 = await NP(restPart, { hint: `Start at ${tenPart} and count up to ${broken}. Try again.` });
     mark(P, `${x.a} + ${x.b}: ${broken} is ${tenPart} and ?`, r2.ok, r2.typed, String(restPart), null, { text: `${x.a} + ${x.b}: ${broken} is ${tenPart} and what?` }, r2.attempts);
-    boxes[restBox] = restPart; boxes.now = 's'; top(`10 + ${restPart}. What is ${x.a} + ${x.b}?`, boxes);
+    boxes[restBox] = restPart; boxes.now = 's'; top(`10 + ${restPart}. What is ${x.a} + ${x.b}?`, boxes, stepL(3, 'Now add the 10 and the rest.', `10<i>+</i>${restPart}<i>=</i>${B}`));
     say(`Now you have 10 plus ${restPart}. So ${x.a} plus ${x.b} is?`, 0.9);
     const r3 = await NP(x.sum, { hint: `10 and ${restPart} more. Try again.` });
     mark(P, `${x.a} + ${x.b}`, r3.ok, r3.typed, String(x.sum), null, { text: `${x.a} + ${x.b} = 10 + ${restPart}${helped ? ' (he opened the ten-frames to help)' : ''}` }, r3.attempts);
@@ -334,6 +346,11 @@ if (L_IN_DO) { const st = document.createElement('style'); st.textContent = `
   .m10-pairs { display:grid; grid-template-columns:repeat(3, auto); gap:10px 18px; justify-content:center; margin:10px 0; }
   .m10-pair { display:flex; flex-direction:column; align-items:center; gap:4px; animation:m10pop .4s ease-out both; } .m10-pair b { font:700 22px Fredoka,sans-serif; }
   .m10-tf .c { position:relative; } .m10-num { position:absolute; font:700 20px Fredoka,sans-serif; color:#fff; }
+  .m10-step { margin:12px auto 4px; padding:10px 18px; border:3px solid var(--try); border-radius:16px; background:var(--try-bg); display:flex; flex-direction:column; align-items:center; gap:4px; max-width:560px; }
+  .m10-step small { font:600 14px Fredoka,sans-serif; color:var(--muted); } .m10-step b { font:700 clamp(18px,2.6vw,24px) Fredoka,sans-serif; text-align:center; }
+  .m10-step .m10-bx { min-width:58px; height:60px; }
+  .m10-eqw .ls-add { font-size:clamp(30px,5vw,44px); } .m10-eqw .m10-bx { min-width:58px; height:60px; } .m10-eqw { gap:2px; }
+  .m10-step { margin:8px auto 2px; padding:6px 16px; } .m10-step .ls-add { font-size:clamp(28px,4.4vw,40px); }
   .m10-eqw { display:flex; flex-direction:column; align-items:center; gap:6px; } .ls-add.sm { font-size:clamp(28px,5vw,40px); opacity:.85; }
   .m10-top { position:relative; } .m10-bond { display:flex; flex-direction:column; align-items:center; margin-left:120px; }
   .m10-bond svg line { stroke:var(--ink); stroke-width:3; } .m10-bond > div { display:flex; gap:20px; font:700 clamp(34px,6vw,52px) Fredoka,sans-serif; }

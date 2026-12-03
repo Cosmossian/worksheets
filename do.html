@@ -622,14 +622,14 @@ const seedOf = words => words.join('').split('').reduce((a, c) => a + c.charCode
 const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A', '#6366F1', '#D97706'];
 </script>
 <script src="handcheck.js?v=3"></script>
-<script src="lessons.js?v=52"></script>
+<script src="lessons.js?v=53"></script>
 <script src="learnw.js?v=3"></script>
 <script src="science.js?v=11"></script>
 <script src="rain.js?v=1"></script>
 <script src="social.js?v=1"></script>
 <script src="dailyskills.js?v=1"></script>
 <script src="skills.js?v=2"></script>
-<script src="make10.js?v=4"></script>
+<script src="make10.js?v=5"></script>
 <script>
 /* ============ Talking, keys, little helpers (same as the Fix-Up page) ============ */
 const canTalk = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -2237,7 +2237,27 @@ async function autoSchoolHere() {
       add({ tool: t, title: L_schoolTag(today) + L.title(c), day: today, data: { ...d, exact: true, schoolDay: today, ...(sc.optional ? { optional: true } : {}) } });
     } catch (e) { console.warn('autoschool', t, e); }
   });
+  /* Dec 3, 2026: daily repeats (L_PLANNED with repeat: true, like 🔟 Make 10 partners): one each school day from p.from on, keyed
+     <key>@<day>, until his last p.streak days with it were all right the first time (then it stops by itself). */
+  const reps = [], wkday = new Date(today + 'T12:00:00').getDay();
   (typeof L_PLANNED === 'undefined' ? [] : L_PLANNED).forEach(p => {
+    if (!p.repeat) return;
+    if (today < p.from || wkday === 0 || wkday === 6 || skip.has(`plan:${p.key}`) || skip.has(`plan:${p.key}@${today}`) || list.some(a => a.planned === `${p.key}@${today}`)) return;
+    reps.push(p);
+  });
+  for (const p of reps) {
+    try {
+      const past = list.filter(a => a.planned && a.planned.startsWith(p.key + '@') && dayOfA(a) < today).sort((x, y) => dayOfA(y).localeCompare(dayOfA(x))).slice(0, p.streak || 2);
+      if (past.length >= (p.streak || 2)) {
+        const { data: lg } = await sb.from('study_log').select('data').eq('kind', 'sheet').in('data->>aid', past.map(a => a.id));
+        const perfect = a => (lg || []).some(r => r.data && r.data.aid === a.id && r.data.of > 0 && r.data.right === r.data.of);
+        if (past.every(perfect)) continue;   // learned: it stops by itself
+      }
+      const sn = L_plannedSnap(p, today); if (sn.ok) add({ tool: p.tool, title: sn.title, day: today, data: sn.data, ...(p.work ? {} : { extra: true }), planned: `${p.key}@${today}` });
+    } catch (e) { console.warn('repeat', p.key, e); }
+  }
+  (typeof L_PLANNED === 'undefined' ? [] : L_PLANNED).forEach(p => {
+    if (p.repeat) return;
     const had = list.find(a => a.planned === p.key);   // Nov 30: moved to today in lessons.js → move the one already on his list
     if (had && p.day === today && had.day !== today && had.day > today) { had.day = today; added++; return; }
     if (p.day !== today || skip.has(`plan:${p.key}`) || had) return;
