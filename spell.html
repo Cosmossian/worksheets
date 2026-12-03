@@ -2283,6 +2283,13 @@ async function getMic() {
     return mic;
   } catch (e) { return null; }
 }
+/* Dec 3, 2026 (his reports: every hold "loudest 0.0000"): the iPad's microphone can go silent (a dead or muted track, a stopped audio
+   context). micDead() spots it; restartMic() opens it again without changing listenToken. */
+function micDead() { try { const tr = mic && mic.stream.getAudioTracks()[0]; return !mic || !tr || tr.readyState === 'ended' || tr.muted || !tr.enabled || mic.ctx.state === 'closed'; } catch (e) { return true; } }
+async function restartMic() {
+  try { if (mic) { mic.stream.getTracks().forEach(t => t.stop()); try { mic.ctx.close(); } catch (e) { } } } catch (e) { }
+  mic = null; const m = await getMic(); try { if (m && m.ctx.state === 'suspended') await m.ctx.resume(); } catch (e) { } return m;
+}
 function micLevel() { mic.an.getFloatTimeDomainData(mic.buf); let t = 0; for (const v of mic.buf) t += v * v; return Math.sqrt(t / mic.buf.length); }
 function stopMic() { listenToken++; if (!mic) return; mic.stream.getTracks().forEach(t => t.stop()); try { mic.ctx.close(); } catch (e) { } mic = null; }
 async function quietNow() { let n = 0; while (n++ < 80 && ((canTalk && speechSynthesis.speaking) || (nowAudio && !nowAudio.paused && !nowAudio.ended))) await wait(100); await wait(250); }
@@ -2336,12 +2343,14 @@ function speakNow(box, { minMs = 700, maxMs = 15000, what = 'Speak now!' } = {})
   const my = ++listenToken;
   const minHold = Math.max(600, Math.min(minMs, 8000));
   return new Promise(async res => {
-    if (!mic || !box) return res(null);
+    if (!box) return res(null);
+    if (micDead()) await restartMic();   // Dec 3: a silent/ended microphone is opened again first
+    if (!mic) return res(null);
     if (mic.ctx.state === 'suspended') { try { await mic.ctx.resume(); } catch (e) { } }
     const verb = /read/i.test(what) ? 'read' : 'talk';
     box.innerHTML = `<div class="hold-talk"><button type="button" class="ht-btn" aria-label="Hold to ${verb}"><span class="ht-mic">🎤</span><span class="ht-lbl">Hold to ${verb}</span><span class="ht-ring"><i></i></span></button><div class="meter ht-meter"><i></i></div><div class="talk-note">Hold the button down while you ${verb === 'read' ? 'read' : 'say it'}. Let go when you’re done.</div></div>`;
     const btn = box.querySelector('.ht-btn'), lbl = btn.querySelector('.ht-lbl'), ring = btn.querySelector('.ht-ring i'), fill = box.querySelector('.ht-meter i'), note = box.querySelector('.talk-note');
-    const room = []; let holding = false, over = false, t0 = 0, last = 0, voiced = 0, gap = 0, heard = false, th = sens().min, quietTries = 0, peak = 0, mr = null, chunks = [], pid = null;
+    const room = []; let holding = false, over = false, t0 = 0, last = 0, voiced = 0, gap = 0, heard = false, th = sens().min, quietTries = 0, peak = 0, restarting = false, mr = null, chunks = [], pid = null;
     try { const r = btn.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) btn.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { }   // he can always see the button
     const setNote = (t, c = '') => { note.textContent = t; note.className = 'talk-note' + (c ? ' ' + c : ''); };
     const idle = () => { btn.classList.remove('on', 'long'); lbl.textContent = `Hold to ${verb}`; ring.style.transition = 'none'; ring.style.width = '0'; if (fill) fill.style.width = '0'; };
@@ -2373,10 +2382,12 @@ function speakNow(box, { minMs = 700, maxMs = 15000, what = 'Speak now!' } = {})
       btn.classList.remove('wait');
       if (over) return;
       if (my !== listenToken) return finish(null);
-      try { window.TAPS && TAPS.add(`🎤 held the talk button ${(ms / 1000).toFixed(1)} s${ms < minHold ? ' (let go too soon)' : !heard ? ` (no voice heard · loudest ${peak.toFixed(4)}, needed ${th.toFixed(4)})` : ''}`); } catch (x) { }
+      try { window.TAPS && TAPS.add(`🎤 held the talk button ${(ms / 1000).toFixed(1)} s${ms < minHold ? ' (let go too soon)' : !heard && peak === 0 ? ' (the microphone sent no sound at all: restarted it, his turn counted)' : !heard ? ` (no voice heard · loudest ${peak.toFixed(4)}, needed ${th.toFixed(4)})` : ''}`); } catch (x) { }
       idle();
       if (ms < minHold) { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); return setNote('Keep holding the button the whole time you talk! Try again.', 'try'); }
-      if (!heard && quietTries < 2) { quietTries++; return setNote('I couldn’t hear you. Hold the button and say it nice and loud!', 'try'); }
+      // Dec 3: a dead microphone (pure silence) is never his fault: restart it and count this turn
+      if (!heard && peak === 0 && ms >= minHold) { restartMic(); setNote('✓ Got it! (The microphone had a hiccup, so it’s restarting.)', 'good'); return finish({ heard: false, clip, ms, micDead: true, ...(typeof loud !== 'undefined' ? { loud: 0 } : {}) }); }
+      if (!heard && quietTries < 1) { quietTries++; return setNote('Hmm, let’s try once more. Hold the button and say it nice and loud!', 'try'); }   // Dec 3: one quiet try at most (was 2)
       setNote(heard ? '✓ Got it!' : '✓ Okay! Next time say it nice and loud.', heard ? 'good' : 'try');
       finish({ heard, clip, ms });
     };
@@ -2390,7 +2401,9 @@ function speakNow(box, { minMs = 700, maxMs = 15000, what = 'Speak now!' } = {})
       if (my !== listenToken) { if (holding) { holding = false; toClip(); } return finish(null); }
       if (!mic) return finish(null);
       const lvl = micLevel();
-      if (!holding) { if (!(window.speechSynthesis && speechSynthesis.speaking)) { room.push(lvl); if (room.length > 60) room.shift(); } return; }   // Dec 3: the page's own voice isn't "the room"
+      if (!holding) { if (!(window.speechSynthesis && speechSynthesis.speaking)) { room.push(lvl); if (room.length > 60) room.shift(); }
+        if (room.length >= 40 && room.every(v => v === 0) && !restarting) { restarting = true; room.length = 0; restartMic().finally(() => { restarting = false; }); }   // Dec 3: dead quiet = the mic stopped
+        return; }   // Dec 3: the page's own voice isn't "the room"
       if (lvl > peak) peak = lvl;
       const now = performance.now(), dt = now - last; last = now;
       if (fill) { fill.style.width = Math.round(Math.min(1, lvl / (th * 2.5)) * 100) + '%'; fill.style.background = lvl > th ? 'var(--good)' : 'var(--try)'; }
