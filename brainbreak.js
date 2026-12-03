@@ -180,6 +180,9 @@
     $('bbKeep').onclick = () => { $('bbAsk').hidden = true; talk('Great! Let’s keep going.'); };
     $('bbYes').onclick = () => finish('skipped');
 
+    /* Dec 3 (Dylan: the countdown went "5 4 3 1"): a number said right after another could cut it off and the iPad dropped it. Each number
+       now waits until it has been said (at most 1.6 s), then keeps the beat (at least ms between numbers). */
+    const sayNum = async (n, ms) => { const t0 = Date.now(); await Promise.race([talk(String(n), 1), wait(1600)]); await wait(Math.max(150, ms - (Date.now() - t0))); };
     const counted = async (sec, fn) => { for (let s = sec; s > 0 && alive(); s--) { fn && fn(s); await wait(1000); } };
     const MOVE = {
       reach: async () => {
@@ -197,7 +200,7 @@
         const p = box().querySelector('.bb-pip'); p.style.width = 'min(150px,26vw)';
         await talk('Jump ten times! Count with me. Every jump fills the ten frame.');
         if (!alive()) return; p.classList.add('jump');
-        for (let k = 1; k <= 10 && alive(); k++) { const c = $('bbTf').children[k - 1]; c.innerHTML = '<i></i>'; set(String(k), k === 10 ? 'You made a 10! 🎉' : 'Jump!'); talk(String(k), 1.05); await wait(1150); }
+        for (let k = 1; k <= 10 && alive(); k++) { const c = $('bbTf').children[k - 1]; c.innerHTML = '<i></i>'; set(String(k), k === 10 ? 'You made a 10! 🎉' : 'Jump!'); await sayNum(k, 1150); }
         if (!alive()) return; p.classList.remove('jump'); burst(); await talk('Ten jumps! You made a ten!'); await wait(800);
       },
       march: async () => {
@@ -227,13 +230,13 @@
       },
       frog: async () => {
         const p = scene('down'); set('Frog jumps! 🐸', 'Squat down low…'); await talk('Frog jumps! Squat down low, then jump up high. Five times!');
-        for (let k = 1; k <= 5 && alive(); k++) { p.classList.remove('down'); p.classList.add('jump'); set(`${k} 🐸`, 'Ribbit!'); talk(String(k), 1.05); await wait(900); if (!alive()) return; p.classList.remove('jump'); p.classList.add('down'); await wait(700); }
+        for (let k = 1; k <= 5 && alive(); k++) { p.classList.remove('down'); p.classList.add('jump'); set(`${k} 🐸`, 'Ribbit!'); await sayNum(k, 900); if (!alive()) return; p.classList.remove('jump'); p.classList.add('down'); await wait(700); }
         if (alive()) { p.classList.remove('down'); burst(); await talk('Ribbit! Great frog jumps!'); }
       },
       rocket: async () => {
         const p = scene('down'); set('Rocket launch! 🚀', 'Crouch down low like a rocket.'); await talk('Crouch down low like a rocket. Count down with me!');
         box().insertAdjacentHTML('afterbegin', '<div class="bb-count" id="bbCt" style="position:absolute;top:0;left:50%;transform:translateX(-50%)">10</div>');
-        for (let k = 10; k >= 1 && alive(); k--) { $('bbCt').textContent = k; talk(String(k), 1.1); await wait(850); }
+        for (let k = 10; k >= 1 && alive(); k--) { $('bbCt').textContent = k; await sayNum(k, 850); }
         if (!alive()) return; $('bbCt').textContent = '🚀'; p.classList.remove('down'); p.classList.add('jump'); set('BLAST OFF! 🚀', 'Jump up high!'); burst(); await talk('Blast off! Jump up high!'); await wait(1500);
         if (alive()) p.classList.remove('jump');
       },
@@ -267,7 +270,7 @@
       shake5: async () => {
         const p = scene('wiggle'); set('Shake down! 🖐️', ''); await talk('Shake down! Shake each part five times. Count down with me!');
         for (const part of ['right hand', 'left hand', 'right foot', 'left foot']) { if (!alive()) return;
-          set(`Shake your ${part}!`, ''); await talk(`Shake your ${part}!`, 1); for (let k = 5; k >= 1 && alive(); k--) { set(`Shake your ${part}!`, String(k)); talk(String(k), 1.15); await wait(560); } }
+          set(`Shake your ${part}!`, ''); await talk(`Shake your ${part}!`, 1); for (let k = 5; k >= 1 && alive(); k--) { set(`Shake your ${part}!`, String(k)); await sayNum(k, 560); } }
         if (alive()) { p.classList.remove('wiggle'); burst(); }
       },
       tree: async () => {
