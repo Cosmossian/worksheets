@@ -17,21 +17,20 @@
 <body>
 <div class="card">
   <h1>🧠 Brain Break preview</h1>
-  <p>This is the break he gets between subjects on his day (ELA → Math → Phonics → Quiz → sight words…). It plays by itself on his iPad once a subject is all done. Here nothing is saved. Each break mixes different moves, so pick one to see:</p>
-  <button data-n="0">▶ After ELA (reach + jump)</button>
-  <button data-n="1" class="alt">▶ After Math (march + wiggle)</button>
-  <button data-n="2" class="alt">▶ After Phonics (freeze + jump)</button>
+  <p>This is the break he gets between subjects on his day (ELA → Math → Phonics → Quiz → sight words…). It plays by itself on his iPad once a subject is all done. Here nothing is saved. Every break is different: it picks 2 moves, a calm-down and a look he hasn’t had in a while (16 moves, 5 calm-downs, 5 looks), and about 1 break in 3 adds a little game as a treat.</p>
+  <button data-n="0">▶ Surprise me</button>
+  <button data-n="3" class="alt">🎮 With a game</button>
   <p style="margin-top:16px">He can tap “⏭ Skip my break” any time (it asks once if he’s sure); skipped breaks show on the Today page.</p>
   <button type="button" class="alt" onclick="location.href='today.html'">← Back to Today</button>
 </div>
-<script src="brainbreak.js?v=2"></script>
+<script src="brainbreak.js?v=3"></script>
 <script>
   const SAMPLES = [
     { done: { name: 'ELA', icon: '📖', items: [{ title: '📄 School 12/03/26 · Lowercase z', data: { letter: 'z', words: ['zap', 'zone', 'zip'] } }, { title: '📄 School 12/03/26 · Make Connections: My Magazine Page' }, { title: '📄 School 12/03/26 · Spelling List 5', data: { words: [{ w: 'chop' }, { w: 'ship' }, { w: 'thin' }, { w: 'when' }] } }] }, next: { name: 'Math', icon: '🔢' } },
     { done: { name: 'Math', icon: '🔢', items: [{ title: '📄 School 12/03/26 · Add by Making 10', data: { probs: [{ kind: 'fill', a: 7, b: 3 }, { kind: 'bond', a: 8, b: 9 }, { kind: 'frames', a: 9, b: 3 }] } }] }, next: { name: 'Phonics', icon: '🔤' } },
     { done: { name: 'Phonics', icon: '🔤', items: [{ title: '📄 School 12/03/26 · Word Chains', data: { words: ['age', 'cage', 'page', 'stage'] } }, { title: '📄 School 12/03/26 · Word Search: _ge /j/ Word Search', data: { words: ['huge', 'cage'] } }] }, next: { name: 'quiz', icon: '📝' } }
   ];
-  document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = +b.dataset.n; studyBrainBreak({ ...SAMPLES[n], n, moon: true, onEnd: () => {} }); });
+  document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = +b.dataset.n, k = Math.floor(Math.random() * SAMPLES.length); studyBrainBreak({ ...SAMPLES[k], preview: true, ...(n === 3 ? { game: ['bubbles', 'guess'][Math.floor(Math.random() * 2)] } : {}), onEnd: () => {} }); });
 </script>
 </body>
 </html>

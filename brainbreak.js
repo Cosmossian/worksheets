@@ -31,7 +31,7 @@
       <g class="bb-armL"><path d="M52 112 L18 92" stroke="#17201A" stroke-width="9" stroke-linecap="round"/><circle cx="16" cy="90" r="9" fill="#FBBF24" stroke="#17201A" stroke-width="4"/></g>
       <g class="bb-armR"><path d="M148 112 L182 92" stroke="#17201A" stroke-width="9" stroke-linecap="round"/><circle cx="184" cy="90" r="9" fill="#FBBF24" stroke="#17201A" stroke-width="4"/></g>
       <g class="bb-legs"><path class="bb-legL" d="M80 172 L72 204" stroke="#17201A" stroke-width="9" stroke-linecap="round"/><path class="bb-legR" d="M120 172 L128 204" stroke="#17201A" stroke-width="9" stroke-linecap="round"/>
-        <ellipse cx="68" cy="208" rx="16" ry="8" fill="#F97316" stroke="#17201A" stroke-width="4"/><ellipse cx="132" cy="208" rx="16" ry="8" fill="#F97316" stroke="#17201A" stroke-width="4"/></g>
+        <ellipse class="bb-footL" cx="68" cy="208" rx="16" ry="8" fill="#F97316" stroke="#17201A" stroke-width="4"/><ellipse class="bb-footR" cx="132" cy="208" rx="16" ry="8" fill="#F97316" stroke="#17201A" stroke-width="4"/></g>
       <circle cx="100" cy="110" r="66" fill="#3C7DD9" stroke="#17201A" stroke-width="6"/>
       <ellipse cx="78" cy="84" rx="18" ry="10" fill="#7FB0F0" opacity=".7"/>
       <g class="bb-eyes"><circle cx="76" cy="104" r="15" fill="#fff" stroke="#17201A" stroke-width="4"/><circle cx="124" cy="104" r="15" fill="#fff" stroke="#17201A" stroke-width="4"/>
@@ -91,6 +91,25 @@
     .bb-askbox b { font:700 clamp(26px,4vw,34px) Fredoka,sans-serif; } .bb-askbox span { font:500 20px Fredoka,sans-serif; color:#475569; }
     .bb-askbox div { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; } .bb-askbox button { font:700 22px Fredoka,sans-serif; padding:14px 20px; border-radius:16px; border:4px solid #17201A; box-shadow:4px 4px 0 #17201A; cursor:pointer; }
     #bbKeep { background:#34D399; } #bbYes { background:#E2E8F0; }
+    .bb-emo { font-size:clamp(60px,10vw,100px); line-height:1; display:block; text-align:center; }
+    .bb-pip .bb-legL, .bb-pip .bb-footL, .bb-pip .bb-legR, .bb-pip .bb-footR { transition:transform .5s ease; }
+    .bb-pip.flamingo .bb-legL, .bb-pip.flamingo .bb-footL { transform:translate(10px,-34px); } .bb-pip.flamingo2 .bb-legR, .bb-pip.flamingo2 .bb-footR { transform:translate(-10px,-34px); }
+    .bb-pip.flamingo .bb-armL, .bb-pip.flamingo2 .bb-armL { transform:rotate(-20deg); } .bb-pip.flamingo .bb-armR, .bb-pip.flamingo2 .bb-armR { transform:rotate(20deg); }
+    .bb-pip.flamingo, .bb-pip.flamingo2 { animation:bbWob 2s ease-in-out infinite; } @keyframes bbWob { 50% { transform:rotate(3deg); } }
+    .bb-pip.robot { animation:bbRobot 1s steps(2) infinite; } @keyframes bbRobot { 0% { transform:rotate(-6deg) translateX(-10px); } 100% { transform:rotate(6deg) translateX(10px); } }
+    .bb-pip.robot .bb-armL { transform:rotate(-90deg); } .bb-pip.robot .bb-armR { animation:bbArmR 1s steps(2) infinite; }
+    .bb-pip.swim .bb-armL { animation:bbSwimL 1.2s ease-in-out infinite; } .bb-pip.swim .bb-armR { animation:bbSwimR 1.2s .6s ease-in-out infinite; }
+    @keyframes bbSwimL { 50% { transform:rotate(120deg); } } @keyframes bbSwimR { 50% { transform:rotate(-120deg); } }
+    .bb-pip.tiny .bb-body { transform:scale(.55) translateY(60px); } .bb-pip.grow .bb-body { transform:scale(1.12); transition:transform 3.5s ease; }
+    .bb-draw { width:min(300px,50vw); height:auto; } .bb-draw path { fill:none; stroke:#FDE68A; stroke-width:6; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:100; stroke-dashoffset:100; animation:bbDraw 4.5s ease-in-out forwards; }
+    @keyframes bbDraw { to { stroke-dashoffset:0; } }
+    .bb-two { display:flex; gap:40px; justify-content:center; align-items:center; } .bb-big-emo { font-size:clamp(90px,16vw,160px); line-height:1; display:inline-block; transition:transform 4s ease-in-out; }
+    .bb-starb { width:min(300px,50vw); height:auto; overflow:visible; } #bbStD { transform:translate(8px,46px); }
+    .bb-bub-area { position:relative; width:100%; height:100%; overflow:hidden; }
+    .bb-bub { position:absolute; bottom:-90px; width:clamp(70px,10vw,96px); aspect-ratio:1; border-radius:50%; border:3px solid rgba(255,255,255,.8); background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.9), rgba(147,197,253,.35) 40%, rgba(167,139,250,.25)); animation:bbBub linear forwards; cursor:pointer; touch-action:none; }
+    .bb-bub.pop { animation:none; transform:scale(1.5); opacity:0; transition:all .25s; } @keyframes bbBub { to { transform:translateY(calc(-1 * (min(46vh,380px) + 120px))); } }
+    .bb-guess { position:absolute; top:0; left:0; right:0; display:flex; gap:16px; justify-content:center; } .bb-guess button { font-size:54px; padding:8px 18px; border-radius:18px; border:4px solid #17201A; background:#F8FAFC; box-shadow:4px 4px 0 #17201A; cursor:pointer; }
+    .bb-guess button.ok { background:#34D399; } .bb-guess button.no { opacity:.35; }
     @media (prefers-reduced-motion: reduce) { #bbWrap * { animation-duration:3s !important; } }
     `; document.head.appendChild(st);
   }
@@ -109,27 +128,45 @@
     return [...new Set(out.map(x => String(x).trim()).filter(x => x && x.length <= 14))].slice(0, 7);
   }
 
-  const MOVES = ['reach', 'jump', 'march', 'wiggle', 'freeze', 'hop'];
-  const PLAN = [['reach', 'jump'], ['march', 'wiggle'], ['freeze', 'jump'], ['hop', 'reach'], ['wiggle', 'march'], ['jump', 'freeze']];
+  /* Dec 3, 2026 (Dylan: "different types of brain breaks… so it's fresh for him and something to look forward to"): every break picks
+     2 moves, 1 calm-down and a look, choosing the ones he hasn't had for the longest (history in localStorage study-bb-hist, last 40),
+     and about 1 break in 3 adds a little game as a treat. */
+  const MOVES = ['reach', 'jump', 'march', 'wiggle', 'freeze', 'hop', 'flamingo', 'frog', 'rocket', 'robot', 'simon', 'mirror', 'swim', 'airdraw', 'shake5', 'tree'];
+  const CALMS = ['balloon', 'flower', 'snake', 'star', 'turtle'];
+  const GAMES = ['bubbles', 'guess'];
+  const THEMES = { space: ['#1E3A6E', '#0B1226'], ocean: ['#0E5A7A', '#062236'], jungle: ['#1F5F3A', '#0A2015'], sunset: ['#7C3A5E', '#1E1030'], snow: ['#3B5B85', '#141F33'] };
+  const THEME_PROP = { ocean: '🐠', jungle: '🌴', sunset: '🌅', snow: '❄️' };
+  function hist() { try { return JSON.parse(localStorage.getItem('study-bb-hist') || '[]'); } catch (e) { return []; } }
+  function pick(pool, k, h, avoid = []) {   // least recently used first, random among ties
+    const last = id => { const i = h.lastIndexOf(id); return i < 0 ? -1 : i; };
+    return pool.filter(x => !avoid.includes(x)).map(x => [x, last(x), Math.random()]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).slice(0, k).map(x => x[0]);
+  }
 
   window.studyBrainBreak = function (o = {}) {
     css(); const my = ++gen; hush();
     const done = o.done || { name: 'your work', icon: '⭐', items: [] }, next = o.next || null, moon = !!o.moon, n = +o.n || 0;
-    const plan = o.moves || PLAN[n % PLAN.length];
-    const total = 9 + 14 + plan.length * 18 + 27 + 8;   // seconds, for the bar
+    const H = hist();
+    const plan = o.moves || pick(MOVES, 2, H);
+    const calm = o.calm || pick(CALMS, 1, H)[0];
+    const game = o.game !== undefined ? o.game : (Math.random() < 0.34 ? pick(GAMES, 1, H)[0] : null);
+    const theme = moon ? 'space' : (o.theme || pick(Object.keys(THEMES), 1, H)[0]);
+    if (!o.preview) try { localStorage.setItem('study-bb-hist', JSON.stringify([...H, ...plan, calm, ...(game ? [game] : []), theme].slice(-40))); } catch (e) { }
+    const letter = ((done.items || []).map(a => a && a.data && a.data.letter).find(Boolean) || '').toLowerCase();
+    const total = 9 + 14 + plan.length * 18 + (game ? 22 : 0) + 25 + 8;   // seconds, for the bar
     const w = document.createElement('div'); w.id = 'bbWrap'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Brain break');
     w.innerHTML = `<div class="bb-top">🧠 Brain Break!</div><div class="bb-time"><i id="bbBar"></i></div>
       <div id="bbStage"><div id="bbSay"></div><div id="bbSub"></div><div id="bbBox" class="bb-scene"></div></div>
       <button type="button" id="bbGo" hidden>I’m ready! →</button><button type="button" id="bbSkip">⏭ Skip my break</button>
       <div id="bbAsk" hidden><div class="bb-askbox"><b>Skip your brain break?</b><span>A break helps your brain get ready. It’s okay to skip if you feel ready now.</span><div><button type="button" id="bbKeep">🧠 Keep my break</button><button type="button" id="bbYes">⏭ Yes, skip it</button></div></div></div>`;
     document.querySelector('#bbWrap')?.remove();
+    const TH = THEMES[theme] || THEMES.space; w.style.background = `radial-gradient(circle at 50% 30%, ${TH[0]}, ${TH[1]} 70%)`;
     document.body.appendChild(w);
     const t0 = Date.now(), tick = setInterval(() => { const b = $('bbBar'); if (!b || my !== gen) return clearInterval(tick); b.style.width = Math.min(100, (Date.now() - t0) / 10 / total) + '%'; }, 1000);
     const alive = () => my === gen && document.body.contains(w);
     const box = () => $('bbBox');
     const set = (big, sub = '') => { if (!alive()) return; $('bbSay').textContent = big; $('bbSub').textContent = sub; };
     const sky = () => `<div class="bb-stars">${Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 67 + i * i * 11) % 100}%;top:${(i * 29 + i * i * 7) % 70}%;animation-delay:${(i % 5) * .4}s"></i>`).join('')}</div>`;
-    const scene = (cls, extra = '') => { if (!alive()) return null; box().innerHTML = sky() + (moon ? MOON : STAR) + '<div class="bb-ground"></div>' + extra + PIP; const p = box().querySelector('.bb-pip'); if (cls) p.classList.add(...cls.split(' ')); return p; };
+    const scene = (cls, extra = '') => { if (!alive()) return null; box().innerHTML = sky() + (moon ? MOON : THEME_PROP[theme] ? `<span class="bb-moon bb-emo">${THEME_PROP[theme]}</span>` : STAR) + '<div class="bb-ground"></div>' + extra + PIP; const p = box().querySelector('.bb-pip'); if (cls) p.classList.add(...cls.split(' ')); return p; };
     const burst = () => { if (!alive()) return; const b = document.createElement('div'); b.className = 'bb-burst'; const cols = ['#FBBF24', '#34D399', '#60A5FA', '#F472B6', '#F87171', '#A78BFA'];
       b.innerHTML = Array.from({ length: 36 }, (_, i) => `<i style="background:${cols[i % 6]};--x:${Math.round(Math.cos(i) * (160 + (i * 13) % 220))}px;--y:${Math.round(Math.sin(i) * (140 + (i * 7) % 200))}px"></i>`).join(''); w.appendChild(b); setTimeout(() => b.remove(), 1600); };
     let finished = false;
@@ -182,12 +219,127 @@
         }
         if (alive()) { p.classList.remove('freeze'); set('You can move again! 😄', ''); await talk('Great freezing!'); }
       },
+      flamingo: async () => {
+        const p = scene('flamingo'); set('Stand like a flamingo! 🦩', 'One foot up. Can you balance?'); await talk('Stand on one foot like a flamingo!');
+        await counted(8, s => set('Stand like a flamingo! 🦩', `${s}…`)); if (!alive()) return;
+        p.classList.remove('flamingo'); p.classList.add('flamingo2'); set('Other foot! 🦩', ''); await talk('Now the other foot!');
+        await counted(8, s => set('Other foot! 🦩', `${s}…`)); if (alive()) { p.classList.remove('flamingo2'); set('Great balancing! ⭐', ''); }
+      },
+      frog: async () => {
+        const p = scene('down'); set('Frog jumps! 🐸', 'Squat down low…'); await talk('Frog jumps! Squat down low, then jump up high. Five times!');
+        for (let k = 1; k <= 5 && alive(); k++) { p.classList.remove('down'); p.classList.add('jump'); set(`${k} 🐸`, 'Ribbit!'); talk(String(k), 1.05); await wait(900); if (!alive()) return; p.classList.remove('jump'); p.classList.add('down'); await wait(700); }
+        if (alive()) { p.classList.remove('down'); burst(); await talk('Ribbit! Great frog jumps!'); }
+      },
+      rocket: async () => {
+        const p = scene('down'); set('Rocket launch! 🚀', 'Crouch down low like a rocket.'); await talk('Crouch down low like a rocket. Count down with me!');
+        box().insertAdjacentHTML('afterbegin', '<div class="bb-count" id="bbCt" style="position:absolute;top:0;left:50%;transform:translateX(-50%)">10</div>');
+        for (let k = 10; k >= 1 && alive(); k--) { $('bbCt').textContent = k; talk(String(k), 1.1); await wait(850); }
+        if (!alive()) return; $('bbCt').textContent = '🚀'; p.classList.remove('down'); p.classList.add('jump'); set('BLAST OFF! 🚀', 'Jump up high!'); burst(); await talk('Blast off! Jump up high!'); await wait(1500);
+        if (alive()) p.classList.remove('jump');
+      },
+      robot: async () => {
+        scene('robot'); set('Robot dance! 🤖', 'Stiff arms, beep boop!'); await talk('Robot dance! Move like a robot. Beep boop!');
+        await counted(10, s => set('Robot dance! 🤖', s % 2 ? 'Beep!' : 'Boop!'));
+      },
+      simon: async () => {
+        const p = scene(''); set('Simon says! 🗣️', 'Only move when Simon says!'); await talk('Let’s play Simon says. Only do it when Simon says!');
+        const C = [['Simon says touch your nose 👃', 'Simon says touch your nose', 'up'], ['Simon says pat your head 🙌', 'Simon says pat your head', 'up'], ['Jump! 🦘', 'Jump!', ''], ['Simon says spin around slowly 🌀', 'Simon says spin around slowly', 'wiggle'], ['Simon says sit down… and stand up! 🪑', 'Simon says sit down, and stand up!', 'down']];
+        for (const [t, sp, pose] of C) { if (!alive()) return; p.className.baseVal = 'bb-pip' + (pose ? ' ' + pose : ''); set(t, ''); await talk(sp); await wait(2600);
+          if (!pose && alive()) { set('Oops! Simon didn’t say! 😄', 'Did you stay still?'); await talk('Oops! Simon didn’t say! Did you stay still?'); await wait(1200); } }
+        if (alive()) p.className.baseVal = 'bb-pip';
+      },
+      mirror: async () => {
+        const p = scene(''); set('Copy me! 🪞', 'Do what Pip does.'); await talk('Copy me! Do what I do.');
+        for (const [pose, t] of [['up', 'Arms up high!'], ['down', 'Squat down low!'], ['freeze', 'Silly pose!'], ['wiggle', 'Wiggle!'], ['dance', 'Dance!']]) { if (!alive()) return; p.className.baseVal = 'bb-pip ' + pose; set(t + ' 🪞', ''); talk(t); await wait(3000); }
+        if (alive()) p.className.baseVal = 'bb-pip';
+      },
+      swim: async () => {
+        scene('swim'); set('Swim like a fish! 🐟', 'Big arm strokes!'); await talk('Swim like a fish! Big arm strokes!');
+        await counted(10, s => set('Swim like a fish! 🐟', `${s}…`));
+      },
+      airdraw: async () => {
+        const shapes = [['a big circle', 'M60 10 A50 50 0 1 1 59.9 10'], ['a big number 8', 'M60 60 C20 40 20 5 60 8 C100 5 100 40 60 60 C15 80 15 115 60 114 C105 115 105 80 60 60']];
+        if (letter === 'z') shapes.push(['a big letter z', 'M20 20 H100 L20 100 H100']);
+        set('Draw in the air! ✍️', 'Use your pointer finger.'); await talk('Draw in the air with your pointer finger. Follow the line!');
+        for (const [name, d] of shapes) { if (!alive()) return;
+          box().innerHTML = `<svg class="bb-draw" viewBox="0 0 120 124"><path d="${d}" pathLength="100"/></svg>`; set(`Draw ${name}! ✍️`, ''); talk(`Draw ${name}!`); await wait(5200); }
+      },
+      shake5: async () => {
+        const p = scene('wiggle'); set('Shake down! 🖐️', ''); await talk('Shake down! Shake each part five times. Count down with me!');
+        for (const part of ['right hand', 'left hand', 'right foot', 'left foot']) { if (!alive()) return;
+          set(`Shake your ${part}!`, ''); await talk(`Shake your ${part}!`, 1); for (let k = 5; k >= 1 && alive(); k--) { set(`Shake your ${part}!`, String(k)); talk(String(k), 1.15); await wait(560); } }
+        if (alive()) { p.classList.remove('wiggle'); burst(); }
+      },
+      tree: async () => {
+        const p = scene('tiny'); set('Grow like a tree! 🌱', 'Start as a tiny seed. Curl up small.'); await talk('Grow like a tree! Start as a tiny seed. Curl up small.'); await wait(1500);
+        if (!alive()) return; p.classList.remove('tiny'); p.classList.add('grow', 'up'); set('Grow… grow… grow! 🌳', 'Stretch up slowly.'); await talk('Grow slowly. Up, up, up!', 0.85); await wait(3500);
+        if (!alive()) return; p.classList.remove('grow', 'up'); p.classList.add('dance'); set('Sway in the wind! 🍃', ''); await talk('Now sway in the wind.'); await wait(5000);
+        if (alive()) p.classList.remove('dance');
+      },
       hop: async () => {
         scene('hop'); set('Hop like a bunny! 🐰', 'Little hops on the spot.'); await talk('Hop like a bunny. Little hops!');
         await counted(10, s => set('Hop like a bunny! 🐰', `${s}…`));
       }
     };
 
+    const breathe = async (title, inT, outT, inSay, outSay, el, big, small) => {
+      for (let r = 0; r < 3 && alive(); r++) {
+        if (el) $(el).style.transform = big; set(inT, `${r + 1} of 3`); talk(inSay, 0.8); await wait(4200);
+        if (!alive()) return; if (el) $(el).style.transform = small; set(outT, `${r + 1} of 3`); talk(outSay, 0.8); await wait(4200);
+      }
+    };
+    const CALM = {
+      balloon: async () => {
+        box().innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:30px"><div class="bb-balloon" id="bbBal"></div></div>`;
+        set('Balloon breaths 🎈', 'Breathe in slowly… and out.'); await talk('Now let’s calm down. Balloon breaths.');
+        await breathe('', 'Breathe in… 🌬️', '…and breathe out. 😮‍💨', 'Breathe in', 'and breathe out', 'bbBal', 'scale(1)', 'scale(.45)');
+      },
+      flower: async () => {
+        box().innerHTML = `<div class="bb-two"><span class="bb-big-emo" id="bbFl">🌸</span><span class="bb-big-emo" id="bbCa">🕯️</span></div>`;
+        set('Flower and candle 🌸🕯️', 'Smell the flower… blow out the candle.'); await talk('Let’s calm down. Smell the flower, and blow out the candle.');
+        for (let r = 0; r < 3 && alive(); r++) {
+          $('bbFl').style.transform = 'scale(1.3)'; $('bbCa').style.transform = 'scale(1)'; set('Smell the flower… 🌸', `${r + 1} of 3`); talk('Smell the flower', 0.8); await wait(4200);
+          if (!alive()) return; $('bbFl').style.transform = 'scale(1)'; $('bbCa').style.transform = 'scale(.75)'; set('Blow out the candle… 🕯️', `${r + 1} of 3`); talk('Blow out the candle', 0.8); await wait(4200);
+        }
+      },
+      snake: async () => {
+        box().innerHTML = `<div class="bb-two"><span class="bb-big-emo" id="bbSn">🐍</span></div>`;
+        set('Snake breaths 🐍', 'Breathe in… then hiss it out slowly: sssss'); await talk('Snake breaths. Breathe in, then hiss it out slowly. Ssssss.');
+        await breathe('', 'Breathe in… 🌬️', 'Sssssss… 🐍', 'Breathe in', 'ssssss', 'bbSn', 'scale(1.25)', 'scale(.9) translateX(20px)');
+      },
+      star: async () => {
+        box().innerHTML = `<svg class="bb-starb" viewBox="0 0 120 120"><path id="bbStP" d="M60 8 L74 44 L112 46 L82 70 L92 108 L60 86 L28 108 L38 70 L8 46 L46 44 Z" fill="none" stroke="#FDE68A" stroke-width="4" stroke-linejoin="round"/><circle id="bbStD" r="6" fill="#F472B6"/></svg>`;
+        set('Star breathing ⭐', 'Breathe in going up, out going down.'); await talk('Star breathing. Follow the dot. Breathe in going up, and out going down.');
+        const P = [[8, 46], [46, 44], [60, 8], [74, 44], [112, 46], [82, 70], [92, 108], [60, 86], [28, 108], [38, 70], [8, 46]], d = $('bbStD');
+        for (let k = 1; k < P.length && alive(); k++) { const up = P[k][1] < P[k - 1][1]; d.style.transition = 'transform 2s ease-in-out'; d.style.transform = `translate(${P[k][0]}px,${P[k][1]}px)`; set(up ? 'Breathe in… ⬆️' : 'Breathe out… ⬇️', ''); if (k % 2) talk(up ? 'in' : 'out', 0.8); await wait(2000); }
+      },
+      turtle: async () => {
+        const p = scene('tiny'); set('Turtle time 🐢', 'Curl up small in your shell.'); await talk('Turtle time. Curl up small in your shell, and be very still.');
+        for (let r = 0; r < 2 && alive(); r++) {
+          p.classList.add('tiny'); await counted(5, s => set('Hide in your shell… 🐢', `${s}…`)); if (!alive()) return;
+          p.classList.remove('tiny'); set('Slowly peek out… 🐢', ''); await talk('Slowly peek out.', 0.8); await wait(3000);
+        }
+      }
+    };
+    const GAME = {
+      bubbles: async () => {
+        set('Bubble pop! 🫧', 'Tap the bubbles!'); await talk('Treat time! Pop as many bubbles as you can!');
+        box().innerHTML = '<div class="bb-bub-area" id="bbBA"></div>'; let popped = 0;
+        const A = $('bbBA'), add = () => { if (!alive()) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'bb-bub'; b.style.left = `${5 + Math.random() * 82}%`; b.style.animationDuration = `${4 + Math.random() * 3}s`;
+          b.onpointerdown = e => { e.preventDefault(); popped++; set('Bubble pop! 🫧', `${popped} popped!`); b.classList.add('pop'); setTimeout(() => b.remove(), 250); }; A.appendChild(b); setTimeout(() => b.remove(), 7200); };
+        for (let k = 0; k < 24 && alive(); k++) { add(); await wait(650); }
+        await wait(1500); if (!alive()) return; set(`You popped ${popped}! 🎉`, ''); burst(); await talk(`You popped ${popped} bubbles!`);
+      },
+      guess: async () => {
+        set('Guess the animal! 🤔', 'Watch Pip, then tap the animal.'); await talk('Treat time! Guess the animal. Watch me, then tap the animal.');
+        const R = [['hop', '🐸', 'a frog'], ['swim', '🐟', 'a fish'], ['wiggle', '🐦', 'a bird']].sort(() => Math.random() - .5).slice(0, 2);
+        for (const [pose, emo, name] of R) { if (!alive()) return;
+          const p = scene(pose); box().insertAdjacentHTML('beforeend', `<div class="bb-guess">${['🐸', '🐟', '🐦'].map(e => `<button type="button" data-e="${e}">${e}</button>`).join('')}</div>`);
+          set('What animal am I? 🤔', ''); talk('What animal am I?');
+          await new Promise(res => box().querySelectorAll('.bb-guess button').forEach(b => b.onclick = async () => { if (b.dataset.e === emo) { b.classList.add('ok'); set(`Yes! ${name}! ${emo}`, ''); burst(); await talk(`Yes! I'm ${name}!`); await wait(600); res(); } else { b.classList.add('no'); talk('Not that one. Try again!'); } }));
+        }
+      }
+    };
     (async () => {
       // 1. hooray
       scene('big jump'); burst();
@@ -208,13 +360,11 @@
       // 3. two moves
       for (const m of plan) { if (!alive()) return; await (MOVE[m] || MOVE.reach)(); await wait(600); }
       if (!alive()) return;
-      // 4. balloon breaths (calm down before the next subject)
-      box().innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:30px"><div class="bb-balloon" id="bbBal"></div></div>`;
-      set('Balloon breaths 🎈', 'Breathe in slowly… and out.'); await talk('Now let’s calm down. Balloon breaths.');
-      for (let r = 0; r < 3 && alive(); r++) {
-        $('bbBal').style.transform = 'scale(1)'; set('Breathe in… 🌬️', `${r + 1} of 3`); talk('Breathe in', 0.8); await wait(4200);
-        if (!alive()) return; $('bbBal').style.transform = 'scale(.45)'; set('…and breathe out. 😮‍💨', `${r + 1} of 3`); talk('and breathe out', 0.8); await wait(4200);
-      }
+      // 3b. sometimes a little game (a treat)
+      if (game && alive()) { await (GAME[game])(); await wait(500); }
+      if (!alive()) return;
+      // 4. calm down before the next subject
+      await (CALM[calm] || CALM.balloon)();
       if (!alive()) return;
       // 5. up next
       scene('');
