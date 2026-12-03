@@ -558,6 +558,14 @@ function L_optFind(id) {   // opt-<kind>-<k>-<YYYY-MM-DD> → { pack, item, day 
   const pack = L_OPT_PACKS[m[1]], item = pack && pack.items.find(x => x.k === m[2]); return item ? { pack, item, day: m[3] } : null;
 }
 const L_PLANNED = [
+  /* Dec 3, 2026, 2:4x PM: our Moon Phases Quiz taught "new moon" as the last phase; the school's answer is FULL moon. He did ours and
+     thinks new moon is right, so this re-teaches it (says it was our mistake first). */
+  { key: 'moonfix-1203', day: '2026-12-03', tool: 'quiz', title: '🛠️ Moon phases: let’s fix it!', why: 'Our moon quiz said the new moon comes last. The school’s answer is the full moon, so he learns the right order.',
+    set: () => ({ heading: 'Moon Phases: Let’s Fix It!', moon: true, phases: true, sorry: 'Oops! Earlier the moon quiz said the new moon comes last. That was our mistake! The full moon comes last. Let’s watch it again the right way.', questions: [
+      'What is the last phase of the moon? | full moon | half moon | new moon | full moon // The moon goes new moon, crescent, half moon, and last, the full moon: big and round!',
+      'Which phase comes first? | new moon | half moon | full moon | new moon // First is the new moon. It is dark, so we can hardly see it.',
+      'What comes right before the full moon? | crescent moon | half moon | new moon | half moon // Half moon, then full moon. The moon gets bigger and bigger.'
+    ].join('\n') }) },
   /* Dec 3, 2026: the school's math quiz "5.04 Quiz: Adding by Making 10" (from Dylan's screenshots). quiz: true = it goes in the 📝 Quiz step
      (after the worksheets), not in Extra help. 4 + 7 breaks the 7 apart; 6 + 8 is □ + □ + 8 (6 = 4 + 2). */
   { key: 'make10quiz-1203', day: '2026-12-03', tool: 'make10', quiz: true, title: '📝 Adding by Making 10 Quiz', why: 'The school quiz “5.04 Adding by Making 10”: the same problems, so he practices them the same way.',

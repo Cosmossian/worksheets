@@ -111,8 +111,8 @@ Object.assign(LT, {
         'What are the markings on the side of the rain gauge used for? | to measure how much rain fell | to tell how hot it is | to make it look nice | to measure how much rain fell // The marks measure how much rain has fallen, in centimeters.',
         '!What are some of the weather observations you made today? Say yours, then tap the one that is about the weather. | It is cloudy and windy | I ate cereal | My shoes are blue | It is cloudy and windy // A weather observation tells about the weather: sun, clouds, rain, wind, hot or cold.'
       ].join('\n') }) },
-      '2026-12-03': { note: 'For the school quiz “7.02 Check-In: By the Light of the Moon (B)” (What is the last phase of the moon? full moon / half moon / new moon). He first watches the moon go full → half → crescent → new moon, then answers. Question 1 is the school’s question (answer: new moon); the other two are ours. A wrong pick shows it next to the right moon and he tries again (stars = first try only).', set: () => ({ heading: 'Moon Phases Quiz', moon: true, phases: true, questions: [
-        'What is the last phase of the moon? | full moon | half moon | new moon | new moon // The moon goes from full, to half, to a thin crescent. Last comes the new moon: it is dark, so we can hardly see it.',
+      '2026-12-03': { note: 'For the school quiz “7.02 Check-In: By the Light of the Moon (B)” (What is the last phase of the moon? full moon / half moon / new moon). He first watches the moon go new → crescent → half → full moon, then answers. Question 1 is the school’s question (answer: full moon; fixed 2:4x PM, it first said new moon); the other two are ours. A wrong pick shows it next to the right moon and he tries again (stars = first try only).', set: () => ({ heading: 'Moon Phases Quiz', moon: true, phases: true, questions: [
+        'What is the last phase of the moon? | full moon | half moon | new moon | full moon // The moon goes from a dark new moon, to a thin crescent, to a half moon. Last comes the full moon: big and round!',
         'Which one is a full moon? | half moon | full moon | new moon | full moon // A full moon is big and round. We see all of it.',
         'Which moon is dark, so we can hardly see it? | full moon | new moon | crescent moon | new moon // At the new moon the bright side faces away from us, so it looks dark.'
       ].join('\n') }) },
@@ -131,7 +131,7 @@ Object.assign(LT, {
     ],
     acts: () => [],
     title: c => (c.heading || '').trim() || 'Quiz',
-    data: c => ({ heading: LT.quiz.title(c), qs: S_quizParse(c.questions), moon: !!c.moon, phases: !!c.moon && !!c.phases }),
+    data: c => ({ heading: LT.quiz.title(c), qs: S_quizParse(c.questions), moon: !!c.moon, phases: !!c.moon && !!c.phases, sorry: String(c.sorry || '').trim() }),
     check: d => d.qs.length ? '' : 'Type at least one question: question | choice | choice | answer'
   }
 });
@@ -348,7 +348,7 @@ LT.quiz.run = () => {
         first.b.classList.add('wrong'); first.b.disabled = true;
         const ap0 = S_choicePic(q.answer), tgt = ['crescent', 'halfmoon', 'fullmoon', 'newmoon'].includes(ap0) ? ap0 : 'crescent';   // Dec 3: compare with the answer's moon
         const pk = S_choicePic(first.c), cmp = `<div class="s-mcmp"><span class="s-roll">${S_art(tgt, 90)}</span><b>≠</b><span class="s-roll">${pk ? S_art(pk, 90) : ''}</span></div>`;
-        const why = d.phases ? 'Not that one. Think about how the moon changes: full moon, half moon, crescent moon, and last, the new moon.' : /crescent/i.test(q.q) && pk && !/moon/.test(pk) ? `A crescent moon is thin and curved. Does ${/^[aeiou]/i.test(first.c) ? 'an' : 'a'} ${first.c} look thin and curved? Not quite!` : `Not that one. Look again!`;
+        const why = d.phases ? 'Not that one. Think about how the moon changes: new moon, crescent moon, half moon, and last, the full moon.' : /crescent/i.test(q.q) && pk && !/moon/.test(pk) ? `A crescent moon is thin and curved. Does ${/^[aeiou]/i.test(first.c) ? 'an' : 'a'} ${first.c} look thin and curved? Not quite!` : `Not that one. Look again!`;
         setMsg(why + ' Try again!', 'try'); $('io').insertAdjacentHTML('afterbegin', cmp); say(why + ' Try again!', 0.9);
         await new Promise(rr => { $('ch').onclick = e => { const b = e.target.closest('[data-c]'); if (!b || b.disabled) return; const c = choices[+b.dataset.c]; if (c === q.answer) { $('ch').onclick = null; rr(); } else { b.classList.add('wrong'); b.disabled = true; say('Not that one. Try again!', 0.9); } }; });
         app.querySelector('.s-mcmp')?.remove();
@@ -372,19 +372,26 @@ LT.quiz.run = () => {
   const moonWatch = async () => {   // Dec 2: the moon goes from full to a thin crescent
     const sky = `<svg class="s-sky" viewBox="0 0 240 200" width="320" height="267" aria-label="The moon changing shape"><rect width="240" height="200" rx="18" fill="#1E1B4B"/>${[[30, 30], [200, 40], [40, 160], [210, 170], [120, 20], [180, 110], [20, 100]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#FFF"/>`).join('')}<defs><mask id="mmask"><rect width="240" height="200" fill="#FFF"/><circle id="mshade" cx="260" cy="100" r="62" fill="#000"/></mask></defs><circle cx="120" cy="100" r="60" fill="#33305E"/><circle cx="120" cy="100" r="60" fill="#FDE68A" mask="url(#mmask)"/></svg>`;
     app.innerHTML = L_exactTag() + head('Watch the Moon 🌙') + `<div class="s-card" style="text-align:center">${sky}</div><div class="message" id="msg"></div><div class="row acts" id="mrow"></div>`;
-    setMsg('This is a full moon. It is big and round!'); say('This is a full moon. It is big and round! Watch the moon change shape.', 0.9);
-    await wait(3200);
-    if (d.phases) {   // Dec 3 (7.02 Check-In: the last phase of the moon): full → half → crescent → new moon, stopping at each one
+    if (d.phases) {   // Dec 3 (fixed 2:4x PM: the school's answer to "the last phase" is FULL moon, so the article goes new → crescent → half → full)
+      if (d.sorry) {   // Dec 3: a redo after our own mistake. Tell him first, kindly, so he knows what changed
+        setMsg(d.sorry, 'try'); say(d.sorry, 0.9);
+        $('mrow').innerHTML = `<button class="btn big primary" id="mok">Okay, show me! →</button>`;
+        await new Promise(rr => { $('mok').onclick = rr; }); $('mrow').innerHTML = '';
+      }
+      const NEWM = 'This is a new moon. It is dark, so we can hardly see it.';
+      $('mshade').setAttribute('cx', '118'); setMsg(NEWM); say(NEWM + ' Watch the moon change shape.', 0.9); await wait(3600);
       const sh = $('mshade'), go = (from, to, D) => new Promise(rr => { const t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / D); sh.setAttribute('cx', String(from + (to - from) * k)); if (k < 1) requestAnimationFrame(st); else rr(); }; requestAnimationFrame(st); });
-      const STOPS = [[182, 'Now it is a half moon. We see half of it.'], [136, 'Now it is a crescent moon. It is thin and curved.'], [118, 'Last comes the new moon. It is dark, so we can hardly see it!']];
-      const play = async () => { sh.setAttribute('cx', '260'); let at = 260; for (const [cx, m] of STOPS) { await go(at, cx, 2400); at = cx; setMsg(m + ' 🌙', 'good'); say(m, 0.9); await wait(3000); } };
+      const STOPS = [[136, 'Now it is a crescent moon. It is thin and curved.'], [182, 'Now it is a half moon. We see half of it.'], [260, 'Last comes the full moon. It is big and round!']];
+      const play = async () => { sh.setAttribute('cx', '118'); let at = 118; for (const [cx, m] of STOPS) { await go(at, cx, 2400); at = cx; setMsg(m + ' 🌙', 'good'); say(m, 0.9); await wait(3000); } };
       await play();
-      mark('Watch the Moon', 'Watched the moon phases', true, '', '', null, { text: 'He watched the moon go full → half → crescent → new moon.' }, ['watched']); L_free();
+      mark('Watch the Moon', 'Watched the moon phases', true, '', '', null, { text: 'He watched the moon go new → crescent → half → full moon.' }, ['watched']); L_free();
       $('mrow').innerHTML = `<button class="btn" id="again">↻ Watch again</button><button class="btn big primary" id="mnx">I saw it! →</button>`;
-      $('again').onclick = () => { setMsg('This is a full moon. It is big and round!'); play(); };
+      $('again').onclick = () => { setMsg(NEWM); play(); };
       await new Promise(rr => { $('mnx').onclick = rr; }); partDone('You watched the moon phases!');
       return;
     }
+    setMsg('This is a full moon. It is big and round!'); say('This is a full moon. It is big and round! Watch the moon change shape.', 0.9);
+    await wait(3200);
     const sh = $('mshade'), t0 = performance.now(), D = 4500;
     await new Promise(rr => { const step = t => { const k = Math.min(1, (t - t0) / D); sh.setAttribute('cx', String(260 - (260 - 136) * k)); if (k < 1) requestAnimationFrame(step); else rr(); }; requestAnimationFrame(step); });
     setMsg('Now it is a crescent moon! A crescent is thin and curved. 🌙', 'good'); say('Now it is a crescent moon! A crescent is thin and curved. What does it look like to you?', 0.9);
