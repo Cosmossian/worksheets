@@ -6,7 +6,7 @@
    it calls studyBrainBreak(). The order of his day doesn't change; the break just sits between the steps.
    About 1½ minutes: 🎉 hooray for the subject he just finished, a look back at what he did (his work's titles and words float by),
    two moves (reach for the moon, jump and count to 10 on a ten-frame, march like an astronaut, wiggle, dance-and-freeze), slow
-   balloon breaths, then "Up next: …". "I'm ready!" only shows at the end. A grown-up can hold the corner button 2 s to skip it.
+   balloon breaths, then "Up next: …". "I'm ready!" shows at the end; ⏭ Skip my break (with one "are you sure?") lets him skip any time.
    Not part of the 🧘 break cooldown. Saved as study_log kind 'help', what 'brainbreak' (the Today page shows it).
    Our own drawings and words. */
 (function () {
@@ -85,8 +85,12 @@
     .bb-next { display:flex; align-items:center; gap:16px; padding:16px 26px; border-radius:20px; background:#F8FAFC; color:#17201A; border:5px solid #17201A; box-shadow:6px 6px 0 #FBBF24; font:700 clamp(28px,4.6vw,46px) Fredoka,sans-serif; animation:bbIn .6s cubic-bezier(.3,1.6,.5,1) both; }
     #bbGo { margin:18px 0 max(26px, env(safe-area-inset-bottom)); font:700 clamp(26px,4vw,38px) Fredoka,sans-serif; padding:18px 44px; border-radius:22px; border:5px solid #17201A; background:#34D399; color:#17201A; box-shadow:6px 6px 0 #17201A; cursor:pointer; animation:bbIn .5s cubic-bezier(.3,1.6,.5,1) both; }
     #bbGo[hidden] { display:none; }
-    #bbSkip { position:absolute; right:10px; bottom:max(10px, env(safe-area-inset-bottom)); font:600 13px Fredoka,sans-serif; color:#94A3B8; background:transparent; border:2px solid #334155; border-radius:10px; padding:6px 10px; touch-action:none; }
-    #bbSkip.holding { background:linear-gradient(90deg,#FBBF24 0,#FBBF24 100%) no-repeat left/0 100%; color:#17201A; animation:bbFill 2s linear forwards; } @keyframes bbFill { to { background-size:100% 100%; } }
+    #bbSkip { position:absolute; right:14px; bottom:max(14px, env(safe-area-inset-bottom)); font:700 18px Fredoka,sans-serif; color:#E2E8F0; background:#1F2E4F; border:3px solid #475569; border-radius:14px; padding:10px 16px; cursor:pointer; }
+    #bbAsk { position:absolute; inset:0; background:rgba(11,18,38,.82); display:grid; place-items:center; z-index:2; } #bbAsk[hidden] { display:none; }
+    .bb-askbox { background:#F8FAFC; color:#17201A; border:5px solid #17201A; border-radius:22px; box-shadow:6px 6px 0 #FBBF24; padding:24px 26px; max-width:min(560px,90vw); display:flex; flex-direction:column; gap:12px; text-align:center; animation:bbIn .4s cubic-bezier(.3,1.6,.5,1) both; }
+    .bb-askbox b { font:700 clamp(26px,4vw,34px) Fredoka,sans-serif; } .bb-askbox span { font:500 20px Fredoka,sans-serif; color:#475569; }
+    .bb-askbox div { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; } .bb-askbox button { font:700 22px Fredoka,sans-serif; padding:14px 20px; border-radius:16px; border:4px solid #17201A; box-shadow:4px 4px 0 #17201A; cursor:pointer; }
+    #bbKeep { background:#34D399; } #bbYes { background:#E2E8F0; }
     @media (prefers-reduced-motion: reduce) { #bbWrap * { animation-duration:3s !important; } }
     `; document.head.appendChild(st);
   }
@@ -116,7 +120,8 @@
     const w = document.createElement('div'); w.id = 'bbWrap'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Brain break');
     w.innerHTML = `<div class="bb-top">🧠 Brain Break!</div><div class="bb-time"><i id="bbBar"></i></div>
       <div id="bbStage"><div id="bbSay"></div><div id="bbSub"></div><div id="bbBox" class="bb-scene"></div></div>
-      <button type="button" id="bbGo" hidden>I’m ready! →</button><button type="button" id="bbSkip">🔒 Grown-up: skip (hold)</button>`;
+      <button type="button" id="bbGo" hidden>I’m ready! →</button><button type="button" id="bbSkip">⏭ Skip my break</button>
+      <div id="bbAsk" hidden><div class="bb-askbox"><b>Skip your brain break?</b><span>A break helps your brain get ready. It’s okay to skip if you feel ready now.</span><div><button type="button" id="bbKeep">🧠 Keep my break</button><button type="button" id="bbYes">⏭ Yes, skip it</button></div></div></div>`;
     document.querySelector('#bbWrap')?.remove();
     document.body.appendChild(w);
     const t0 = Date.now(), tick = setInterval(() => { const b = $('bbBar'); if (!b || my !== gen) return clearInterval(tick); b.style.width = Math.min(100, (Date.now() - t0) / 10 / total) + '%'; }, 1000);
@@ -133,11 +138,10 @@
       try { o.onEnd && o.onEnd({ secs: Math.round((Date.now() - t0) / 1000), how }); } catch (e) { }
     };
     $('bbGo').onclick = () => finish('ready');
-    // grown-up skip: hold 2 s (no PIN: it only shortens a break)
-    const sk = $('bbSkip');
-    sk.onpointerdown = e => { e.preventDefault(); sk.classList.add('holding'); sk._t = setTimeout(() => finish('skipped'), 2000); };
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => sk.addEventListener(ev, () => { clearTimeout(sk._t); sk.classList.remove('holding'); }));
-    sk.oncontextmenu = e => e.preventDefault();
+    // Dec 3 (Dylan: "give him the option to skip it if he wants"): he can skip, after one "are you sure?"
+    $('bbSkip').onclick = () => { $('bbAsk').hidden = false; talk('Skip your brain break? A break helps your brain get ready. It is okay to skip if you feel ready now.'); };
+    $('bbKeep').onclick = () => { $('bbAsk').hidden = true; talk('Great! Let’s keep going.'); };
+    $('bbYes').onclick = () => finish('skipped');
 
     const counted = async (sec, fn) => { for (let s = sec; s > 0 && alive(); s--) { fn && fn(s); await wait(1000); } };
     const MOVE = {
