@@ -620,13 +620,14 @@ const seedOf = words => words.join('').split('').reduce((a, c) => a + c.charCode
 const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A', '#6366F1', '#D97706'];
 </script>
 <script src="handcheck.js?v=3"></script>
-<script src="lessons.js?v=47"></script>
+<script src="lessons.js?v=48"></script>
 <script src="learnw.js?v=2"></script>
-<script src="science.js?v=8"></script>
+<script src="science.js?v=9"></script>
 <script src="rain.js?v=1"></script>
 <script src="social.js?v=1"></script>
 <script src="dailyskills.js?v=1"></script>
 <script src="skills.js?v=2"></script>
+<script src="make10.js?v=1"></script>
 <script>
 /* ============ Talking, keys, little helpers (same as the Fix-Up page) ============ */
 const canTalk = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -2232,7 +2233,7 @@ async function autoSchoolHere() {
     const had = list.find(a => a.planned === p.key);   // Nov 30: moved to today in lessons.js → move the one already on his list
     if (had && p.day === today && had.day !== today && had.day > today) { had.day = today; added++; return; }
     if (p.day !== today || skip.has(`plan:${p.key}`) || had) return;
-    try { const sn = L_plannedSnap(p); if (sn.ok) add({ tool: p.tool, title: sn.title, day: p.day, data: sn.data, extra: true, planned: p.key }); } catch (e) { }
+    try { const sn = L_plannedSnap(p); if (sn.ok) add({ tool: p.tool, title: sn.title, day: p.day, data: sn.data, ...(p.quiz ? {} : { extra: true }), planned: p.key }); } catch (e) { }   // Dec 3: a planned quiz (p.quiz) goes in the Quiz step, not Extra help
   });
   if (!added) return 0;
   const r = await sb.from('study_state').upsert({ key: 'sheets', data: { ...cur, list: list.slice(-150) }, updated_at: new Date().toISOString() });

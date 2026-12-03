@@ -588,6 +588,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <script src="learnw.js?v=2"></script>
 <script src="study-ui.js?v=8"></script>
 <script src="v2.js?v=11"></script>
+<script src="brainbreak.js?v=1"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
 <header class="app-header">
   <h1 id="appTitle">Spelling Helper</h1>
@@ -3860,8 +3861,8 @@ window.addEventListener('message', e => {
 });
 /* Subjects for his start screen (Nov 20: worksheets grouped by subject). A copy of CLASSES in index.html: add new worksheet tools to both. */
 const KID_CLASSES = [
-  { id: 'ela', name: 'ELA', icon: '📖', tools: ['question', 'letter', 'lines', 'sort', 'respond', 'compare', 'puppets'] },
-  { id: 'math', name: 'Math', icon: '🔢', tools: ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton'] },
+  { id: 'ela', name: 'ELA', icon: '📖', tools: ['question', 'letter', 'lines', 'sort', 'respond', 'compare', 'puppets', 'magazine'] },
+  { id: 'math', name: 'Math', icon: '🔢', tools: ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton', 'make10'] },
   { id: 'phonics', name: 'Phonics', icon: '🔤', tools: ['spellq', 'sight', 'master', 'mtest', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'syllables', 'warmup'] },
   { id: 'science', name: 'Science', icon: '🔬', tools: ['weather', 'seasons', 'seacycle', 'quiz', 'raingauge', 'raindraw', 'relearn'] },
   { id: 'social', name: 'Social Studies', icon: '🌎', tools: ['pledge'] },
@@ -4015,6 +4016,39 @@ function renderKidHome() {
   // the locks, the automatic Friday / Money / Clock / Extra help items and what counts as done are exactly v1's.
   window.__kidDay = { sheets, words, fin, wordsDone, wordsTodo, total, nDone, href, href2, doneFor, doneLine, stageOf, chores: ch, opt, fun: funI, reading: rd, rdLine };
   if (window.STUDY_V2) renderKidHomeV2(); else $('kidV2').hidden = true;
+  // Dec 3, 2026: 🧠 Brain Break between subjects (brainbreak.js). His path in order: each worksheet subject (ELA, Math, Phonics…), then
+  // Extra help, Quiz, Test, sight words, Mastered Words Test, Money and time. When one is all done and more is still to come, a 1½-minute
+  // break plays once before the next one opens. The order doesn't change. Not in Test day / Try it.
+  try {
+    const segs = [];
+    STAGES.forEach(st => {
+      if (st.k === 'words') { if (words.length) segs.push({ key: 'words', name: 'sight words', icon: '📝', items: [{ title: 'Today’s sight words', data: { words } }], done: wordsDone }); return; }
+      const all = sheets.filter(a => stageOf(a) === st.k && !isLeft(a)); if (!all.length) return;
+      if (st.k === 'work') {
+        const gs = []; all.forEach(a => { const c = kidClassOf(a); let g = gs.find(x => x.c.id === c.id); if (!g) gs.push(g = { c, items: [] }); g.items.push(a); });
+        gs.sort((x, y) => KID_CLASSES.indexOf(x.c) - KID_CLASSES.indexOf(y.c));
+        gs.forEach(g => segs.push({ key: 'work:' + g.c.id, name: g.c.name, icon: g.c.icon, items: g.items, done: g.items.every(a => doneFor(a)) }));
+      } else segs.push({ key: st.k, name: st.short, icon: st.title.split(' ')[0], items: all, done: all.every(a => doneFor(a)) });
+    });
+    window.__kidSegs = segs;
+    brainBreakCheck(segs, sheets.some(a => /moon/i.test(a.title || '')));
+  } catch (e) { console.warn('brain break', e); }
+}
+function brainBreakCheck(segs, moon) {
+  if (typeof studyBrainBreak !== 'function' || cloud.role !== 'kid' || TESTDAY() || document.getElementById('bbWrap') || document.getElementById('v2Break') || $('kidhome').hidden) return;
+  const day = ymd(Date.now()), at = segs.findIndex(sg => !sg.done);
+  if (at <= 0) return;   // nothing finished yet, or everything is done
+  const prev = segs[at - 1], next = segs[at];
+  let rec = store('study-bb'); if (!rec || rec.day !== day) rec = { day, shown: [], n: 0 };
+  if (rec.shown.includes(prev.key)) return;
+  rec.shown = [...new Set([...rec.shown, ...segs.filter(sg => sg.done).map(sg => sg.key)])]; const n = rec.n || 0; rec.n = n + 1; store('study-bb', rec);
+  const t = Date.now(), id = 'bb' + t.toString(36);
+  if (canTalk) speechSynthesis.cancel();
+  studyBrainBreak({ done: prev, next: { name: next.name, icon: next.icon }, moon, n, onEnd: r => {
+    const data = { id, t, what: 'brainbreak', label: `Brain break after ${prev.name}`, title: `After ${prev.name} → ${next.name}`, secs: r.secs, skipped: r.how === 'skipped' };
+    try { if (cloud.sb && cloud.user) cloud.sb.from('study_log').upsert({ key: 'help:' + id, kind: 'help', t: new Date(t).toISOString(), data }).then(() => 0, () => 0); } catch (e) { }
+    renderKidHome();
+  } });
 }
 /* ---- v2 home (Nov 29, 2026; Dylan: "swap to v2"). One path down the left (done ✓, up next, later), one big Next on the right that opens
    whatever v1 marks "Start here", points this month as a jar, chores. Every row and the Next button press the v1 button underneath

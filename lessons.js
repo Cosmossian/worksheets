@@ -186,7 +186,8 @@ const LT = {
       '2026-11-19': { note: 'The school sent the same Lesson 57 sheet as 11/18, so this one is new practice with the same pattern (e_e and the other silent e spellings): new words, chains that add the silent e (them → theme, cut → cute, pin → pine), new sentences, and the same review heart words: who, by, my.', set: () => ({ lesson: 'Lesson 57 (more practice)', concept: 'e_e & review', words: 'Pete, Steve, theme, these, cute, spine, stone', heart: 'wh*|o*, b|y*, m|y*', chains: 'them, theme, these\ncut, cute, mute, mule\npin, pine, pane, cane', sentences: 'Pete and Steve rode by the lake.\nMy mule ate a huge pile of hay.\nWho will ride the bike home with me?' }) },
       '2026-11-30': { note: 'Same words, chains and sentences as the school sheet “Home Practice Lesson 59” (silent e review 2), with its five review irregular words: who, by, my, one, once.', set: () => ({ lesson: 'Lesson 59', concept: 'VCe', words: 'grade, chase, slide, quite, froze, these', heart: 'wh*|o*, b|y*, m|y*, o*|n|e*, o*|n|c|e*', chains: 'tune, tone, cone, cane\ntame, time, dime, dome', sentences: 'Who drove to see my game?\nThere are five cones at the gate.' }) },
       '2026-12-01': { note: 'Same words, chains and sentences as the school sheet “Home Practice Lesson 60” (_ce /s/), with its five review irregular words: who, by, my, one, once.', set: () => ({ lesson: 'Lesson 60', concept: '_ce /s/', words: 'nice, race, lace, place, spice, twice', heart: 'wh*|o*, b|y*, m|y*, o*|n|e*, o*|n|c|e*', chains: 'face, pace, lace, race\nice, mice, nice, lice', sentences: 'Can you get one ice cube?\nI think there will be space in the trunk.' }) },
-      '2026-12-02': { note: 'Same words, chains and sentences as the school sheet “Home Practice Lesson 61” (_ge /j/), with its five review irregular words: who, by, my, one, once.', set: () => ({ lesson: 'Lesson 61', concept: '_ge /j/', words: 'age, cage, sage, rage, wage, change', heart: 'wh*|o*, b|y*, m|y*, o*|n|e*, o*|n|c|e*', chains: 'cage, wage, sage, stage\nage, page, rage, range', sentences: 'That stage is huge!\nShe wants to look at the next page.' }) }
+      '2026-12-02': { note: 'Same words, chains and sentences as the school sheet “Home Practice Lesson 61” (_ge /j/), with its five review irregular words: who, by, my, one, once.', set: () => ({ lesson: 'Lesson 61', concept: '_ge /j/', words: 'age, cage, sage, rage, wage, change', heart: 'wh*|o*, b|y*, m|y*, o*|n|e*, o*|n|c|e*', chains: 'cage, wage, sage, stage\nage, page, rage, range', sentences: 'That stage is huge!\nShe wants to look at the next page.' }) },
+      '2026-12-03': { note: 'The school sent “Home Practice Lesson 61” (_ge /j/) again today: same words, chains, sentences and review irregular words (who, by, my, one, once) as 12/2.', set: () => ({ lesson: 'Lesson 61', concept: '_ge /j/', words: 'age, cage, sage, rage, wage, change', heart: 'wh*|o*, b|y*, m|y*, o*|n|e*, o*|n|c|e*', chains: 'cage, wage, sage, stage\nage, page, rage, range', sentences: 'That stage is huge!\nShe wants to look at the next page.' }) }
     },
     own: () => ({ lesson: 'Long a: ai', concept: 'ai', words: 'rain, tail, paint, snail, wait, chain', heart: 's|ai*|d', chains: 'rain, pain, main, mail\nsail, tail, nail, snail', sentences: 'The snail is on the trail.\nWait for the rain to stop.' }),
     fields: () => [
@@ -242,7 +243,8 @@ const LT = {
       '2026-11-23': { note: 'Same letter, words and sentences as the school sheet “Lowercase v”.', set: () => ({ letter: 'v', words: 'very, visit, van', trace: 'Vera likes vanilla.', copy: 'The violet vase is velvet.' }) },
       '2026-11-24': { note: 'Same letter, names and sentences as the school sheet “Uppercase V”.', set: () => ({ letter: 'V', words: 'Vin, Vanna, Victor', trace: 'Veda is a vet.', copy: 'Vince the viper votes.' }) },
       '2026-11-30': { note: 'Same letter, words and sentences as the school sheet “Lowercase y”.', set: () => ({ letter: 'y', words: 'yes, yuck, yell', trace: 'The yak ate a yolk.', copy: 'Yuri likes yellow yo-yos.' }) },
-      '2026-12-02': { note: 'Same letter, names and sentences as the school sheet “Uppercase Y”.', set: () => ({ letter: 'Y', words: 'Yara, Yuna, Yul', trace: 'Yuki yelps for help.', copy: 'Yuna yells yes for yams.' }) }
+      '2026-12-02': { note: 'Same letter, names and sentences as the school sheet “Uppercase Y”.', set: () => ({ letter: 'Y', words: 'Yara, Yuna, Yul', trace: 'Yuki yelps for help.', copy: 'Yuna yells yes for yams.' }) },
+      '2026-12-03': { note: 'Same letter, words and sentences as the school sheet “Lowercase z”.', set: () => ({ letter: 'z', words: 'zap, zone, zip', trace: 'Zany zoo has zebras.', copy: 'Zoe zigs and zags.' }) }
     },
     own: () => ({ letter: 'R', words: 'Rosa, Ryan, Rudy', trace: 'Rex ran to the rug.', copy: 'Rita reads a red book.' }),
     fields: () => [
@@ -262,6 +264,7 @@ const LT = {
     help: 'Sort spelling words under headings (like the endings –ff, –ll, –ss, –zz), spell each one when he hears it, then say sentences with 3 of them out loud. Printed, it has word cards to cut out, the chart and the activity.',
     schools: {
       '2026-11-23': { note: 'Same headings and words as the school sheet “The Wonderful Brocade” (B): Apply Spelling List 4. Page 1: the 8 new words (clock, lack, flock, rack, sick, stuck, tick, truck): he spells each one when he hears it and puts it in the chart. Page 2: the 12 Spelling List 4 cutouts go into a second chart by dragging (the sheet’s “glue”).', set: () => ({ heading: 'Spelling List 4: Sort the New Words', heads: '–ack, –ick, –ock, –uck', words: 'clock, lack, flock, rack, sick, stuck, tick, truck', glue2: 'lock, luck, pack, pick, back, quack, buck, quick, dock, rock, lick, tuck', spell: true, say: false }) },
+      '2026-12-03': { note: 'Same headings and words as the school sheet “By the Light of the Moon” (B): Practice Spelling List 5. He spells each word, sorts it by the letters it starts with (ch–, sh–, th–, wh–), then says sentences with 3 of the words (the sheet’s “Say sentences” choice).', set: () => ({ heading: 'Spelling List 5', heads: 'ch–, sh–, th–, wh–', words: 'chop, where, ship, there, chat, when, shell, shut, chin, thin, that, what', spell: true, say: true }) },
       '2026-11-19': { note: 'Same headings and words as the school sheet “The Wonderful Brocade” (A): Practice Spelling List 4. He spells each word, sorts it by its ending, then says sentences with 3 of the words (the sheet’s “Say sentences” choice).', set: () => ({ heading: 'Spelling List 4', heads: '–ack, –ick, –ock, –uck', words: 'lock, luck, pack, pick, back, quack, buck, quick, dock, rock, lick, tuck', spell: true, say: true }) },
       '2026-11-12': { need: c => String(c.hunt || '').trim() ? '' : 'Paste the word hunt paragraph from the school sheet.', note: 'Same headings and words as the school sheet “The Poor Man’s Reward” (C): Apply Spelling List 3: the word hunt, then sort and glue the chart. The word hunt paragraph isn’t built in: copy it from the school PDF into the Word hunt box.', set: () => ({ heading: 'Spelling List 3: Word Hunt', heads: '–ff, –ll, –ss, –zz', words: 'miss, off, pass, pull, boss, buzz, fizz, less, small, still, stuff, tell', hunt: '', spell: false, glue: true, say: false }) },
       '2026-11-10': { note: 'Same headings and words as the school sheet “The Poor Man’s Reward” (B): Practice Spelling List 3.', set: () => ({ heading: 'Spelling List 3', heads: '–ff, –ll, –ss, –zz', words: 'miss, off, pass, pull, boss, buzz, fizz, less, small, still, stuff, tell', spell: true, say: true }) }
@@ -280,9 +283,10 @@ const LT = {
     acts: () => [],
     title: c => (c.heading || '').trim() || 'Spelling Sort',
     data: c => {
-      const heads = L_list(c.heads).map(h => ({ label: h, end: /^[-–—]/.test(h), k: h.replace(/^[-–—]\s*/, '').toLowerCase() })).filter(h => h.k);
-      const of = w => { const x = w.toLowerCase(); let i = heads.findIndex(h => h.end && x.endsWith(h.k)); if (i < 0) i = heads.findIndex(h => !h.end && x.includes(h.k)); return i; };
-      return { heading: LT.sort.title(c), heads: heads.map(h => h.label), words: L_list(c.words).map(w => ({ w: w.toLowerCase(), h: of(w) })), glue2: L_list(c.glue2 || '').map(w => ({ w: w.toLowerCase(), h: of(w) })), hunt: String(c.hunt || '').trim(), spell: !!c.spell, glue: !!c.glue, say: !!c.say };
+      // Dec 3, 2026 (Spelling List 5: ch– sh– th– wh–): a dash AFTER the letters (ch–) = words that START with them
+      const heads = L_list(c.heads).map(h => ({ label: h, end: /^[-–—]/.test(h), start: /[-–—]$/.test(h), k: h.replace(/^[-–—]\s*|\s*[-–—]$/g, '').toLowerCase() })).filter(h => h.k);
+      const of = w => { const x = w.toLowerCase(); let i = heads.findIndex(h => h.end && x.endsWith(h.k)); if (i < 0) i = heads.findIndex(h => h.start && x.startsWith(h.k)); if (i < 0) i = heads.findIndex(h => !h.end && !h.start && x.includes(h.k)); return i; };
+      return { heading: LT.sort.title(c), start: heads.length > 0 && heads.every(h => h.start), heads: heads.map(h => h.label), words: L_list(c.words).map(w => ({ w: w.toLowerCase(), h: of(w) })), glue2: L_list(c.glue2 || '').map(w => ({ w: w.toLowerCase(), h: of(w) })), hunt: String(c.hunt || '').trim(), spell: !!c.spell, glue: !!c.glue, say: !!c.say };
     },
     check: d => { const bad = [...d.words, ...(d.glue2 || [])].filter(x => x.h < 0); return d.heads.length < 2 ? 'Type at least 2 headings.' : !d.words.length ? 'Type the spelling words.' : (bad.length ? `These don’t fit a heading: ${bad.map(x => x.w).join(', ')}.` : ''); }
   },
@@ -357,7 +361,8 @@ const LT = {
     schools: {
       '2026-11-16': { note: 'Same letter grid and words as the school word search “o_e /ō/” (UFLI Lesson 56).', set: () => ({ heading: 'o_e /ō/', pattern: 'o_e', words: 'hole, rode, home, rose, those, phone, close, stove, globe', grid: 'QTCMAHOLEOHF\nRHLWGDXXNHRC\nDOOSXPGLOBER\nTSSTIHLPMIRO\nZEEOEORPSKQD\nLFBVANSHOMEE\nKREEBEHROSEK\nBWSQQHRBZTWF' }) },
       '2026-11-18': { note: 'Same letter grid and words as the school word search “VCe Review” (UFLI Lesson 57).', set: () => ({ heading: 'VCe Review', pattern: 'VCe', words: 'home, theme, eve, time, same, here, ride', grid: 'EPVRRZGHOMER\nTXKCIAJQKKNZ\nABTHDTCSRSJK\nOTHEEGIVXAKD\nEIERVHLFFMQQ\nVMMETTSFFEBJ\nEEEJMYNAUBZE\nFNQSAMNNNCJS' }) },
-      '2026-12-01': { note: 'Same letter grid and words as the school word search “_ce /s/” (UFLI Lesson 60). Words go across, down and diagonally, and some go backward (PRICE reads up).', set: () => ({ heading: '_ce /s/ Word Search', pattern: 'ce', words: 'face, ice, nice, price, slice', grid: 'UFACEDAXIH\nHEXDVXRCSN\nBACGHQTAIR\nGWUWRNHOCS\nSLICEIZAEY\nZFWNEKIEGE\nYKDCCMDLLC\nTIIZBXORDI\nMNCRJUTLSR\nGWCBVHYJCP', any: true }) }
+      '2026-12-01': { note: 'Same letter grid and words as the school word search “_ce /s/” (UFLI Lesson 60). Words go across, down and diagonally, and some go backward (PRICE reads up).', set: () => ({ heading: '_ce /s/ Word Search', pattern: 'ce', words: 'face, ice, nice, price, slice', grid: 'UFACEDAXIH\nHEXDVXRCSN\nBACGHQTAIR\nGWUWRNHOCS\nSLICEIZAEY\nZFWNEKIEGE\nYKDCCMDLLC\nTIIZBXORDI\nMNCRJUTLSR\nGWCBVHYJCP', any: true }) },
+      '2026-12-03': { note: 'Same letter grid and words as the school word search “_ge /j/” (UFLI Lesson 61). Words go across, down and diagonally (HUGE goes up on a slant).', set: () => ({ heading: '_ge /j/', pattern: 'ge', words: 'cage, page, huge, age, stage', grid: 'QCAGENZJLJ\nFYWWRVIDAH\nMXNIQZKUPV\nXMERBEZGAE\nWRRZVGKRGD\nSTAGEWUCEJ\nNCQGPUTEVZ\nNQUKANLSBE\nYHXLBPLSYG\nAMHDRGHQLA', any: true }) }
     },
     own: () => { const c = { heading: 'Long a: a_e', pattern: 'a_e', words: 'cake, game, lake, name, plate, snake, gate, wave', grid: '' }; c.grid = L_makeSearch(L_list(c.words)); return c; },
     fields: () => [
@@ -553,6 +558,10 @@ function L_optFind(id) {   // opt-<kind>-<k>-<YYYY-MM-DD> → { pack, item, day 
   const pack = L_OPT_PACKS[m[1]], item = pack && pack.items.find(x => x.k === m[2]); return item ? { pack, item, day: m[3] } : null;
 }
 const L_PLANNED = [
+  /* Dec 3, 2026: the school's math quiz "5.04 Quiz: Adding by Making 10" (from Dylan's screenshots). quiz: true = it goes in the 📝 Quiz step
+     (after the worksheets), not in Extra help. 4 + 7 breaks the 7 apart; 6 + 8 is □ + □ + 8 (6 = 4 + 2). */
+  { key: 'make10quiz-1203', day: '2026-12-03', tool: 'make10', quiz: true, title: '📝 Adding by Making 10 Quiz', why: 'The school quiz “5.04 Adding by Making 10”: the same problems, so he practices them the same way.',
+    set: () => ({ heading: 'Adding by Making 10 Quiz', probs: 'tens: 4 + 10\ntens: 10 + 7\ntens: 2 + 10\nbond: 4 + 7\nleft: 6 + 8\nadd: 5 + 7\nadd: 6 + 9' }) },
   { key: 'map-your-1203', day: '2026-12-03', tool: 'heart', title: '🛠️ Map it again: your (y | our)', why: 'On Heart Word: your (12/2) he mapped it yo|ur, so he thinks the y and o go together. y is its own sound; our goes together and is the heart part. A quick practice with you and four, which work the same way.',
     set: () => ({ word: 'your', parts: 'y|our*', row: 'you your our your four you your yes your', tip: 'In your, the y says /y/ by itself. Then o-u-r goes together: our. Your is you with an r at the end!',
       more: 'you | y|ou* | In you, the y says /y/ by itself, then o-u says /oo/.\nfour | f|our* | In four, the f says /f/ by itself, then o-u-r goes together, like in your.' }) },
@@ -849,7 +858,7 @@ LT.sort.print = (d, exact) => {
   const card = (t, bold, c) => `<div style="border:2px dashed #475569;border-radius:8px;padding:10px 6px;text-align:center;font:${bold ? '700 30px Fredoka' : '700 28px Andika'},sans-serif;${c ? `color:${c}` : ''}">${L_esc(t)}</div>`;
   const per = d.heads.map((_, hi) => d.words.filter(x => x.h === hi).length), rows = Math.max(3, ...per) + 1;
   const p1 = nameDate() + title(d.heading, 'Spelling Sort', star('#0F766E'), star('#DB2777'))
-    + L_h(1, '#0F766E', 'Cut out the headings and the spelling words. Lay the headings out in a row, then sort each word under the heading that matches how it ends.')
+    + L_h(1, '#0F766E', `Cut out the headings and the spelling words. Lay the headings out in a row, then sort each word under the heading that matches how it ${d.start ? 'begins' : 'ends'}.`)
     + `<div style="display:grid;grid-template-columns:repeat(${Math.min(4, d.heads.length)},1fr);gap:10px;margin:6px 0 16px">${d.heads.map((h, hi) => card(h, true, L_COL[hi % 8])).join('')}</div>`
     + `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">${d.words.map(x => card(x.w)).join('')}</div>`;
   const p2 = nameDate() + L_h(2, '#1D4ED8', d.glue && !d.spell ? 'Look at your sort. Glue each spelling word under its heading.' : 'Look at your sort. Write each spelling word under its heading.')
@@ -2119,14 +2128,14 @@ function L_dragTo(word, sel, right, hint, { names = null, prompt = null, sayIt =
 LT.sort.run = () => {
   const d = SD, H = d.heads, run = Date.now().toString(36);
   const chart = (filled, W = d.words) => `<div class="ls-grid small" id="sortChart" style="margin-top:12px">${H.map((h, hi) => `<div class="c" data-h="${hi}"><b style="background:${L_COL[hi % 8]}">${L_esc(h)}</b>${W.filter(x => x.h === hi).map(x => `<span>${filled.has(x.w) ? L_esc(x.w) : '&nbsp;'}</span>`).join('')}</div>`).join('')}</div>`;
-  const ending = x => H[x.h].replace(/^[-–—]\s*/, '');
+  const ending = x => H[x.h].replace(/^[-–—]\s*|\s*[-–—]$/g, '');
   const sortP = async () => {
     const pool = L_shuf(d.words);
     await each(pool.length, i => new Promise(async done => {
       const x = pool[i];
-      app.innerHTML = L_exactTag() + head('Which heading does this word go under? Look at how it ends.') + L_count(i, pool.length, 'Word') + `<div class="big-word">${L_esc(x.w)}</div><button class="btn" id="hearW">${SPK}Hear it</button><div id="io"></div>`;
+      app.innerHTML = L_exactTag() + head(d.start ? 'Which heading does this word go under? Look at how it starts.' : 'Which heading does this word go under? Look at how it ends.') + L_count(i, pool.length, 'Word') + `<div class="big-word">${L_esc(x.w)}</div><button class="btn" id="hearW">${SPK}Hear it</button><div id="io"></div>`;
       $('hearW').onclick = () => playWord(x.w); playWord(x.w);
-      const r = await L_choose(H, H[x.h], { row: true, hint: 'Look at the last letters of the word. Try again.' });
+      const r = await L_choose(H, H[x.h], { row: true, hint: d.start ? 'Look at the first letters of the word. Try again.' : 'Look at the last letters of the word. Try again.' });
       mark('Sort the Words', x.w, r.ok, r.typed, H[x.h], null, { text: `Which heading does “${x.w}” go under?`, choices: H }, r.picks); done();
     }));
     partDone(firstTry('Sort the Words') + '.');
@@ -2139,10 +2148,10 @@ LT.sort.run = () => {
       app.innerHTML = L_exactTag() + head(spell ? 'Listen to the word, then spell it. It goes in the chart!' : 'Put each spelling word in the chart, under the right heading.') + L_count(i, pool.length, 'Word') + (spell ? `<div class="hidden-word">Listen 👂</div>` : '') + `<button class="btn" id="hearW">${SPK}Hear the word</button><div id="io"></div>` + chart(filled, W);
       $('hearW').onclick = () => playWord(x.w); playWord(x.w);
       if (spell) {
-        const r = await freeType({ answer: x.w, hint: t => { const m = L_soundAlike(t, x.w); return m ? `Good listening, ${t} sounds right! But it’s spelled with ${m.want}.` : 'Not quite. Say it slowly and listen to the end of the word. Try again.'; } });
+        const r = await freeType({ answer: x.w, hint: t => { const m = L_soundAlike(t, x.w); return m ? `Good listening, ${t} sounds right! But it’s spelled with ${m.want}.` : (d.start ? 'Not quite. Say it slowly and listen to the start of the word. Try again.' : 'Not quite. Say it slowly and listen to the end of the word. Try again.'); } });
         mark(PN, `Spell “${x.w}”`, r.ok, r.typed, x.w, x.w, { text: `He heard “${x.w}” and spelled it.` }, r.attempts);
       }
-      const picks = await L_placeBubble(x.w, H, x.h, `Look at how ${x.w} ends: ${ending(x)}.`);
+      const picks = await L_placeBubble(x.w, H, x.h, d.start ? `Look at how ${x.w} starts: ${ending(x)}.` : `Look at how ${x.w} ends: ${ending(x)}.`);
       filled.add(x.w); app.querySelector('#sortChart').outerHTML = chart(filled, W);
       mark(PN, `Put “${x.w}” in its column`, picks.length === 1, picks[0], H[x.h], null, { text: spell ? `He spelled “${x.w}”, then put it under a heading.` : `He put “${x.w}” under a heading.`, choices: H }, picks);
       await wait(700); done();

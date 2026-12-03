@@ -18,6 +18,7 @@ function S_art(k, size = 120) {
   if (k === 'crescent') return `<svg ${v} aria-label="Crescent moon"><path d="M74 16 A44 44 0 1 0 74 104 A52 52 0 0 1 74 16 Z" fill="#FDE68A" stroke="#CA8A04" stroke-width="3"/></svg>`;
   if (k === 'halfmoon') return `<svg ${v} aria-label="Half moon"><path d="M60 20 A40 40 0 0 1 60 100 Z" fill="#FDE68A" stroke="#CA8A04" stroke-width="3"/><path d="M60 20 A40 40 0 0 0 60 100" fill="none" stroke="#CBD5E1" stroke-width="3" stroke-dasharray="5 5"/></svg>`;
   if (k === 'fullmoon') return `<svg ${v} aria-label="Full moon"><circle cx="60" cy="60" r="40" fill="#FDE68A" stroke="#CA8A04" stroke-width="3"/><circle cx="46" cy="48" r="7" fill="#FCD34D"/><circle cx="70" cy="72" r="10" fill="#FCD34D"/><circle cx="74" cy="42" r="5" fill="#FCD34D"/></svg>`;
+  if (k === 'newmoon') return `<svg ${v} aria-label="New moon"><circle cx="60" cy="60" r="40" fill="#33305E" stroke="#94A3B8" stroke-width="3" stroke-dasharray="7 6"/></svg>`;   // Dec 3: dark, we can hardly see it
   if (k === 'banana') return `<svg ${v} aria-label="Banana"><path d="M22 40 Q30 96 92 92 Q104 90 100 82 Q50 84 34 34 Q30 26 22 40 Z" fill="#FACC15" stroke="#A16207" stroke-width="3" stroke-linejoin="round"/><path d="M24 36 L20 26" stroke="#713F12" stroke-width="5" stroke-linecap="round"/><circle cx="99" cy="86" r="3" fill="#713F12"/></svg>`;
   if (k === 'orange') return `<svg ${v} aria-label="Orange"><circle cx="60" cy="66" r="38" fill="#FB923C" stroke="#C2410C" stroke-width="3"/><g fill="#EA580C">${[[46, 56], [70, 52], [58, 80], [78, 74], [42, 76]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2"/>`).join('')}</g><path d="M60 28 Q74 14 88 22 Q76 34 60 28 Z" fill="#22C55E" stroke="#15803D" stroke-width="2"/></svg>`;
   if (k === 'apple') return `<svg ${v} aria-label="Apple"><path d="M60 38 Q40 24 26 40 Q12 62 30 92 Q44 110 60 98 Q76 110 90 92 Q108 62 94 40 Q80 24 60 38 Z" fill="#EF4444" stroke="#991B1B" stroke-width="3"/><path d="M60 38 Q60 24 66 16" stroke="#713F12" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M64 28 Q80 16 90 26 Q78 36 64 28 Z" fill="#22C55E" stroke="#15803D" stroke-width="2"/></svg>`;
@@ -39,7 +40,7 @@ function S_choicePic(t) {
   if (/rain gauge|how much rain/.test(x)) return 'gauge'; if (/thermometer|how hot/.test(x)) return 'thermo'; if (/wind vane/.test(x)) return 'vane';   // Nov 20 (The Rain Catcher)
   if (/cloudy|windy/.test(x)) return 'cloud';
   if (/^(a )?banana/.test(x)) return 'banana'; if (/^(an )?orange/.test(x)) return 'orange'; if (/^(an )?apple/.test(x)) return 'apple';   // Dec 2 (By the Light of the Moon)
-  if (/crescent/.test(x)) return 'crescent'; if (/half moon/.test(x)) return 'halfmoon'; if (/full moon/.test(x)) return 'fullmoon';
+  if (/crescent/.test(x)) return 'crescent'; if (/new moon/.test(x)) return 'newmoon'; if (/half moon/.test(x)) return 'halfmoon'; if (/full moon/.test(x)) return 'fullmoon';
   if (/\bsummer\b/.test(x)) return 'summer'; if (/\b(fall|autumn)\b/.test(x)) return 'fall'; if (/\bwinter\b/.test(x)) return 'winter'; if (/\bspring\b/.test(x)) return 'spring';
   if (/tip|tilt/.test(x)) return 'tilt'; if (/\bsun\b/.test(x)) return 'sun'; if (/moon/.test(x)) return 'moon'; if (/mars/.test(x)) return 'mars';
   if (/day|hour/.test(x)) return 'clock'; if (/week|year|month/.test(x)) return 'calendar'; if (/earth/.test(x)) return 'earth';
@@ -110,6 +111,11 @@ Object.assign(LT, {
         'What are the markings on the side of the rain gauge used for? | to measure how much rain fell | to tell how hot it is | to make it look nice | to measure how much rain fell // The marks measure how much rain has fallen, in centimeters.',
         '!What are some of the weather observations you made today? Say yours, then tap the one that is about the weather. | It is cloudy and windy | I ate cereal | My shoes are blue | It is cloudy and windy // A weather observation tells about the weather: sun, clouds, rain, wind, hot or cold.'
       ].join('\n') }) },
+      '2026-12-03': { note: 'For the school quiz “7.02 Check-In: By the Light of the Moon (B)” (What is the last phase of the moon? full moon / half moon / new moon). He first watches the moon go full → half → crescent → new moon, then answers. Question 1 is the school’s question (answer: new moon); the other two are ours. A wrong pick shows it next to the right moon and he tries again (stars = first try only).', set: () => ({ heading: 'Moon Phases Quiz', moon: true, phases: true, questions: [
+        'What is the last phase of the moon? | full moon | half moon | new moon | new moon // The moon goes from full, to half, to a thin crescent. Last comes the new moon: it is dark, so we can hardly see it.',
+        'Which one is a full moon? | half moon | full moon | new moon | full moon // A full moon is big and round. We see all of it.',
+        'Which moon is dark, so we can hardly see it? | full moon | new moon | crescent moon | new moon // At the new moon the bright side faces away from us, so it looks dark.'
+      ].join('\n') }) },
       '2026-12-02': { note: 'For the school quiz “7.01 Check-In: By the Light of the Moon (A)” (What does the article say a crescent moon looks like?). A fun moon quiz: he first watches the moon shrink from a full moon to a crescent, then answers. A wrong pick shows that fruit next to the moon so he sees it doesn’t match, and he tries again (stars count only the first try). Question 1 is the school’s question; the other two are ours.', set: () => ({ heading: 'Moon Shapes Quiz', moon: true, questions: [
         'What does the article say a crescent moon looks like? | banana | orange | apple | banana // A crescent moon is thin and curved, like a banana.',
         'Which one is a crescent moon? | crescent moon | full moon | half moon | crescent moon // The crescent moon is the thin, curved one.',
@@ -120,11 +126,12 @@ Object.assign(LT, {
     fields: () => [
       { k: 'heading', label: 'Title', type: 'text' },
       { k: 'questions', label: 'Questions', type: 'area', rows: 8, help: 'One per line: question | choice | choice | answer // why (the why is optional). Start a line with ! to have him say his answer out loud first.' },
-      { k: 'moon', label: '🌙 Moon fun: watch the moon change shape first, show his pick next to the moon, and let him try again', type: 'check' }
+      { k: 'moon', label: '🌙 Moon fun: watch the moon change shape first, show his pick next to the moon, and let him try again', type: 'check' },
+      { k: 'phases', label: '🌑 With Moon fun: watch all the phases (full → half → crescent → new moon) instead of just full → crescent', type: 'check' }
     ],
     acts: () => [],
     title: c => (c.heading || '').trim() || 'Quiz',
-    data: c => ({ heading: LT.quiz.title(c), qs: S_quizParse(c.questions), moon: !!c.moon }),
+    data: c => ({ heading: LT.quiz.title(c), qs: S_quizParse(c.questions), moon: !!c.moon, phases: !!c.moon && !!c.phases }),
     check: d => d.qs.length ? '' : 'Type at least one question: question | choice | choice | answer'
   }
 });
@@ -339,8 +346,9 @@ LT.quiz.run = () => {
       const ok = first.c === q.answer;
       if (d.moon && !ok) {   // Dec 2 moon fun: show his pick next to the moon, then he tries again (stars = first try only)
         first.b.classList.add('wrong'); first.b.disabled = true;
-        const pk = S_choicePic(first.c), cmp = `<div class="s-mcmp"><span class="s-roll">${S_art('crescent', 90)}</span><b>≠</b><span class="s-roll">${pk ? S_art(pk, 90) : ''}</span></div>`;
-        const why = /crescent/i.test(q.q) && pk && !/moon/.test(pk) ? `A crescent moon is thin and curved. Does ${/^[aeiou]/i.test(first.c) ? 'an' : 'a'} ${first.c} look thin and curved? Not quite!` : `Not that one. Look again!`;
+        const ap0 = S_choicePic(q.answer), tgt = ['crescent', 'halfmoon', 'fullmoon', 'newmoon'].includes(ap0) ? ap0 : 'crescent';   // Dec 3: compare with the answer's moon
+        const pk = S_choicePic(first.c), cmp = `<div class="s-mcmp"><span class="s-roll">${S_art(tgt, 90)}</span><b>≠</b><span class="s-roll">${pk ? S_art(pk, 90) : ''}</span></div>`;
+        const why = d.phases ? 'Not that one. Think about how the moon changes: full moon, half moon, crescent moon, and last, the new moon.' : /crescent/i.test(q.q) && pk && !/moon/.test(pk) ? `A crescent moon is thin and curved. Does ${/^[aeiou]/i.test(first.c) ? 'an' : 'a'} ${first.c} look thin and curved? Not quite!` : `Not that one. Look again!`;
         setMsg(why + ' Try again!', 'try'); $('io').insertAdjacentHTML('afterbegin', cmp); say(why + ' Try again!', 0.9);
         await new Promise(rr => { $('ch').onclick = e => { const b = e.target.closest('[data-c]'); if (!b || b.disabled) return; const c = choices[+b.dataset.c]; if (c === q.answer) { $('ch').onclick = null; rr(); } else { b.classList.add('wrong'); b.disabled = true; say('Not that one. Try again!', 0.9); } }; });
         app.querySelector('.s-mcmp')?.remove();
@@ -366,6 +374,17 @@ LT.quiz.run = () => {
     app.innerHTML = L_exactTag() + head('Watch the Moon 🌙') + `<div class="s-card" style="text-align:center">${sky}</div><div class="message" id="msg"></div><div class="row acts" id="mrow"></div>`;
     setMsg('This is a full moon. It is big and round!'); say('This is a full moon. It is big and round! Watch the moon change shape.', 0.9);
     await wait(3200);
+    if (d.phases) {   // Dec 3 (7.02 Check-In: the last phase of the moon): full → half → crescent → new moon, stopping at each one
+      const sh = $('mshade'), go = (from, to, D) => new Promise(rr => { const t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / D); sh.setAttribute('cx', String(from + (to - from) * k)); if (k < 1) requestAnimationFrame(st); else rr(); }; requestAnimationFrame(st); });
+      const STOPS = [[182, 'Now it is a half moon. We see half of it.'], [136, 'Now it is a crescent moon. It is thin and curved.'], [118, 'Last comes the new moon. It is dark, so we can hardly see it!']];
+      const play = async () => { sh.setAttribute('cx', '260'); let at = 260; for (const [cx, m] of STOPS) { await go(at, cx, 2400); at = cx; setMsg(m + ' 🌙', 'good'); say(m, 0.9); await wait(3000); } };
+      await play();
+      mark('Watch the Moon', 'Watched the moon phases', true, '', '', null, { text: 'He watched the moon go full → half → crescent → new moon.' }, ['watched']); L_free();
+      $('mrow').innerHTML = `<button class="btn" id="again">↻ Watch again</button><button class="btn big primary" id="mnx">I saw it! →</button>`;
+      $('again').onclick = () => { setMsg('This is a full moon. It is big and round!'); play(); };
+      await new Promise(rr => { $('mnx').onclick = rr; }); partDone('You watched the moon phases!');
+      return;
+    }
     const sh = $('mshade'), t0 = performance.now(), D = 4500;
     await new Promise(rr => { const step = t => { const k = Math.min(1, (t - t0) / D); sh.setAttribute('cx', String(260 - (260 - 136) * k)); if (k < 1) requestAnimationFrame(step); else rr(); }; requestAnimationFrame(step); });
     setMsg('Now it is a crescent moon! A crescent is thin and curved. 🌙', 'good'); say('Now it is a crescent moon! A crescent is thin and curved. What does it look like to you?', 0.9);

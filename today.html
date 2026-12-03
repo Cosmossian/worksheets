@@ -86,6 +86,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     <h2 id="dayTitle">Today</h2>
     <button type="button" class="nav" id="nextDay" aria-label="Next day">›</button>
     <span class="sp"></span>
+    <a class="btn" style="text-decoration:none" href="brainbreak.html" title="See the break he gets between subjects">🧠 Brain break</a>
     <button type="button" class="btn" id="refresh">↻ Refresh</button>
   </div>
   <p class="err" id="loadErr" hidden></p>
@@ -191,6 +192,7 @@ function draw(logs, agenda, S) {
     if (x.kind === 'bug') return `<div class="row bug"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>🐞 ${esc(r.label || 'Bug report')}</b><p>${esc([r.title, r.part, r.q].filter(Boolean).join(' · '))}${r.lastSaid ? ` · last thing said: “${esc(r.lastSaid)}”` : ''}${r.auto ? (r.skipped ? ' · he tapped Skip' : ' · he didn’t skip') : ''}</p>
         <div class="acts"><button type="button" class="btn" data-href="spell.html#review">👀 See his screen &amp; listen (Parent Review)</button><button type="button" class="btn${r.fixed ? '' : ' primary'}" data-fix="${esc(r.id)}">${r.fixed ? '✓ Marked fixed' : 'Mark fixed'}</button></div></div><span class="st ${r.fixed ? 'ok' : 'bad'}">${r.fixed ? 'Fixed' : 'Bug'}</span></div>`;
     if (x.kind === 'help' && r.what === 'break-no') return `<div class="row help"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>⏳ Asked for a break too soon</b><p>${esc([r.title, r.part].filter(Boolean).join(' · ') || 'On his start screen')}${r.nextAt ? ` · next break allowed at ${timeOf(r.nextAt)}` : ''}</p></div><span class="st">Not yet</span></div>`;   // Dec 1: 2-hour break cooldown
+    if (x.kind === 'help' && r.what === 'brainbreak') return `<div class="row help"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>🧠 Brain break</b><p>${esc(r.title || r.label || '')}${r.secs ? ` · ${Math.max(1, Math.round(r.secs / 60))} min` : ''}${r.skipped ? ' · a grown-up skipped it' : ''}</p></div><span class="st">Break</span></div>`;   // Dec 3: between subjects
     if (x.kind === 'help') { const brk = r.what === 'break';
       return `<div class="row help"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${brk ? `🧘 Took a stretch break${r.approved ? ' (a grown-up allowed it)' : ''}` : `🙋 “${esc(r.label)}”`}</b><p>${esc([r.title, r.part].filter(Boolean).join(' · ') || 'On his start screen')}${brk && r.secs ? ` · ${Math.max(1, Math.round(r.secs / 60))} min` : ''}</p></div><span class="st warn">${brk ? 'Break' : 'Asked for you'}</span></div>`; }
     return '';
@@ -202,7 +204,7 @@ function draw(logs, agenda, S) {
   const pts = (((S.points || {}).log) || []), ptsDay = pts.filter(e => e.day === day).reduce((a, e) => a + (e.pts || 0), 0), ptsMonth = pts.filter(e => String(e.day).slice(0, 7) === day.slice(0, 7)).reduce((a, e) => a + (e.pts || 0), 0);
   const tile = (k, v, cls = '') => `<div class="tile"><small>${k}</small><b${cls ? ` style="color:var(--${cls})"` : ''}>${v}</b></div>`;
   $('tiles').innerHTML = tile('Done', items.length ? `${doneN} of ${items.length}` : '—') + tile('Points', `${ptsDay >= 0 ? '+' : ''}${ptsDay} <small style="display:inline;font-size:15px">· ${ptsMonth} this month</small>`) +
-    tile('Bug reports', bugs.filter(b => !b.fixed).length, bugs.some(b => !b.fixed) ? 'bad' : '') + tile('Asked for help', help.filter(h => h.what !== 'break' && h.what !== 'break-no').length, help.some(h => h.what !== 'break' && h.what !== 'break-no') ? 'try' : '') + tile('Breaks', [...hb.values()].filter(h => h.what === 'break').length);
+    tile('Bug reports', bugs.filter(b => !b.fixed).length, bugs.some(b => !b.fixed) ? 'bad' : '') + tile('Asked for help', help.filter(h => !['break', 'break-no', 'brainbreak'].includes(h.what)).length, help.some(h => !['break', 'break-no', 'brainbreak'].includes(h.what)) ? 'try' : '') + tile('Breaks', [...hb.values()].filter(h => h.what === 'break').length);
 }
 document.addEventListener('click', async e => {
   const f = e.target.closest('[data-fix]'); if (!f) return;

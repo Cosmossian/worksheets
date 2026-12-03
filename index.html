@@ -392,6 +392,7 @@ body.wsv2 .classes, body.wsv2 .folders, body.wsv2 .tabs { display: none !importa
   <button role="tab" data-tool="tenmore">10 More or Less</button>
   <button role="tab" data-tool="add3">Add Three Numbers</button>
   <button role="tab" data-tool="counton">Count On</button>
+  <button role="tab" data-tool="make10">Add by Making 10</button>
   <button role="tab" data-tool="coins">🪙 Money Practice (daily)</button>
   <button role="tab" data-tool="clock">🕒 Telling Time (daily)</button>
   <button role="tab" data-tool="sound">Sound Investigator</button>
@@ -409,6 +410,7 @@ body.wsv2 .classes, body.wsv2 .folders, body.wsv2 .tabs { display: none !importa
   <button role="tab" data-tool="sort">Spelling Sort</button>
   <button role="tab" data-tool="respond">Draw and Write</button>
   <button role="tab" data-tool="compare">Compare Chart</button>
+  <button role="tab" data-tool="magazine">📰 Magazine Page</button>
 </nav>
 <div class="daywrap" id="dayWrap" hidden role="dialog" aria-modal="true" aria-labelledby="dayTitle"><div class="daybox">
   <div class="dayhead"><h2 id="dayTitle">His day</h2><span class="day-acts"><button type="button" class="hdr-btn" id="dayTest" data-href="spell.html#testday" title="Do his day exactly as he sees it. Nothing is saved.">🧪 Test day</button><button class="hdr-btn" id="dayClose">✕ Close</button></span></div>
@@ -986,12 +988,13 @@ function countEagles() {
 }
 
 </script>
-<script src="lessons.js?v=47"></script>
-<script src="science.js?v=8"></script>
+<script src="lessons.js?v=48"></script>
+<script src="science.js?v=9"></script>
 <script src="rain.js?v=1"></script>
 <script src="social.js?v=1"></script>
 <script src="dailyskills.js?v=1"></script>
 <script src="skills.js?v=2"></script>
+<script src="make10.js?v=1"></script>
 <script>
 /* First Grade Fun Worksheets — the page you use to make worksheets. */
 
@@ -1281,8 +1284,8 @@ function fridayWords(bank, ds) {
 const isFriday = ds => new Date(ds + 'T12:00:00').getDay() === 5;
 /* ---------- Classes: the worksheets grouped like his school subjects ---------- */
 const CLASSES = [
-  { id: 'ela', name: 'ELA', icon: '📖', tools: ['question', 'letter', 'lines', 'sort', 'respond', 'compare', 'puppets'] },
-  { id: 'math', name: 'Math', icon: '🔢', tools: ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton'] },
+  { id: 'ela', name: 'ELA', icon: '📖', tools: ['question', 'letter', 'lines', 'sort', 'respond', 'compare', 'puppets', 'magazine'] },
+  { id: 'math', name: 'Math', icon: '🔢', tools: ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton', 'make10'] },
   { id: 'music', name: 'Music', icon: '🎵', tools: [] },
   { id: 'phonics', name: 'Phonics', icon: '🔤', tools: ['daily', 'helper', 'sight', 'master', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'syllables'] },
   { id: 'pe', name: 'PE', icon: '🏃', tools: [] },
@@ -1808,7 +1811,7 @@ async function autoSchool() {
       if (had) { if (p.day >= today && had.day !== p.day && had.day >= today) { had.day = p.day; changed = true; } return; }
       if (p.day < today || skip.has(`plan:${p.key}`)) return;
       const snap = L_plannedSnap(p); if (!snap.ok) return;
-      list.push({ id: (Date.now() + list.length).toString(36), tool: p.tool, title: snap.title, at: Date.now(), day: p.day, data: snap.data, auto: true, extra: true, planned: p.key }); changed = true;
+      list.push({ id: (Date.now() + list.length).toString(36), tool: p.tool, title: snap.title, at: Date.now(), day: p.day, data: snap.data, auto: true, ...(p.quiz ? {} : { extra: true }), planned: p.key }); changed = true;   // Dec 3: p.quiz → Quiz step
     });
     if (changed) { await saveSheets(sb, list.slice(-150)); renderAssigned(); refreshOnDay(list); }
     const el = document.getElementById('autoNote');

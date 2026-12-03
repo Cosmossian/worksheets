@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🧠 Brain Break preview · The Study</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; min-height:100vh; background:#0F1822; color:#E2E8F0; font:500 18px Fredoka,system-ui,sans-serif; display:grid; place-items:center; }
+  .card { max-width:620px; margin:24px; padding:26px; border:4px solid #17201A; border-radius:18px; background:#16212E; box-shadow:6px 6px 0 #3C7DD9; }
+  h1 { margin:0 0 6px; font-size:30px; } p { color:#94A3B8; line-height:1.45; }
+  button { font:700 20px Fredoka,sans-serif; padding:12px 18px; margin:6px 6px 0 0; border-radius:14px; border:4px solid #17201A; background:#34D399; color:#17201A; box-shadow:4px 4px 0 #17201A; cursor:pointer; }
+  button.alt { background:#93C5FD; } a { color:#93C5FD; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🧠 Brain Break preview</h1>
+  <p>This is the break he gets between subjects on his day (ELA → Math → Phonics → Quiz → sight words…). It plays by itself on his iPad once a subject is all done. Here nothing is saved. Each break mixes different moves, so pick one to see:</p>
+  <button data-n="0">▶ After ELA (reach + jump)</button>
+  <button data-n="1" class="alt">▶ After Math (march + wiggle)</button>
+  <button data-n="2" class="alt">▶ After Phonics (freeze + jump)</button>
+  <p style="margin-top:16px">Hold “🔒 Grown-up: skip” in the corner for 2 seconds to end it early. <a href="today.html">← Today page</a></p>
+</div>
+<script src="brainbreak.js?v=1"></script>
+<script>
+  const SAMPLES = [
+    { done: { name: 'ELA', icon: '📖', items: [{ title: '📄 School 12/03/26 · Lowercase z', data: { letter: 'z', words: ['zap', 'zone', 'zip'] } }, { title: '📄 School 12/03/26 · Make Connections: My Magazine Page' }, { title: '📄 School 12/03/26 · Spelling List 5', data: { words: [{ w: 'chop' }, { w: 'ship' }, { w: 'thin' }, { w: 'when' }] } }] }, next: { name: 'Math', icon: '🔢' } },
+    { done: { name: 'Math', icon: '🔢', items: [{ title: '📄 School 12/03/26 · Add by Making 10', data: { probs: [{ kind: 'fill', a: 7, b: 3 }, { kind: 'bond', a: 8, b: 9 }, { kind: 'frames', a: 9, b: 3 }] } }] }, next: { name: 'Phonics', icon: '🔤' } },
+    { done: { name: 'Phonics', icon: '🔤', items: [{ title: '📄 School 12/03/26 · Word Chains', data: { words: ['age', 'cage', 'page', 'stage'] } }, { title: '📄 School 12/03/26 · Word Search: _ge /j/ Word Search', data: { words: ['huge', 'cage'] } }] }, next: { name: 'quiz', icon: '📝' } }
+  ];
+  document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = +b.dataset.n; studyBrainBreak({ ...SAMPLES[n], n, moon: true, onEnd: () => {} }); });
+</script>
+</body>
+</html>
