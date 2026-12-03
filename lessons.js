@@ -558,6 +558,10 @@ function L_optFind(id) {   // opt-<kind>-<k>-<YYYY-MM-DD> → { pack, item, day 
   const pack = L_OPT_PACKS[m[1]], item = pack && pack.items.find(x => x.k === m[2]); return item ? { pack, item, day: m[3] } : null;
 }
 const L_PLANNED = [
+  /* Dec 3, 2026, 2:44 PM (Dylan: C on the Making 10 quiz → "learning material… then requiz him on the same concepts, in the same
+     assignment"). He missed 4 + 10 (put 5), "4 needs ? to make 10" (put 3) and "8 needs ? to make 10" (put 5). */
+  { key: 'make10redo-1203', day: '2026-12-03', tool: 'make10', title: '🛠️ Making 10: learn it, practice, quiz again', why: 'He got a C on the Adding by Making 10 Quiz (missed how many more make 10, and 10 + 4). A short lesson, practice with help, then the same kinds of problems as a quiz.',
+    set: () => ({ heading: 'Making 10: Learn It, Then Quiz', probs: 'learn: 10\nfill: 4\nfill: 8\nfill: 6\ntens: 4 + 10\nbond: 8 + 5\nleft: 6 + 8\nquiz:\ntens: 10 + 3\ntens: 6 + 10\nbond: 4 + 8\nbond: 8 + 6\nleft: 7 + 8\nright: 9 + 5\nadd: 7 + 4' }) },
   /* Dec 3, 2026, 2:4x PM: our Moon Phases Quiz taught "new moon" as the last phase; the school's answer is FULL moon. He did ours and
      thinks new moon is right, so this re-teaches it (says it was our mistake first). */
   { key: 'moonfix-1203', day: '2026-12-03', tool: 'quiz', title: '🛠️ Moon phases: let’s fix it!', why: 'Our moon quiz said the new moon comes last. The school’s answer is the full moon, so he learns the right order.',

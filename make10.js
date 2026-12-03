@@ -19,23 +19,37 @@ const M10_KINDS = {
   bond: { part: 'Make a 10', sub: 'Break a number apart to make a 10. Then add.' },
   left: { part: 'Make a 10', sub: 'Break a number apart to make a 10. Then add.' },
   right: { part: 'Make a 10', sub: 'Break a number apart to make a 10. Then add.' },
-  add: { part: 'Add', sub: 'Add.' }
+  add: { part: 'Add', sub: 'Add.' },
+  learn: { part: 'Learn: Make 10', sub: '' }   // Dec 3: a short lesson (make-10 partners, count the empty boxes, ten and some more)
 };
+/* Dec 3, 2026 (Dylan, after a C on the Making 10 quiz: "give him learning material to help and then requiz him on the same concepts
+   (in the same assignment)"): a line `learn: 10` is a short lesson; a line `quiz:` splits the problems. Everything before it is
+   Practice (not graded, more help: the ten-frames open by themselves), everything after it is the Quiz (graded). */
 function M10_parse(s) {
-  return L_lines(s).map(l => {
+  let q = false;
+  const out = L_lines(s).map(l => {
+    if (/^\s*quiz\s*:?\s*$/i.test(l)) { q = true; return null; }
     const m = l.match(/^\s*([a-z]+)\s*:\s*(.*)$/i), kind = m ? m[1].toLowerCase() : 'add', n = L_ints(m ? m[2] : l);
     if (!M10_KINDS[kind]) return null;
+    if (kind === 'learn') return { kind, a: 0, b: 0, sum: 0, quiz: q };
+    const x = M10_one(kind, n); if (x) x.quiz = q; return x;
+  }).filter(Boolean);
+  if (out.some(x => x.quiz)) out.forEach(x => { if (!x.quiz && x.kind !== 'learn') x.practice = true; });
+  return out;
+}
+function M10_one(kind, n) {
+  {
     if (kind === 'fill') return n.length && n[0] >= 0 && n[0] <= 10 ? { kind, a: n[0], b: 10 - n[0], sum: 10 } : null;
     if (n.length < 2) return null;
     const [a, b] = n; return { kind, a, b, sum: a + b };
-  }).filter(Boolean);
+  }
 }
 /* the two parts the number is broken into, in the order the boxes sit on the sheet */
 function M10_split(x) {
   if (x.kind === 'left') return [x.a - (10 - x.b), 10 - x.b];      // 7 + 8 → 5 + 2 + 8
   return [10 - x.a, x.b - (10 - x.a)];                              // 8 + 9 → 8 + 2 + 7 (bond under the 9); 9 + 6 → 9 + 1 + 5
 }
-const M10_ok = x => x.kind === 'fill' || x.kind === 'add' || x.kind === 'tens' ? true
+const M10_ok = x => x.kind === 'learn' || x.kind === 'fill' || x.kind === 'add' || x.kind === 'tens' ? true
   : x.kind === 'left' ? x.b < 10 && x.a > 10 - x.b && x.a <= 10 : x.a < 10 && x.b > 10 - x.a && x.b <= 10;
 
 /* a ten-frame (2 rows of 5). cells: array of '' | 'a' | 'b' */
@@ -102,17 +116,20 @@ LT.make10.run = () => {
     if (x.kind === 'right') return `<div class="m10-eqw"><div class="ls-add sm">${x.a}<i>+</i>${x.b}</div><div class="ls-add">${x.a}<i>+</i>${bx('p0')}<i>+</i>${bx('p1')}</div><div class="ls-add">${bx('s')}</div></div>`;
     return `<div class="ls-add">${x.a}<i>+</i>${x.b}<i>=</i>${bx('s')}</div>`;
   };
-  const kindOf = x => ['bond', 'left', 'right'].includes(x.kind) ? 'split' : x.kind;
+  const kindOf = x => (x.practice ? 'p:' : x.quiz ? 'q:' : '') + (['bond', 'left', 'right'].includes(x.kind) ? 'split' : x.kind);
   const groups = [];
   d.probs.forEach(x => { const g = groups.at(-1); if (g && kindOf(g.list[0]) === kindOf(x)) g.list.push(x); else groups.push({ list: [x] }); });
   const used = {};
-  const partName = x => { const base = M10_KINDS[x.kind].part; used[base] = (used[base] || 0) + 1; return used[base] > 1 ? `${base} (${used[base]})` : base; };
+  const partName = x => { const base = (x.practice ? 'Practice: ' : x.quiz ? 'Quiz: ' : '') + M10_KINDS[x.kind].part; used[base] = (used[base] || 0) + 1; return used[base] > 1 ? `${base} (${used[base]})` : base; };
 
   // the number he types shows right in the box he's on (the numpad's own display is hidden by CSS while a box is lit)
   const NP = (ans, o) => { const pr = L_numpad(ans, o), nb = app.querySelector('.m10-bx.now'), ns = $('nshow');
     if (nb && ns) new MutationObserver(() => { nb.textContent = ns.textContent; nb.classList.toggle('ok', ns.classList.contains('ok')); if (!ns.textContent && !ns.classList.contains('ok')) { nb.classList.remove('shake'); void nb.offsetWidth; } }).observe(ns, { childList: true, subtree: true, attributes: true });
     return pr; };
+  const mark0 = (...a) => mark(...a);   // the page's mark (doOne shadows the name)
   const doOne = async (x, P, i, n) => {
+    const mark = (...a) => { mark0(...a); if (x.practice || x.kind === 'learn') L_free(); };   // practice isn't graded
+    if (x.kind === 'learn') return M10_learn(mark, P);
     const top = (sub, boxes, extra = '') => { app.innerHTML = L_exactTag() + head(sub) + L_count(i, n, 'Problem') + eqHtml(x, boxes) + extra + '<div id="io"></div>'; };
     if (x.kind === 'fill') {
       top(M10_KINDS.fill.sub, { now: 'm' }, `<div class="m10-row">${M10_frame(M10_cells(x.a), { id: 'tf', tap: true })}</div><div class="message" id="msg0">Tap the empty boxes to fill the ten-frame.</div>`);
@@ -153,7 +170,7 @@ LT.make10.run = () => {
     const help = `<button class="btn ls-help" id="m10help">🆘 Show me ten-frames</button><div id="m10hb"></div>`;
     const wire = () => { const b = $('m10help'); if (b) b.onclick = () => { helped = true; b.remove(); $('m10hb').innerHTML = `<div class="m10-row">${M10_frame(M10_cells(tenWith), { small: true })}${M10_frame(M10_cells(broken, 'b'), { small: true })}</div>`; fb(`${tenWith} needs ${10 - tenWith} more to make 10.`, 0.95); }; };
     let helped = false;
-    boxes.now = tenBox; top(M10_KINDS[x.kind].sub, boxes, help); wire();
+    boxes.now = tenBox; top(M10_KINDS[x.kind].sub, boxes, help); wire(); if (x.practice) { const hb = $('m10help'); if (hb) hb.click(); }   // practice: ten-frames open
     say(`${x.a} plus ${x.b}. How many more does ${tenWith} need to make 10?`, 0.9);
     const r1 = await NP(tenPart, { hint: `Count up from ${tenWith} to 10. Try again.` });
     mark(P, `${x.a} + ${x.b}: ${tenWith} needs ? to make 10`, r1.ok, r1.typed, String(tenPart), null, { text: `${x.a} + ${x.b}: how many more does ${tenWith} need to make 10?` }, r1.attempts);
@@ -168,10 +185,37 @@ LT.make10.run = () => {
   };
   PARTS = groups.map(g => { const P = partName(g.list[0]); return { name: P, run: async () => {
     await each(g.list.length, i => new Promise(async done => { await doOne(g.list[i], P, i, g.list.length); done(); }));
-    partDone(firstTry(P) + '.');
+    partDone(g.list[0].kind === 'learn' ? 'Lesson done! Now you try.' : firstTry(P) + '.');
   } }; });
-  return { intro: `${d.heading}: make a 10 to add!` };
+  const hasQ = d.probs.some(x => x.quiz);
+  return { intro: hasQ ? `${d.heading}: first learn it, then practice, then a quiz!` : `${d.heading}: make a 10 to add!` };
 };
+/* the lesson: 1) make-10 partners, 2) count the empty boxes (4 needs 6, 8 needs 2), 3) ten and some more (10 + 4 = 14) */
+async function M10_learn(mark, P) {
+  const nextBtn = (t = 'Next →') => new Promise(r => { $('io').innerHTML = `<div class="row acts"><button class="btn big primary" id="lnx">${t}</button></div>`; $('lnx').onclick = r; });
+  const scr = (sub, html) => { app.innerHTML = L_exactTag() + head(sub) + html + '<div class="message" id="msg"></div><div id="io"></div>'; };
+  // 1. partners
+  scr('Make-10 partners: these pairs always make 10.', `<div class="m10-pairs">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<div class="m10-pair" style="animation-delay:${n * 0.25}s">${M10_frame([...M10_cells(n)].map((c, k) => k < n ? 'a' : 'b'), { small: true })}<b>${n} + ${10 - n}</b></div>`).join('')}</div>`);
+  setMsg('Blue dots + red dots = 10. Every time!');
+  await say('These pairs make 10. One and nine. Two and eight. Three and seven. Four and six. Five and five. Six and four. Seven and three. Eight and two. Nine and one.', 0.85);
+  await nextBtn();
+  // 2. count the empty boxes
+  for (const n of [4, 8]) {
+    scr('How many more make 10? Count the EMPTY boxes!', `<div class="ls-add">${n}<i>+</i><span class="m10-bx now">?</span><i>=</i>10</div><div class="m10-row">${M10_frame(M10_cells(n), { id: 'lf' })}</div>`);
+    setMsg(`${n} dots. Let’s count the empty boxes.`); await say(`${n} dots. How many more make 10? Count the empty boxes with me.`, 0.9);
+    for (let k = n; k < 10; k++) { const c = $('lf').children[k]; c.innerHTML = `<i class="b pop"></i><span class="m10-num">${k - n + 1}</span>`; await say(String(k - n + 1), 1); await wait(350); }
+    app.querySelector('.m10-bx').textContent = String(10 - n); app.querySelector('.m10-bx').classList.add('ok');
+    setMsg(`${n} needs ${10 - n} more to make 10!`, 'good'); await say(`${n} needs ${10 - n} more to make 10. ${n} and ${10 - n} make 10.`, 0.9);
+    await nextBtn();
+  }
+  // 3. ten and some more
+  scr('Ten and some more: a full ten-frame is 10.', `<div class="ls-add">10<i>+</i>4<i>=</i><span class="m10-bx now" id="lt">?</span></div><div class="m10-row">${M10_frame(M10_cells(10))}${M10_frame(M10_cells(0), { id: 'l4' })}</div>`);
+  setMsg('A full ten-frame is 10. Now count on: 11, 12, 13, 14.'); await say('A full ten frame is 10. Don’t count it again! Start at 10 and count on.', 0.9);
+  for (let k = 0; k < 4; k++) { $('l4').children[k].innerHTML = '<i class="b pop"></i>'; $('lt').textContent = String(11 + k); await say(String(11 + k), 1); await wait(350); }
+  $('lt').classList.add('ok'); setMsg('10 + 4 = 14. Ten and four is fourteen!', 'good'); await say('Ten plus four is fourteen. Ten and some more is a teen number!', 0.9);
+  await nextBtn('I’m ready to practice →');
+  mark(P, 'Watched the lesson', true, '', '', null, { text: 'He watched the Make 10 lesson: make-10 partners, counting the empty boxes (4 needs 6, 8 needs 2), and 10 + 4 = 14.' }, ['watched']);
+}
 
 /* ---------------- Magazine Page ---------------- */
 const MG_KINDS = ['title', 'heading', 'text', 'photo', 'caption'];
@@ -281,6 +325,9 @@ if (L_IN_DO) { const st = document.createElement('style'); st.textContent = `
   #app:has(.m10-bx.now) #nshow { display:none; } .m10-bx.ok { border-color:var(--good); color:var(--good); background:var(--good-bg); }
   .m10-bx { display:inline-grid; place-items:center; min-width:72px; height:76px; padding:0 6px; border:4px solid #3B82F6; border-radius:10px; color:var(--ink); font:inherit; }
   .m10-bx.now { border-color:var(--try); background:var(--try-bg); box-shadow:0 0 0 4px rgba(245,158,11,.25); } .m10-bx.f { border-color:var(--good); color:var(--good); }
+  .m10-pairs { display:grid; grid-template-columns:repeat(3, auto); gap:10px 18px; justify-content:center; margin:10px 0; }
+  .m10-pair { display:flex; flex-direction:column; align-items:center; gap:4px; animation:m10pop .4s ease-out both; } .m10-pair b { font:700 22px Fredoka,sans-serif; }
+  .m10-tf .c { position:relative; } .m10-num { position:absolute; font:700 20px Fredoka,sans-serif; color:#fff; }
   .m10-eqw { display:flex; flex-direction:column; align-items:center; gap:6px; } .ls-add.sm { font-size:clamp(28px,5vw,40px); opacity:.85; }
   .m10-top { position:relative; } .m10-bond { display:flex; flex-direction:column; align-items:center; margin-left:120px; }
   .m10-bond svg line { stroke:var(--ink); stroke-width:3; } .m10-bond > div { display:flex; gap:20px; font:700 clamp(34px,6vw,52px) Fredoka,sans-serif; }
