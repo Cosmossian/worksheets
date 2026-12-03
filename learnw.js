@@ -16,6 +16,14 @@
 
 /* parts: | between parts, * after a heart part. say: how the longer words are said in parts [shown, said]. snd: sounds for 👄 tips. */
 const SW_BANK = {
+  // Spelling List 5 (Dec 3, 2026). Notes aim at what he wrote on 12/3: chel, then (for thin), whut, chn, shot (for shut)
+  shell: { p: 'sh|e|ll*', why: 'Starts with sh, not ch: sh is the quiet “shh” sound. Ends with two l’s.', s: 'I found a ___ at the beach.', snd: ['sh', 'l'] },
+  thin: { p: 'th|i*|n', why: 'The middle is i, like in pin. Thin is not then: thin has an i, then has an e.', s: 'The paper is very ___.', snd: ['th'] },
+  chin: { p: 'ch|i*|n', why: 'Don’t forget the i in the middle! ch + i + n, like pin with ch.', s: 'He has jam on his ___.', snd: ['ch'] },
+  shut: { p: 'sh|u*|t', why: 'The middle is u, like in cut. Shut is not shot: shut has a u.', s: 'Please ___ the door.', snd: ['sh'] },
+  chop: { p: 'ch|o|p', why: 'ch + o + p. Like hop with ch.', s: 'Dad will ___ the wood.', snd: ['ch'] },
+  ship: { p: 'sh|i|p', why: 'sh + i + p. Like hip with sh.', s: 'The big ___ sails on the sea.', snd: ['sh'] },
+  chat: { p: 'ch|a|t', why: 'ch + a + t. Like cat with ch.', s: 'We like to ___ at lunch.', snd: ['ch'] },
   were: { p: 'w|ere*', why: 'ere says “er” here. It rhymes with “her”, not “here”.', s: 'We ___ at the park all day.', snd: ['w', 'r'] },
   whose: { p: 'wh*|o*|se*', why: 'wh says “h”, o says “oo”, and se says “z”. It sounds like “hooz”.', s: '___ hat is on the floor?', snd: ['z'] },
   everything: { p: 'ev|er|y*|th|ing', why: 'Two words stuck together: every + thing. The y says “ee”.', say: [['ev', 'ev'], ['ery', 'ree'], ['thing', 'thing']], s: 'I put ___ in my backpack.', snd: ['v', 'r', 'th'] },
@@ -41,7 +49,7 @@ const SW_BANK = {
   many: { p: 'm|a*|n|y', why: 'a says “e” here.', say: [['man', 'men'], ['y', 'ee']], s: 'How ___ cats do you see?' },
   every: { p: 'ev|er|y*', why: 'The y says “ee”.', say: [['ev', 'ev'], ['ery', 'ree']], s: 'I brush my teeth ___ day.', snd: ['v', 'r'] },
   very: { p: 'v|er|y*', why: 'The y says “ee”.', say: [['ver', 'vair'], ['y', 'ee']], s: 'The sun is ___ hot.', snd: ['v', 'r'] },
-  what: { p: 'wh|a*|t', why: 'a says “u” here.', s: '___ is your name?', snd: ['w'] },
+  what: { p: 'wh|a*|t', why: 'a says “u” here, but we spell it with a, not u. Starts with wh.', s: '___ is your name?', snd: ['w'] },
   does: { p: 'd|oe*|s*', why: 'oe says “u” and s says “z”. It sounds like “duz”.', s: 'Where ___ the cat sleep?', snd: ['z'] },
   some: { p: 's|o*|me', why: 'o says “u”, and the e is quiet.', s: 'Can I have ___ juice?', snd: ['s'] },
   come: { p: 'c|o*|me', why: 'o says “u”, and the e is quiet.', s: 'Please ___ to my house.' },

@@ -585,7 +585,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <script src="testclock.js?v=2"></script>
 <script src="listen.js?v=4"></script>
 <script src="misspell.js?v=1"></script>
-<script src="learnw.js?v=2"></script>
+<script src="learnw.js?v=3"></script>
 <script src="study-ui.js?v=8"></script>
 <script src="v2.js?v=11"></script>
 <script src="brainbreak.js?v=2"></script>
@@ -1533,6 +1533,32 @@ const BANK_SEED = { size: 6, auto: true,
   bank: ["nothing", "whether", "behind", "many", "know", "children", "some", "above", "held", "next", "these", "move", "people", "could", "none", "please", "love", "look", "talk", "almost", "saw", "walk", "pull", "gone", "should", "number", "father", "because", "neighbor", "brother", "animals", "only", "its", "other", "would", "mother", "out", "after", "my", "sister", "too", "once", "together", "about", "write", "under"],
   current: [{"w": "every", "since": "2026-11-05"}, {"w": "friend", "since": "2026-11-05"}, {"w": "over", "since": "2026-11-05"}, {"w": "again", "since": "2026-11-05"}, {"w": "everything", "since": "2026-11-05"}, {"w": "goes", "since": "2026-11-05"}],
   mastered: [{"w": "anything", "at": "2026-11-05", "confirmed": false}, {"w": "while", "at": "2026-11-05", "confirmed": false}, {"w": "first", "at": "2026-11-05", "confirmed": false}, {"w": "here", "at": "2026-11-05", "confirmed": false}, {"w": "more", "at": "2026-11-05", "confirmed": false}, {"w": "against", "at": "2026-11-05", "confirmed": false}, {"w": "even", "at": "2026-11-05", "confirmed": false}, {"w": "come", "at": "2026-11-05", "confirmed": false}, {"w": "baby", "at": "2026-11-05", "confirmed": false}, {"w": "now", "at": "2026-11-05", "confirmed": false}, {"w": "very", "at": "2026-11-05", "confirmed": false}, {"w": "follow", "at": "2026-11-05", "confirmed": false}, {"w": "down", "at": "2026-11-05", "confirmed": false}] };
+/* Dec 3, 2026 (Dylan: the school spelling words go into his sight word bank, every week, the ones he missed at the front; no separate
+   spelling test, his sight word quiz covers it). Each entry is applied once (sightbank.added keeps the ids), by whichever device
+   pulls the bank first. front: missed words → front of the line (taken back out of Mastered if they were there, like a missed
+   Mastered Words Test word). back: the rest → end of the line (skipped if already mastered). Words on his list now are left alone. */
+const BANK_ADDS = [
+  { id: 'spell5-1203', note: 'Spelling List 5 (12/3/26)', front: ['shell', 'thin', 'where', 'there', 'what', 'chin', 'shut'], back: ['chop', 'ship', 'chat', 'when', 'that'] }
+];
+function applyBankAdds() {
+  const b = store('sight-bank'); if (!b || !Array.isArray(b.bank)) return false;
+  const added = new Set(b.added || []); let ch = false;
+  const lc = w => String(w || '').toLowerCase();
+  BANK_ADDS.forEach(x => {
+    if (added.has(x.id)) return;
+    const cur = new Set((b.current || []).map(c => lc(c.w)));
+    const front = (x.front || []).map(lc).filter(w => !cur.has(w));
+    const mast = new Set((b.mastered || []).map(m => lc(m.w)));
+    const back = (x.back || []).map(lc).filter(w => !cur.has(w) && !mast.has(w) && !front.includes(w));
+    b.mastered = (b.mastered || []).filter(m => !front.includes(lc(m.w)));
+    const rest = b.bank.filter(w => !front.includes(lc(w)) && !back.includes(lc(w)));
+    b.bank = [...front, ...rest, ...back];
+    added.add(x.id); ch = true;
+  });
+  if (!ch) return false;
+  b.added = [...added]; store('sight-bank', b); try { cloudOnStoreForce('sight-bank'); } catch (e) { }
+  return true;
+}
 const ymd = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 /* Which worksheets are on his list for day ds (same rule as index.html, Nov 9, 2026): a worksheet shows on its own day (picked when it was
    assigned; older ones: the school worksheet's day or the day it was assigned); Daily Steps and Weather Watch every day from then on;
@@ -2008,6 +2034,8 @@ async function postForm(body, attachments = []) {
   }
 }
 const SENTENCES = {
+  // Spelling List 5 (Dec 3, 2026): ch– sh– th– wh– words
+  shell: ['I found a ___ at the beach.', ''], thin: ['The paper is very ___.', ''], chin: ['He has jam on his ___.', ''], shut: ['Please ___ the door.', 'door'], chop: ['Dad will ___ the wood.', ''], ship: ['The big ___ sails on the sea.', ''], chat: ['We like to ___ at lunch.', ''],
   // Maverick’s word bank (Nov 6)
   nothing: ['There is ___ in the box.', ''], whether: ['I don’t know ___ it will rain.', ''], behind: ['The cat hid ___ the tree.', 'tree'], many: ['How ___ apples do you have?', 'apple'], children: ['The ___ played at the park.', ''], above: ['The moon is ___ the house.', 'moon'], held: ['I ___ the baby bird gently.', 'bird'], next: ['You can go ___.', ''], these: ['___ shoes are mine.', ''], move: ['Please ___ your chair.', ''], people: ['Lots of ___ came to the party.', ''], none: ['There are ___ left.', ''], almost: ['I am ___ done.', ''], pull: ['___ the door to open it.', 'house'], gone: ['The snow is all ___.', 'snow'], should: ['You ___ brush your teeth.', ''], number: ['Three is my lucky ___.', 'three'], father: ['My ___ reads me a book.', 'book'], because: ['I wore a coat ___ it was cold.', 'snow'], neighbor: ['Our ___ has a big dog.', 'dog'], brother: ['My ___ likes to play ball.', 'ball'], animals: ['We saw ___ at the zoo.', 'elephant'], only: ['I have ___ one sock.', ''], its: ['The dog wagged ___ tail.', 'dog'], other: ['Where is my ___ shoe?', ''], would: ['___ you like some juice?', 'juice'], mother: ['My ___ gave me a hug.', 'heart'], after: ['We play ___ school.', ''], sister: ['My ___ is reading a book.', 'book'], together: ['We sang a song ___.', 'music'], about: ['This book is ___ a cat.', 'cat'], write: ['I can ___ my name.', 'hand'], anything: ['Is there ___ to eat?', 'apple'], even: ['Two and four are ___ numbers.', ''], friend: ['My best ___ came to play.', ''], everything: ['I put ___ in my backpack.', ''], goes: ['The bus ___ to school.', ''],
   // Dolch pre-primer
@@ -3471,6 +3499,7 @@ async function cloudPull() {
     sounds = store('spell-sounds') || {};
     if (window.studyV2Refresh) window.studyV2Refresh();   // v2 (Nov 29): the grown-up may have just switched his iPad between v1 and v2
     if (cloud.role === 'grownup' && !('sightbank' in byKey)) { store('sight-bank', JSON.parse(JSON.stringify(BANK_SEED))); cloudOnStoreForce('sight-bank'); }   // Dylan's word lists (Nov 6)
+    if ('sightbank' in byKey) try { applyBankAdds(); } catch (e) { console.warn('bank adds', e); }   // Dec 3: weekly spelling lists
     if (cloud.role === 'grownup' && !('profile' in byKey)) { store('study-profile', { name: 'Maverick' }); cloudOnStoreForce('study-profile'); }
     const { data: vrows } = await cloud.sb.from('study_audio').select('key,data').eq('kind', 'voice');
     if (vrows) {
