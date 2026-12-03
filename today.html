@@ -86,6 +86,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     <h2 id="dayTitle">Today</h2>
     <button type="button" class="nav" id="nextDay" aria-label="Next day">›</button>
     <span class="sp"></span>
+    <button type="button" class="btn" id="tryDay" title="Do his whole day exactly as he sees it, step by step. Nothing is saved." style="background:#0E2A28;border-color:#0F9F8F">▶ Try full day</button>
     <a class="btn" style="text-decoration:none" href="brainbreak.html" title="See the break he gets between subjects">🧠 Brain break</a>
     <button type="button" class="btn" id="refresh">↻ Refresh</button>
   </div>
@@ -104,7 +105,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     </div>
   </div>
 </main>
-<script src="study-ui.js?v=8"></script>
+<script src="study-ui.js?v=9"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -258,6 +259,8 @@ async function loadVoices() {
 }
 
 /* ---------- start ---------- */
+// Dec 3 (Dylan: "a button to review his day, like the try it button but the full day"): 🧪 Test day of the day shown here, then back to Today
+document.getElementById('tryDay').onclick = () => { try { sessionStorage.setItem('study-testday-back', 'today.html' + (day !== ymd(Date.now()) ? '?d=' + day : '')); } catch (e) { } location.href = `spell.html#testday${day !== ymd(Date.now()) ? '=' + day : ''}`; };
 const go = d => { const u = new URL(location.href); if (d === ymd(Date.now())) u.searchParams.delete('d'); else u.searchParams.set('d', d); history.replaceState(null, '', u); day = d; loadDay(); };
 $('prevDay').onclick = () => { const x = new Date(day + 'T12:00:00'); x.setDate(x.getDate() - 1); go(ymd(x)); };
 $('nextDay').onclick = () => { const x = new Date(day + 'T12:00:00'); x.setDate(x.getDate() + 1); if (ymd(x) <= ymd(Date.now())) go(ymd(x)); };

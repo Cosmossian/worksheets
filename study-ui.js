@@ -14,9 +14,9 @@
 (function () {
 /* ---------- 5. The grown-up's top bar (Nov 30, 2026, Dylan: "make all the buttons on each page of the study the same across the page")
    Any <nav class="study-nav" data-cur="…"></nav> gets the same buttons in the same order, the page you're on lit up:
-   📋 Today · 🧩 Worksheets · 👀 Review Child's Day · 🗂️ Parent Review · ⚙️ Parent Settings · ↺ Switch user. */
+   📋 Today · 🧩 Worksheets · 🗂️ Parent Review · ⚙️ Parent Settings · ↺ Switch user. */
 window.studyNav = function () {
-  const ITEMS = [['today', '📋 Today', 'today.html'], ['worksheets', '🧩 Worksheets', 'index.html'], ['day', '👀 Review Child’s Day', 'index.html#day'],
+  const ITEMS = [['today', '📋 Today', 'today.html'], ['worksheets', '🧩 Worksheets', 'index.html'],   // Dec 3: 👀 Review Child's Day left the bar (▶ Try full day on Today; the step-by-step view is in Parent Settings → His day)
     ['review', '🗂️ Parent Review', 'spell.html#review'], ['settings', '⚙️ Parent Settings', 'spell.html#settings'], ['switch', '↺ Switch user', '']];
   if (!document.getElementById('studyNavCss')) {
     const st = document.createElement('style'); st.id = 'studyNavCss';

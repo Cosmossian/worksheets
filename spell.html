@@ -232,7 +232,12 @@ body.rv-embed { background: transparent; } body.rv-embed #review { padding: 0; m
 .sendbox { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 8px; }
 .sendbox textarea { width: 100%; }
 body.only-daily #helperCard, body.only-helper #dailyCard { display: none; }
-body.only-daily #acctCard, body.only-daily #settingsCard, body.only-helper #acctCard, body.only-helper #settingsCard, body.only-daily #letterCard, body.only-helper #letterCard, body:not(.only-settings) #letterCard, body.only-settings #dailyCard, body.only-settings #helperCard { display: none; }
+body.only-daily #acctCard, body.only-daily #settingsCard, body.only-helper #acctCard, body.only-helper #settingsCard, body.only-daily #letterCard, body.only-helper #letterCard, body:not(.only-settings) #letterCard, body:not(.only-settings) #hisDayCard { display: none; }
+/* Dec 3: Parent Settings = folded sections (tap a title to open it); 📋 His day starts open */
+body.only-settings .card.ps-fold > h2 { cursor: pointer; user-select: none; margin-bottom: 0; } body.only-settings .card.ps-fold > h2::before { content: '▸ '; color: var(--muted); }
+body.only-settings .card.ps-fold.open > h2 { margin-bottom: 10px; } body.only-settings .card.ps-fold.open > h2::before { content: '▾ '; }
+body.only-settings .card.ps-fold:not(.open) > :not(h2) { display: none !important; }
+#hisDayCard .row { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0; } #hisDayCard ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); } #hisDayCard li { margin: 4px 0; }
 body.kidgrown #settingsCard, body.kidgrown #letterCard, body.kid #settingsLink { display: none !important; }
 body.onreview #reviewBtn, body.only-settings #settingsLink, body.only-settings #reviewBtn { display: none !important; } body.onreview #settingsLink { margin-left: auto !important; }
 body.only-settings .app-header .back { margin-left: auto; }   /* the buttons that normally push it right are hidden here */
@@ -586,7 +591,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <script src="listen.js?v=4"></script>
 <script src="misspell.js?v=1"></script>
 <script src="learnw.js?v=3"></script>
-<script src="study-ui.js?v=8"></script>
+<script src="study-ui.js?v=9"></script>
 <script src="v2.js?v=11"></script>
 <script src="brainbreak.js?v=2"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
@@ -636,8 +641,18 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
       <div class="row"><button class="linkbtn" id="acctOutBtn">Sign out of the Study on this device</button></div>
     </div>
   </div>
+  <div class="card" id="hisDayCard">
+    <h2>📋 His day</h2>
+    <div class="row"><button type="button" class="btn primary" id="psTryDay">▶ Try full day</button><button type="button" class="btn" data-href="index.html#day">📅 See his day step by step (any day)</button></div>
+    <p class="help" style="margin:6px 0 0">Try full day = his start screen exactly as he sees it, every step in order. Nothing is saved, so his real day stays the same. The same button is on the 📋 Today page.</p>
+    <ul>
+      <li>Reset today’s sight words, or change them: <b>📝 Daily sight words</b> below.</li>
+      <li>Spelling practice words (and “do it again”): <b>✏️ Spelling Helper</b> below.</li>
+      <li>Take a worksheet off his day: 🧩 Worksheets → the worksheet → <b>On his device now</b> → Remove.</li>
+    </ul>
+  </div>
   <div class="card" id="settingsCard">
-    <h2>⚙️ Parent Settings</h2>
+    <h2>⚙️ App settings</h2>
     <p class="help" style="margin:0 0 6px">Settings for the whole Study (not one activity). They’re shared with his device.</p>
     <label class="check-row"><input type="checkbox" id="dailyEmail"> Also email me his results (they’re always in Parent Review)</label>
     <label class="check-row"><input type="checkbox" id="linesOn"> ✍️ Stay on the Lines warm-up first on his day (Monday to Friday, 2–3 minutes)</label>
@@ -4208,6 +4223,23 @@ if (EMBEDDED) {
 }
 const onlyCard = () => { document.body.classList.toggle('only-daily', location.hash === '#daily'); document.body.classList.toggle('only-helper', location.hash === '#helper'); document.body.classList.toggle('only-settings', location.hash === '#settings'); if (!$('setup').hidden) $('appTitle').textContent = location.hash === '#settings' ? 'Parent Settings' : cloud.role === 'kid' ? $('appTitle').textContent : 'Spelling Helper'; if (location.hash === '#settings' && cloud.role !== 'kid' && $('setup').hidden && $('gate').hidden) { show('setup'); window.scrollTo(0, 0); } };   // Daily Sight Words and the Spelling Helper are separate pages from the Study
 onlyCard(); window.addEventListener('hashchange', onlyCard);
+/* Dec 3, 2026 (Dylan: "cleaned up Parent Settings… concise and efficient"): in Parent Settings the cards are folded sections in this
+   order: 📋 His day (open the first time), 📝 Daily sight words, ✏️ Spelling Helper, ⚙️ App settings, 🔤 Letter voices, 👤 Shared across
+   devices. Tap a title to open or close it; what's open is remembered on this device (ps-open). #daily / #helper are unchanged. */
+(() => {
+  const setup = $('setup'), order = ['hisDayCard', 'dailyCard', 'helperCard', 'settingsCard', 'letterCard', 'acctCard'];
+  const after = $('grownBar'); let at = after;
+  order.forEach(id => { const c = $(id); if (!c) return; at.after(c); at = c; c.classList.add('ps-fold'); });
+  const TITLES = { dailyCard: '📝 Daily sight words', helperCard: '✏️ Spelling Helper', acctCard: '👤 Shared across devices (sign-ins)' };
+  let open; try { open = JSON.parse(localStorage.getItem('ps-open') || 'null'); } catch (e) { open = null; }
+  if (!Array.isArray(open)) open = ['hisDayCard'];
+  const apply = () => order.forEach(id => { const c = $(id); if (c) c.classList.toggle('open', open.includes(id)); });
+  const retitle = () => order.forEach(id => { const h = $(id) && $(id).querySelector(':scope > h2'); if (!h || !TITLES[id]) return; if (!h.dataset.orig) h.dataset.orig = h.textContent; h.textContent = document.body.classList.contains('only-settings') ? TITLES[id] : h.dataset.orig; });
+  apply(); retitle(); window.addEventListener('hashchange', retitle);
+  $('psTryDay').onclick = () => { try { sessionStorage.setItem('study-testday-back', 'spell.html#settings'); } catch (e) { } location.hash = '#testday'; location.reload(); };   // the test day starts on load
+  setup.addEventListener('click', e => { const h = e.target.closest('.card.ps-fold > h2'); if (!h || !document.body.classList.contains('only-settings')) return;
+    const id = h.parentElement.id; open = open.includes(id) ? open.filter(x => x !== id) : [...open, id]; try { localStorage.setItem('ps-open', JSON.stringify(open)); } catch (x) { } apply(); });
+})();
 window.addEventListener('hashchange', () => { if (location.hash === '#review' && cloud.role !== 'kid' && cloudMember()) { show('review'); renderReview(); window.scrollTo(0, 0); } });   // Nov 30: 🗂️ Parent Review in the shared top bar
 (async () => {   // who's signed in? Nobody → the Parent / Child screen. (If the sign-in can't load at all, it works on this device only, like before.)
   const sb = cloudClient();
