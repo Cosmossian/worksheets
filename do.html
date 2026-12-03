@@ -853,6 +853,9 @@ function listenForVoice(onLevel, onNudge) {   // resolves { clip } once he has s
      → "I couldn't hear you…" and he tries again; after 2 quiet tries it's taken anyway (heard: false), so a soft voice never leaves him
      stuck. The grown-up hears every clip in Parent Review.
    - Stops by itself at maxMs. Resolves { heard, clip, ms }, or null if cancelled (listenToken changed, e.g. he tapped Hear the word).
+   Dec 3, 2026 (his bug report: "I have to do it again and again and again, then it do it"): the room is only measured while the page
+   isn't talking (the page's own voice was raising the bar), the bar is capped at 10× the sensitivity's minimum, it uses the quieter 15%
+   of the room, and each quiet try lowers it (×0.6). The tap line says how loud he got vs. what was needed.
    The tap list for Parent Review gets one line per hold ("🎤 held the talk button 2.4 s"). */
 const talkMode = () => 'button';   // always hold to talk now (the old "listens by itself" setting is ignored)
 function speakNow(box, { minMs = 700, maxMs = 15000, what = 'Speak now!', onPress = null } = {}) {
@@ -864,7 +867,7 @@ function speakNow(box, { minMs = 700, maxMs = 15000, what = 'Speak now!', onPres
     const verb = /read/i.test(what) ? 'read' : 'talk';
     box.innerHTML = `<div class="hold-talk"><button type="button" class="ht-btn" aria-label="Hold to ${verb}"><span class="ht-mic">🎤</span><span class="ht-lbl">Hold to ${verb}</span><span class="ht-ring"><i></i></span></button><div class="meter ht-meter"><i></i></div><div class="talk-note">Hold the button down while you ${verb === 'read' ? 'read' : 'say it'}. Let go when you’re done.</div></div>`;
     const btn = box.querySelector('.ht-btn'), lbl = btn.querySelector('.ht-lbl'), ring = btn.querySelector('.ht-ring i'), fill = box.querySelector('.ht-meter i'), note = box.querySelector('.talk-note');
-    const room = []; let holding = false, over = false, t0 = 0, last = 0, voiced = 0, loud = 0, gap = 0, heard = false, th = sens().min, quietTries = 0, mr = null, chunks = [], pid = null;
+    const room = []; let holding = false, over = false, t0 = 0, last = 0, voiced = 0, loud = 0, gap = 0, heard = false, th = sens().min, quietTries = 0, peak = 0, mr = null, chunks = [], pid = null;
     try { const r = btn.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) btn.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { }   // he can always see the button
     const setNote = (t, c = '') => { note.textContent = t; note.className = 'talk-note' + (c ? ' ' + c : ''); };
     const idle = () => { btn.classList.remove('on', 'long'); lbl.textContent = `Hold to ${verb}`; ring.style.transition = 'none'; ring.style.width = '0'; if (fill) fill.style.width = '0'; };
@@ -879,7 +882,7 @@ function speakNow(box, { minMs = 700, maxMs = 15000, what = 'Speak now!', onPres
       if (over || holding || my !== listenToken) return;
       if (e && e.cancelable) e.preventDefault();
       if (e && e.pointerId != null) { pid = e.pointerId; try { btn.setPointerCapture(pid); } catch (x) { } }
-      const s = [...room].sort((a, b) => a - b); th = Math.max(sens().min, (s[Math.floor(s.length * 0.3)] || 0) * sens().x);
+      const s = [...room].sort((a, b) => a - b), base = Math.min(sens().min * 10, (s[Math.floor(s.length * 0.15)] || 0) * sens().x); th = Math.max(sens().min * (quietTries ? 0.6 : 1), base * Math.pow(0.6, quietTries)); peak = 0;   // Dec 3: quiet room only, capped, easier after a quiet try
       holding = true; t0 = last = performance.now(); voiced = 0; loud = 0; gap = 0; heard = false; chunks = []; if (onPress) { try { onPress(); } catch (x) { } }
       if (window.MediaRecorder) { try { mr = new MediaRecorder(mic.stream, { audioBitsPerSecond: 24000 }); mr.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); }; mr.start(); } catch (x) { mr = null; } }
       btn.classList.add('on'); lbl.textContent = verb === 'read' ? 'Reading… keep holding' : 'Talking… keep holding';
@@ -896,7 +899,7 @@ function speakNow(box, { minMs = 700, maxMs = 15000, what = 'Speak now!', onPres
       btn.classList.remove('wait');
       if (over) return;
       if (my !== listenToken) return finish(null);
-      try { window.TAPS && TAPS.add(`🎤 held the talk button ${(ms / 1000).toFixed(1)} s${ms < minHold ? ' (let go too soon)' : !heard ? ' (no voice heard)' : ''}`); } catch (x) { }
+      try { window.TAPS && TAPS.add(`🎤 held the talk button ${(ms / 1000).toFixed(1)} s${ms < minHold ? ' (let go too soon)' : !heard ? ` (no voice heard · loudest ${peak.toFixed(4)}, needed ${th.toFixed(4)})` : ''}`); } catch (x) { }
       idle();
       if (ms < minHold) { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); return setNote('Keep holding the button the whole time you talk! Try again.', 'try'); }
       if (!heard && quietTries < 2) { quietTries++; return setNote('I couldn’t hear you. Hold the button and say it nice and loud!', 'try'); }
@@ -913,7 +916,8 @@ function speakNow(box, { minMs = 700, maxMs = 15000, what = 'Speak now!', onPres
       if (my !== listenToken) { if (holding) { holding = false; toClip(); } return finish(null); }
       if (!mic) return finish(null);
       const lvl = micLevel();
-      if (!holding) { room.push(lvl); if (room.length > 60) room.shift(); return; }
+      if (!holding) { if (!(window.speechSynthesis && speechSynthesis.speaking)) { room.push(lvl); if (room.length > 60) room.shift(); } return; }   // Dec 3: the page's own voice isn't "the room"
+      if (lvl > peak) peak = lvl;
       const now = performance.now(), dt = now - last; last = now;
       if (fill) { fill.style.width = Math.round(Math.min(1, lvl / (th * 2.5)) * 100) + '%'; fill.style.background = lvl > th ? 'var(--good)' : 'var(--try)'; }
       if (lvl > th) { voiced += dt; loud += dt; gap = 0; } else { gap += dt; if (!heard && gap > 450) voiced = 0; }
