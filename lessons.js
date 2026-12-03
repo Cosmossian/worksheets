@@ -1914,7 +1914,7 @@ LT.chains.run = () => {
       app.innerHTML = L_exactTag() + head(`A heart word: <b>${L_esc(w)}</b>. The parts with a ♥ you learn by heart.`) + (n > 1 ? L_count(i, n, 'Heart word') : '') + heartTiles(h) + `<button class="btn" id="hearW">${SPK}Hear it</button><button class="btn big primary" id="cover">I know it: cover it 🙈</button>`;
       $('hearW').onclick = () => playWord(w); await playWord(w);
       await new Promise(r => { $('cover').onclick = r; });
-      app.innerHTML = L_exactTag() + head(`Spell the heart word <b>${L_esc(w)}</b> from memory.`) + (n > 1 ? L_count(i, n, 'Heart word') : '') + `<div class="hidden-word">The word is covered</div><button class="btn" id="hearW">${SPK}Hear it</button><div id="io"></div>`;
+      app.innerHTML = L_exactTag() + head('Spell the heart word from memory. No peeking!') + (n > 1 ? L_count(i, n, 'Heart word') : '') + `<div class="hidden-word">The word is covered</div><button class="btn" id="hearW">${SPK}Hear it</button><div id="io"></div>`;
       $('hearW').onclick = () => playWord(w); playWord(w);
       const r = await freeType({ answer: w.toLowerCase() }); ok.push(r.ok);
       mark('Heart Word', w, r.ok, r.typed, w, w, { text: 'He heard the heart word and spelled it from memory.' }, r.attempts);

@@ -269,6 +269,9 @@ function SW_learn() {
   });
 
   /* 3. Spell it: type it from memory, then write it on the lines */
+  /* Dec 3, 2026 (Dylan: "it's still showing him the word when it says cover the word… he's just cheating"): each word is its own part, so
+     the part title ("1. above") and the progress list named the word on the covered screens. They're hidden while the word is covered. */
+  const hideWord = on => { const h = app.querySelector('.part-title h2'); if (h && on) h.textContent = `${partIdx + 1}. 🙈 The word is covered`; const pr = $('prog'); if (pr) pr.style.visibility = on ? 'hidden' : ''; };
   const spellIt = (x, i, n) => new Promise(async done => {
     const S = rec(x.w), tgt = x.w; let tries = 0, first = null; const tried = [];
     const look = (again) => {
@@ -276,14 +279,14 @@ function SW_learn() {
       app.innerHTML = head(again ? 'Look again. Watch the red letters and the ❤️ part.' : 'Look at every letter. Then cover it and spell it.') + SW_count(i, n)
         + `${SW_partsHtml(x)}${x.why ? `<div class="sw-watch"><b>⚠️ Watch out!</b> ${esc(x.why)}</div>` : ''}${again && tried.length ? `<div class="sw-tried">Your try: ${SW_marks(tried.at(-1), tgt)}</div>` : ''}
         <div class="row"><button class="btn" id="hear">${SPK}Hear it</button><button class="btn big primary" id="cover">Cover it 🙈</button></div>`;
-      $('hear').onclick = () => playWord(x.w); $('cover').onclick = write;
+      hideWord(false); $('hear').onclick = () => playWord(x.w); $('cover').onclick = write;
       if (!again) playWord(x.w); else if (x.why) fb(x.why, 0.9);
     };
     const write = () => {
       let typed = ''; const copy = tries >= 3;
       app.innerHTML = head(copy ? 'Look at the word and type it. You can see it this time.' : tries ? 'Try again! Spell it from memory.' : 'Spell it from memory. No peeking!') + SW_count(i, n)
         + (copy ? SW_partsHtml(x) : '<div class="hidden-word">The word is covered</div>') + `<div class="row"><button class="btn" id="hear">${SPK}Hear it</button></div><div id="io"></div>`;
-      $('hear').onclick = () => playWord(x.w);
+      $('hear').onclick = () => playWord(x.w); hideWord(!copy);
       $('io').innerHTML = `<div class="boxes" id="ans"></div><div class="message" id="msg"></div>${keysHtml()}<div class="row acts"><button class="btn big" id="backBtn">⌫ Back</button><button class="btn big primary" id="doneBtn" disabled>Check ✓</button></div>`;
       const draw = () => { $('ans').innerHTML = boxes(typed, 'typed') + '<span class="lbox cur"></span>'; $('doneBtn').disabled = !typed; };
       draw();
@@ -315,9 +318,10 @@ function SW_learn() {
          covered here too (it was in the heading and above the lines). He can hear it; after Done the word shows next to his writing to check. */
       app.innerHTML = head('Now write the word on the lines from memory. No peeking! Tall letters reach the sky, tails dig into the dirt.') + SW_count(i, n)
         + `<div class="hidden-word">The word is covered</div><div class="row"><button class="btn" id="hear">${SPK}Hear it</button></div><div id="lsPad"></div>`;
-      $('hear').onclick = () => playWord(x.w);
+      $('hear').onclick = () => playWord(x.w); hideWord(true);
       say(`Now write ${x.w} on the lines, from memory.`, 0.9);
       const r = await L_pad({ text: x.w, guide: false, fsMax: 130, label: 'the word' });
+      hideWord(false);
       mark(x.w, 'Write it', !r.lines || r.lines.first >= L_LINE_NEED, '', '', null, { img: r.img, text: `Writing “${x.w}” on the lines from memory (the word was covered).${L_padNote(r, false)}` }, []); L_free();
       app.innerHTML = head('Check it! Does yours match?') + SW_count(i, n) + `${r.img ? `<div style="text-align:center"><img src="${r.img}" alt="His writing" style="max-width:min(560px,92%);border-radius:14px;background:#fff"></div>` : ''}${SW_partsHtml(x)}`
         + '<div class="row acts"><button class="btn big primary" id="lwNext">It matches! Next →</button></div>';
