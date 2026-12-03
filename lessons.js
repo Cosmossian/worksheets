@@ -581,7 +581,7 @@ const L_PLANNED = [
   /* Dec 3, 2026: the school's math quiz "5.04 Quiz: Adding by Making 10" (from Dylan's screenshots). quiz: true = it goes in the 📝 Quiz step
      (after the worksheets), not in Extra help. 4 + 7 breaks the 7 apart; 6 + 8 is □ + □ + 8 (6 = 4 + 2). */
   { key: 'make10quiz-1203', day: '2026-12-03', tool: 'make10', quiz: true, title: '📝 Adding by Making 10 Quiz', why: 'The school quiz “5.04 Adding by Making 10”: the same problems, so he practices them the same way.',
-    set: () => ({ heading: 'Adding by Making 10 Quiz', probs: 'tens: 4 + 10\ntens: 10 + 7\ntens: 2 + 10\nbond: 4 + 7\nleft: 6 + 8\nadd: 5 + 7\nadd: 6 + 9' }) },
+    set: () => ({ heading: 'Adding by Making 10 Quiz', schoolQ: '4 + 10, 10 + 7, 2 + 10, 4 + 7, 6 + 8, 5 + 7, 6 + 9', probs: 'tens: 4 + 10\ntens: 10 + 7\ntens: 2 + 10\nbond: 4 + 7\nleft: 6 + 8\nadd: 5 + 7\nadd: 6 + 9' }) },
   { key: 'map-your-1203', day: '2026-12-03', tool: 'heart', title: '🛠️ Map it again: your (y | our)', why: 'On Heart Word: your (12/2) he mapped it yo|ur, so he thinks the y and o go together. y is its own sound; our goes together and is the heart part. A quick practice with you and four, which work the same way.',
     set: () => ({ word: 'your', parts: 'y|our*', row: 'you your our your four you your yes your', tip: 'In your, the y says /y/ by itself. Then o-u-r goes together: our. Your is you with an r at the end!',
       more: 'you | y|ou* | In you, the y says /y/ by itself, then o-u says /oo/.\nfour | f|our* | In four, the f says /f/ by itself, then o-u-r goes together, like in your.' }) },

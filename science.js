@@ -111,7 +111,7 @@ Object.assign(LT, {
         'What are the markings on the side of the rain gauge used for? | to measure how much rain fell | to tell how hot it is | to make it look nice | to measure how much rain fell // The marks measure how much rain has fallen, in centimeters.',
         '!What are some of the weather observations you made today? Say yours, then tap the one that is about the weather. | It is cloudy and windy | I ate cereal | My shoes are blue | It is cloudy and windy // A weather observation tells about the weather: sun, clouds, rain, wind, hot or cold.'
       ].join('\n') }) },
-      '2026-12-03': { note: 'For the school quiz “7.02 Check-In: By the Light of the Moon (B)” (What is the last phase of the moon? full moon / half moon / new moon). He first watches the moon go new → crescent → half → full moon, then answers. Question 1 is the school’s question (answer: full moon; fixed 2:4x PM, it first said new moon); the other two are ours. A wrong pick shows it next to the right moon and he tries again (stars = first try only).', set: () => ({ heading: 'Moon Phases Quiz', moon: true, phases: true, questions: [
+      '2026-12-03': { note: 'For the school quiz “7.02 Check-In: By the Light of the Moon (B)” (What is the last phase of the moon? full moon / half moon / new moon). He first watches the moon go new → crescent → half → full moon, then answers. Question 1 is the school’s question (answer: full moon; fixed 2:4x PM, it first said new moon); the other two are ours. A wrong pick shows it next to the right moon and he tries again (stars = first try only).', set: () => ({ heading: 'Moon Phases Quiz', schoolQ: 'What is the last phase of the moon?', moon: true, phases: true, questions: [
         'What is the last phase of the moon? | full moon | half moon | new moon | full moon // The moon goes from a dark new moon, to a thin crescent, to a half moon. Last comes the full moon: big and round!',
         'Which one is a full moon? | half moon | full moon | new moon | full moon // A full moon is big and round. We see all of it.',
         'Which moon is dark, so we can hardly see it? | full moon | new moon | crescent moon | new moon // At the new moon the bright side faces away from us, so it looks dark.'
@@ -131,7 +131,7 @@ Object.assign(LT, {
     ],
     acts: () => [],
     title: c => (c.heading || '').trim() || 'Quiz',
-    data: c => ({ heading: LT.quiz.title(c), qs: S_quizParse(c.questions), moon: !!c.moon, phases: !!c.moon && !!c.phases, sorry: String(c.sorry || '').trim() }),
+    data: c => ({ heading: LT.quiz.title(c), qs: S_quizParse(c.questions), moon: !!c.moon, phases: !!c.moon && !!c.phases, sorry: String(c.sorry || '').trim(), schoolQ: L_lines(c.schoolQ || '') }),   // Dec 3: the school's own questions (exact text), tagged in Parent Review
     check: d => d.qs.length ? '' : 'Type at least one question: question | choice | choice | answer'
   }
 });

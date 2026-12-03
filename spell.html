@@ -192,6 +192,19 @@ body.rv-embed { background: transparent; } body.rv-embed #review { padding: 0; m
 .ans { margin-top: 8px; }
 .ans summary { cursor: pointer; font: 600 15px Fredoka, sans-serif; color: var(--accent); display: inline-block; border: 2px solid var(--line); border-radius: 10px; padding: 5px 12px; background: var(--surface); }
 .ans[open] summary { margin-bottom: 8px; }
+.ans-sum { margin:8px 0; padding:8px 12px; border-radius:10px; background:#3A2E0B; border:2px solid #CA8A04; color:#FDE68A; font-size:15px; }
+.ans2 { border:2px solid var(--line); border-left-width:6px; border-radius:12px; padding:8px 12px; margin:8px 0; background:var(--surface); font-size:15px; line-height:1.45; }
+.ans2.ok { border-left-color:#22C55E; } .ans2.no { border-left-color:#EF4444; background:#2A1416; } .ans2.free { opacity:.75; border-left-color:var(--line); }
+.ans2.sch { border-color:#CA8A04; } .ans2 .qtag { font:700 12px Fredoka,sans-serif; background:#CA8A04; color:#17201A; border-radius:6px; padding:1px 7px; letter-spacing:.3px; }
+.a2q { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .a2q .pt { color:var(--muted); font-size:13px; } .a2q .at { margin-left:auto; color:var(--muted); font-size:12px; }
+.a2text { font:600 18px Fredoka,sans-serif; margin:4px 0; }
+.a2his { margin:4px 0; display:flex; gap:6px; flex-wrap:wrap; align-items:center; } .a2his .lbl { color:var(--muted); }
+.a2his .chip { border-radius:999px; padding:2px 12px; font-weight:700; border:2px solid; } .a2his .chip small { font-weight:600; opacity:.8; margin-right:5px; font-size:11px; }
+.a2his .chip.g, .a2ch .rc { border-color:#22C55E; color:#4ADE80; background:#0F2A1A; } .a2his .chip.b { border-color:#EF4444; color:#FCA5A5; background:#3A1416; }
+.a2his .arr { color:var(--muted); } .ans2 .g { color:#4ADE80; } .ans2 .b { color:#FCA5A5; } .ans2 s.b { text-decoration:line-through; }
+.a2ch { display:flex; gap:6px; flex-wrap:wrap; align-items:center; color:var(--muted); margin:2px 0; } .a2ch span { border:2px solid var(--line); border-radius:999px; padding:0 10px; color:var(--ink); } .a2ch .wc { border-color:#EF4444; color:#FCA5A5; }
+.a2v { font-weight:700; margin-top:2px; } .a2v.g { color:#4ADE80; } .a2v.b { color:#FCA5A5; } .ans2.free .a2v { color:var(--muted); font-weight:600; }
+.a2right { color:var(--muted); } .a2right b { color:#4ADE80; }
 .ans-row { border-left: 4px solid var(--line); padding: 6px 10px; margin: 6px 0; background: var(--surface); border-radius: 0 10px 10px 0; font-size: 15px; line-height: 1.4; }
 .ans-row.ok { border-left-color: var(--good); } .ans-row.no { border-left-color: var(--try); }
 .ans-h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .ans-h .mk { font-weight: 700; } .ans-row.ok .mk { color: var(--good); } .ans-row.no .mk { color: var(--try); }
@@ -2927,8 +2940,20 @@ function chunkGroups(text, keyStr) {
   const parts = m[1].split(' → ').map(p => p.replace(/ /g, '').toLowerCase()), keys = keyStr.split(' '); let k = 0;
   return parts.map(p => { const g = []; let pos = 0; while (pos < p.length && k < keys.length) { const c = keys[k++], ok = c === p[pos]; g.push({ c, ok }); if (ok) pos++; } return { part: p, g }; });
 }
-function answerRows(list) {
-  return list.map(r => {
+/* Dec 3, 2026 (Dylan: "I often have a hard time reading this… show me the question, show me what he picked or typed. If it was wrong make
+   it red. If it was right make it green. If they're from the actual quiz… mark it as ACTUAL QUIZ QUESTION"). Each answer: the question
+   big, his tries in order as red ✗ / green ✓ chips, one plain verdict line, the right answer only when he missed, and a gold
+   📄 ACTUAL QUIZ QUESTION tag on the school's own questions (item.school, or the assignment's data.schoolQ). Lessons and practice say
+   "not graded". A summary of the school's questions goes on top. */
+function schoolQOf(aid) { const a = ((store('study-sheets') || {}).list || []).find(x => x.id === aid); return (a && a.data && a.data.schoolQ) || []; }
+const isSchoolQ = (r, sq) => !!r.school || (sq || []).some(q => { const L = String(r.label || ''); return L === q || L.startsWith(q + ':') || L.startsWith(q + ' '); });
+function answerRows(list, aid) {
+  const sq = aid ? schoolQOf(aid) : [];
+  const sch = list.filter(r => !r.free && isSchoolQ(r, sq)), schQs = [...new Set(sch.map(r => String(r.label).split(':')[0]))];
+  const top = sch.length ? (() => { const byQ = schQs.map(q => sch.filter(r => String(r.label).split(':')[0] === q)), okQ = byQ.filter(g => g.every(r => r.ok)).length;
+    return `<div class="ans-sum">📄 <b>Actual quiz questions:</b> ${okQ} of ${byQ.length} right the first time${okQ < byQ.length ? ` · missed: ${byQ.filter(g => !g.every(r => r.ok)).map(g => esc(String(g[0].label).split(':')[0])).join(', ')}` : ' 🎉'}</div>`; })() : '';
+  return top + list.map(r => {
+    if (true) return answerRow2(r, isSchoolQ(r, sq));
     const picks = r.picks && r.picks.length ? r.picks : r.typed ? [r.typed] : [], ch = r.shown && r.shown.choices;
     const isRight = v => nrm(v) === nrm(r.answer) || nrm(v).replace(/^(a|an|the) /, '') === nrm(r.answer).replace(/^(a|an|the) /, '');
     const chips = ch ? `<div class="ans-ch">${ch.map(c => { const ns = picks.map((p, q) => nrm(p) === nrm(c) ? q + 1 : 0).filter(Boolean); return `<span class="${isRight(c) ? 'r' : ns.length ? 'w' : ''}">${ns.length ? `<i>${ns.join(' · ')}</i>` : ''}${esc(c)}</span>`; }).join('')}</div>` : '';
@@ -2940,6 +2965,26 @@ function answerRows(list) {
       ${r.shown && r.shown.text ? `<div class="ans-saw">On his screen: ${esc(r.shown.text)}</div>` : ''}${r.shown && r.shown.img ? `<div class="traces"><figure><img src="${r.shown.img}" alt="What he wrote"><figcaption>written by hand</figcaption></figure></div>` : ''}${chips}${bank}${tries}
       ${r.answer ? `<div class="ans-right">Right answer: <b>${esc(r.answer)}</b></div>` : ''}</div>`;
   }).join('');
+}
+function answerRow2(r, school) {
+  const picks = (r.picks && r.picks.length ? r.picks : r.typed ? [r.typed] : []).map(String), ch = r.shown && r.shown.choices;
+  const isRight = v => nrm(v) === nrm(r.answer) || nrm(v).replace(/^(a|an|the) /, '') === nrm(r.answer).replace(/^(a|an|the) /, '');
+  const q = (r.shown && r.shown.text) || r.label || '';
+  const at = r.at ? `<span class="at">${esc(new Date(r.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' }))}</span>` : '';
+  const tag = school ? '<span class="qtag">📄 ACTUAL QUIZ QUESTION</span>' : '';
+  const watched = !r.answer && picks.length <= 1 && /^(watched|said it|done|)$/i.test(picks[0] || '');
+  if (r.free || watched) return `<div class="ans2 free"><div class="a2q">${tag}<span class="pt">${esc(r.part)}</span>${at}</div><div class="a2text">${esc(q)}</div><div class="a2v">${watched ? '👀 Watched / listened' : '✏️ Practice'} · not graded${picks.length && !watched ? ` · he put: ${picks.map(p => `<span class="${r.answer ? (isRight(p) ? 'g' : 'b') : ''}">${esc(p)}</span>`).join(' → ')}` : ''}</div></div>`;
+  const cg = chunkGroups(r.shown && r.shown.text, picks[0]);
+  const letterKeys = /^[a-z]( [a-z])*$/.test(picks[0] || '') && picks.length === 1 && nrm(picks[0]).replace(/ /g, '') !== nrm(r.answer).replace(/ /g, '');
+  const ordN = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
+  const tries = cg ? `<div class="a2his">He typed each part: ${cg.map(x => `<b>${esc(x.part)}</b> ${x.g.map(l => l.ok ? `<span class="g">${esc(l.c)}</span>` : `<s class="b">${esc(l.c)}</s>`).join('')}`).join(' → ')}</div>`
+    : letterKeys ? `<div class="a2his">He typed these letters, in order: <span class="b">${esc(picks[0])}</span></div>`
+    : picks.length ? `<div class="a2his"><span class="lbl">${ch ? 'He picked' : 'He typed'}:</span> ${picks.map((p, i) => `<span class="chip ${isRight(p) ? 'g' : 'b'}">${picks.length > 1 ? `<small>${ordN[i] || i + 1}</small>` : ''}${esc(p)} ${isRight(p) ? '✓' : '✗'}</span>`).join('<span class="arr">→</span>')}</div>` : '<div class="a2his"><span class="b">No answer</span></div>';
+  const choices = ch ? `<div class="a2ch">Choices: ${ch.map(c => `<span class="${isRight(c) ? 'rc' : picks.some(p => nrm(p) === nrm(c)) ? 'wc' : ''}">${esc(c)}</span>`).join('')}</div>` : '';
+  const gotLater = !r.ok && picks.some(isRight);
+  const verdict = r.ok ? '<div class="a2v g">✓ Right the first time</div>' : `<div class="a2v b">✗ Wrong the first time${gotLater ? ` · got it on the ${ordN[picks.findIndex(isRight)] || 'next'} try` : ''}</div>`;
+  const img = r.shown && r.shown.img ? `<div class="traces"><figure><img src="${r.shown.img}" alt="What he wrote"><figcaption>written by hand</figcaption></figure></div>` : '';
+  return `<div class="ans2 ${r.ok ? 'ok' : 'no'}${school ? ' sch' : ''}"><div class="a2q">${tag}<span class="pt">${esc(r.part)}</span>${at}</div><div class="a2text">${esc(q)}</div>${choices}${tries}${img}${verdict}${!r.ok && r.answer ? `<div class="a2right">Right answer: <b>${esc(r.answer)}</b></div>` : ''}</div>`;
 }
 /* 🕒 Every tap, in order (Nov 20, 2026, Dylan: "I want to see literally what he picked and when he picked it. (ie first second third
    fourth etc etc)"). Each result saved since then carries `taps` (study-ui.js): the time, the part and question he was on, what he
@@ -3157,7 +3202,7 @@ async function renderReview(noPull) {
           ${x.extra && (x.extra.lines || []).length ? (L => `<div class="ln">✍️ On the lines: ${Math.round(L.reduce((a, b) => a + b.s, 0) / L.length)}% average over ${L.length} writing box${L.length > 1 ? 'es' : ''} (first tries ${Math.round(L.reduce((a, b) => a + b.f, 0) / L.length)}%)${L.some(b => b.t) ? ` · tried again on ${L.filter(b => b.t).length}` : ''} · level ${L[L.length - 1].l} of 4${L.some(b => b.s < 70) ? ` · <span class="no">kept ${L.filter(b => b.s < 70).length} under 70% after 2 tries</span>` : ''}</div>`)(x.extra.lines) : ''}
           ${x.extra && x.extra.stepTimes ? `<div class="ln">Steps done at ${x.extra.stepTimes.map(t => esc(timeOf(t))).join(', ')}</div>` : ''}
           ${(x.parts || []).length > 1 ? `<div class="ln" style="color:var(--muted)">${x.parts.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(' · ')}</div>` : ''}
-          ${seeAll(answerRows(x.items || []), x.extra && x.extra.traces ? `<div class="ans-row"><div class="ans-h"><b>Trace</b><span>what he traced with his Apple Pencil</span></div><div class="traces">${x.extra.traces.map(tr => `<figure><img src="${tr.img}" alt="His tracing of ${esc(tr.word)}"><figcaption>${esc(tr.word)}${tr.redo ? ` · traced more ${tr.redo}×` : ''}</figcaption></figure>`).join('')}</div></div>` : '', 'sheet:' + x.id)}</div>`;
+          ${seeAll(answerRows(x.items || [], x.aid), x.extra && x.extra.traces ? `<div class="ans-row"><div class="ans-h"><b>Trace</b><span>what he traced with his Apple Pencil</span></div><div class="traces">${x.extra.traces.map(tr => `<figure><img src="${tr.img}" alt="His tracing of ${esc(tr.word)}"><figcaption>${esc(tr.word)}${tr.redo ? ` · traced more ${tr.redo}×` : ''}</figcaption></figure>`).join('')}</div></div>` : '', 'sheet:' + x.id)}</div>`;
       }
       const right = x.test.filter(r => r.ok).length;
       const fxMiss = (x.test || []).filter(r => !r.ok).map(r => ({ w: String(r.word).toLowerCase(), his: String(r.typed || '').toLowerCase() }));

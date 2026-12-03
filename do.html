@@ -622,14 +622,14 @@ const seedOf = words => words.join('').split('').reduce((a, c) => a + c.charCode
 const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A', '#6366F1', '#D97706'];
 </script>
 <script src="handcheck.js?v=3"></script>
-<script src="lessons.js?v=53"></script>
+<script src="lessons.js?v=54"></script>
 <script src="learnw.js?v=3"></script>
-<script src="science.js?v=11"></script>
+<script src="science.js?v=12"></script>
 <script src="rain.js?v=1"></script>
 <script src="social.js?v=1"></script>
 <script src="dailyskills.js?v=1"></script>
 <script src="skills.js?v=2"></script>
-<script src="make10.js?v=5"></script>
+<script src="make10.js?v=6"></script>
 <script>
 /* ============ Talking, keys, little helpers (same as the Fix-Up page) ============ */
 const canTalk = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -1120,7 +1120,7 @@ const savedProg = () => { const p = store('sheet-progress'); return p && A && p.
 function stepSkip() { if (stepDepth) return false; if (stepNo < resumeSteps) { stepNo++; return true; } return false; }   // a screen he finished before the reload
 function stepDone() { if (stepDepth) return; stepNo++; saveProg(); }
 const picsOf = list => Object.fromEntries(list.map(([k, n, emo]) => [n, emo ? `<span style="font-size:46px;line-height:1">${emo}</span>` : WX_ICON(k, 64)]));
-const mark = (part, label, ok, typed, answer, word = null, shown = null, picks = null) => { const h = takeHeard(); items.push({ part, label, ok, typed: typed ?? '', answer: answer ?? '', word, shown: h ? { ...(shown || {}), ...h } : shown, picks: picks || (typed ? [String(typed)] : []), at: Date.now() }); };
+const mark = (part, label, ok, typed, answer, word = null, shown = null, picks = null) => { const h = takeHeard(); const L = String(label || ''), school = !!(SD && Array.isArray(SD.schoolQ) && SD.schoolQ.some(q => L === q || L.startsWith(q + ':') || L.startsWith(q + ' '))); items.push({ part, label, ok, typed: typed ?? '', answer: answer ?? '', word, shown: h ? { ...(shown || {}), ...h } : shown, picks: picks || (typed ? [String(typed)] : []), at: Date.now(), ...(school ? { school: true } : {}) }); };   // Dec 3: school = one of the school quiz's own questions (data.schoolQ)
 
 function renderProg() { $('prog').innerHTML = PARTS.length > 1 ? PARTS.map((p, i) => `<span class="${i === partIdx ? 'now' : i < partIdx ? 'done' : ''}">${i + 1}. ${esc(p.name)}</span>`).join('') : ''; }
 function startPart(i) { partGen++; lockN++; document.body.classList.remove('keyswait');
@@ -2229,6 +2229,8 @@ async function autoSchoolHere() {
   const add = (o) => { list.push({ id: (Date.now() + list.length).toString(36), at: Date.now(), auto: true, ...o }); added++; };
   L_IDS.forEach(t => { const L = LT[t], sc = L && L.schools && L.schools[today]; if (!sc || skip.has(`${t}@${today}`)) return;
     // Dec 3: a school sheet marked optional after it was already on his list → mark that one optional too
+    // Dec 3: the school quiz's own questions (data.schoolQ) added later → copy them onto the one already on his list (Parent Review tags them)
+    try { const q = L.data(sc.set()).schoolQ; if (q && q.length) list.forEach(a => { if (a.tool === t && a.data && a.data.exact && dayOfA(a) === today && !(a.data.schoolQ && a.data.schoolQ.length)) { a.data = { ...a.data, schoolQ: q }; added++; } }); } catch (e) { }
     if (sc.optional) list.forEach(a => { if (a.tool === t && a.data && a.data.exact && dayOfA(a) === today && !a.data.optional) { a.data = { ...a.data, optional: true }; added++; } });
     if (list.some(a => a.tool === t && a.data && a.data.exact && dayOfA(a) === today)) return;
     try {
@@ -2259,6 +2261,7 @@ async function autoSchoolHere() {
   (typeof L_PLANNED === 'undefined' ? [] : L_PLANNED).forEach(p => {
     if (p.repeat) return;
     const had = list.find(a => a.planned === p.key);   // Nov 30: moved to today in lessons.js → move the one already on his list
+    if (had && p.day === today && !(had.data && had.data.schoolQ && had.data.schoolQ.length)) { try { const q = L_plannedSnap(p).data.schoolQ; if (q && q.length) { had.data = { ...had.data, schoolQ: q }; added++; } } catch (e) { } }
     if (had && p.day === today && had.day !== today && had.day > today) { had.day = today; added++; return; }
     if (p.day !== today || skip.has(`plan:${p.key}`) || had) return;
     try { const sn = L_plannedSnap(p); if (sn.ok) add({ tool: p.tool, title: sn.title, day: p.day, data: sn.data, ...(p.quiz ? {} : { extra: true }), planned: p.key }); } catch (e) { }   // Dec 3: a planned quiz (p.quiz) goes in the Quiz step, not Extra help

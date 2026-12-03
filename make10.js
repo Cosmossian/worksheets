@@ -78,7 +78,7 @@ Object.assign(LT, {
     ],
     acts: () => [],
     title: c => (c.heading || '').trim() || 'Add by Making 10',
-    data: c => ({ heading: LT.make10.title(c), probs: M10_parse(c.probs) }),
+    data: c => ({ heading: LT.make10.title(c), probs: M10_parse(c.probs), schoolQ: L_list(c.schoolQ || '') }),   // schoolQ: the school quiz's own problems, like "4 + 7" (Parent Review tags them)
     check: d => {
       if (!d.probs.length) return 'Type some problems, like “bond: 8 + 9”.';
       const bad = d.probs.filter(x => !M10_ok(x));
