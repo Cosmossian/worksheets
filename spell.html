@@ -604,7 +604,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <script src="listen.js?v=4"></script>
 <script src="misspell.js?v=1"></script>
 <script src="learnw.js?v=5"></script>
-<script src="study-ui.js?v=9"></script>
+<script src="study-ui.js?v=10"></script>
 <script src="v2.js?v=11"></script>
 <script src="brainbreak.js?v=4"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
@@ -663,6 +663,10 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
       <li>Spelling practice words (and “do it again”): <b>✏️ Spelling Helper</b> below.</li>
       <li>Take a worksheet off his day: 🧩 Worksheets → the worksheet → <b>On his device now</b> → Remove.</li>
     </ul>
+    <h3 style="margin:16px 0 4px">🏖️ Days off</h3>
+    <p class="help" style="margin:0">Weekends are always off. Add any other day with no school: nothing adds itself to his day then (sight words, Fix-Ups, Money and time, warm-ups…), and “tomorrow” turns into the next school day.</p>
+    <div class="row"><button type="button" class="btn" id="offToday">🏖️ No school today</button><input type="date" id="offDate" style="font:inherit;padding:8px;border-radius:10px"><button type="button" class="btn" id="offAdd">＋ Add day off</button></div>
+    <div id="offList" class="row" style="gap:8px"></div>
   </div>
   <div class="card" id="settingsCard">
     <h2>⚙️ App settings</h2>
@@ -970,7 +974,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="dailyskills.js?v=1"></script>
+<script src="dailyskills.js?v=2"></script>
 <script>
 /* ============ Talking ============ */
 const canTalk = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -1601,7 +1605,7 @@ const OPTIONAL = ['steps', 'weather', 'puppets'];
 const FUN_TOOLS = ['puppets'];
 /* 📚 Reading Stars (reading.html, Dec 1): how many stars, and whether he marked reading today */
 function readingInfo() { const R = store('study-reading'), L = R && R.log ? Object.values(R.log).filter(e => e && !e.del) : [], t = ymd(Date.now()); return { n: L.length, today: L.filter(e => e.d === t).length, goal: (R && R.goal) || 100 }; }
-const isWeekday = ds => { const g = new Date(ds + 'T12:00:00').getDay(); return g > 0 && g < 6; };
+const isWeekday = ds => (window.STUDY_SCHOOLDAY ? STUDY_SCHOOLDAY(ds) : (g => g > 0 && g < 6)(new Date(ds + 'T12:00:00').getDay()));   // Dec 4: school day (Mon–Fri, not a day off)
 const wxDone = (a, L) => new Set(L.filter(l => l.aid === a.id).map(l => ymd(l.t))).size >= (+(a.data && a.data.days) || 5);
 const sheetDay = a => a.day || (a.data && a.data.schoolDay) || (a.data && a.data.exact ? '2026-11-09' : ymd(a.at));   // the old undated “📄 School copy” ones were all the 11/09/26 sheets
 /* Nov 18, 2026 (Dylan: Parent Review said ✗ Not completed for work he did on Nov 9/10): this device only keeps the newest 40 worksheet
@@ -1624,7 +1628,7 @@ function sheetsFor(ds) {
     return d === ds || (a.tool === 'steps' && d <= ds);   // Nov 9: nothing carries over; a missed one shows as Not completed in Parent Review
   }).sort((x, y) => sheetDay(x).localeCompare(sheetDay(y)));
 }
-const isSchool = d => d.getDay() !== 0 && d.getDay() !== 6;
+const isSchool = d => isWeekday(ymd(d.getTime()));
 function schoolDay(since) {   // 1 on the first school day a word is on his list, 2 the next school day… (weekends don't count)
   const d = new Date(since + 'T12:00'), end = new Date(ymd(Date.now()) + 'T12:00'); let n = 1;
   while (d < end) { d.setDate(d.getDate() + 1); if (d <= end && isSchool(d)) n++; }
@@ -3991,9 +3995,11 @@ function renderKidHome() {
   const sq = store('spell-queue'), sheets = [...(sq && sq.words && sq.words.length ? [{ id: sq.id, tool: 'spellq', title: `✏️ Spelling practice · ${sq.words.length} word${sq.words.length > 1 ? 's' : ''}` }] : []), ...sheetsFor(ymd(Date.now()))];
   { const ln = autoLines(ymd(Date.now()), sheets); if (ln) sheets.unshift(ln); }   // Dec 1: ✍️ warm-up first
   sheets.push(...autoSkills(ymd(Date.now()), sheets));   // Mon–Fri: 🪙 Money Practice + 🕒 Telling Time (Nov 28)
+  if (isWeekday(ymd(Date.now()))) {   // Dec 4: nothing adds itself on weekends or days off
   sheets.push(...autoFriday(ymd(Date.now()), sheets));   // Fridays: Word Master Challenge + Mastered Words Test
   { const fx = autoFixit(ymd(Date.now()), sheets); if (fx) sheets.push(fx); }
-  { const fu = autoFixupNext(ymd(Date.now()), sheets); if (fu) sheets.push(fu); }   // Dec 1: ✏️ yesterday's misspelled words
+  { const fu = autoFixupNext(ymd(Date.now()), sheets); if (fu) sheets.push(fu); }
+  }   // Dec 1: ✏️ yesterday's misspelled words
   { const rl = autoRelearn(ymd(Date.now()), sheets); if (rl) sheets.push(rl); }
   const fun = sheets.filter(a => FUN_TOOLS.includes(a.tool)); fun.forEach(a => sheets.splice(sheets.indexOf(a), 1));
   // Dec 3, 2026: school sheets the teacher marked OPTIONAL (data.optional): not part of his day, not locked, not counted, no brain break
@@ -4299,6 +4305,15 @@ onlyCard(); window.addEventListener('hashchange', onlyCard);
   const apply = () => order.forEach(id => { const c = $(id); if (c) c.classList.toggle('open', open.includes(id)); });
   const retitle = () => order.forEach(id => { const h = $(id) && $(id).querySelector(':scope > h2'); if (!h || !TITLES[id]) return; if (!h.dataset.orig) h.dataset.orig = h.textContent; h.textContent = document.body.classList.contains('only-settings') ? TITLES[id] : h.dataset.orig; });
   apply(); retitle(); window.addEventListener('hashchange', retitle);
+  // Dec 4: 🏖️ Days off (settings.daysOff, synced with the other settings; study-ui.js STUDY_SCHOOLDAY reads it on every page)
+  const offRender = () => { const td = ymd(Date.now()), L = (settings.daysOff || []).filter(d => d >= td).sort();
+    $('offList').innerHTML = L.length ? L.map(d => `<span class="chip" style="display:inline-flex;gap:6px;align-items:center;border:2px solid var(--line);border-radius:999px;padding:3px 10px">${esc(new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}<button type="button" class="linkbtn" data-offdel="${d}" aria-label="Remove">✕</button></span>`).join('') : '<span class="help">No days off coming up.</span>';
+    $('offToday').textContent = (settings.daysOff || []).includes(td) ? '🏫 School today after all' : '🏖️ No school today'; };
+  const offSave = L => { settings.daysOff = [...new Set(L)].filter(d => d >= ymd(Date.now() - 60 * 864e5)).sort(); store('spell-settings', settings); offRender(); };
+  $('offToday').onclick = () => { const td = ymd(Date.now()), L = settings.daysOff || []; offSave(L.includes(td) ? L.filter(d => d !== td) : [...L, td]); };
+  $('offAdd').onclick = () => { const v = $('offDate').value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; offSave([...(settings.daysOff || []), v]); $('offDate').value = ''; };
+  $('offList').onclick = e => { const b = e.target.closest('[data-offdel]'); if (b) offSave((settings.daysOff || []).filter(d => d !== b.dataset.offdel)); };
+  offRender();
   $('psTryDay').onclick = () => { try { sessionStorage.setItem('study-testday-back', 'spell.html#settings'); } catch (e) { } location.hash = '#testday'; location.reload(); };   // the test day starts on load
   setup.addEventListener('click', e => { const h = e.target.closest('.card.ps-fold > h2'); if (!h || !document.body.classList.contains('only-settings')) return;
     const id = h.parentElement.id; open = open.includes(id) ? open.filter(x => x !== id) : [...open, id]; try { localStorage.setItem('ps-open', JSON.stringify(open)); } catch (x) { } apply(); });

@@ -428,7 +428,7 @@ body.wsv2 .classes, body.wsv2 .folders, body.wsv2 .tabs { display: none !importa
   </div>
 </main>
 <script src="misspell.js?v=1"></script>
-<script src="study-ui.js?v=9"></script>
+<script src="study-ui.js?v=10"></script>
 <script src="v2.js?v=11"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -994,7 +994,7 @@ function countEagles() {
 <script src="science.js?v=12"></script>
 <script src="rain.js?v=1"></script>
 <script src="social.js?v=1"></script>
-<script src="dailyskills.js?v=1"></script>
+<script src="dailyskills.js?v=2"></script>
 <script src="skills.js?v=2"></script>
 <script src="make10.js?v=6"></script>
 <script>
@@ -1759,7 +1759,7 @@ const sheetDay = a => a.day || (a.data && a.data.schoolDay) || (a.data && a.data
 /* Nov 9 (Dylan): only chores are every day. Daily Steps is an extra (never counted). Weather Watch stays on until he's done its days
    (never counted as missed). Sight words: Monday to Friday. */
 const OPTIONAL = ['steps', 'weather', 'puppets'];   // Dec 1: ⭐ Puppet Show is just for fun
-const isWeekday = ds => { const g = new Date(ds + 'T12:00:00').getDay(); return g > 0 && g < 6; };
+const isWeekday = ds => (window.STUDY_SCHOOLDAY ? STUDY_SCHOOLDAY(ds) : (g => g > 0 && g < 6)(new Date(ds + 'T12:00:00').getDay()));   // Dec 4: school day
 function onList(a, ds, doneDays) {
   const d = sheetDay(a);
   if (a.tool === 'mtest') return d === ds;

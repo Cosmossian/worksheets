@@ -46,7 +46,7 @@ const DK_IDS = Object.keys(DK_KINDS);
 const DK_PASS = 80;   // % right the first time on the level's own Check questions
 const DK_NEED = 2;    // good days in a row to move up
 const DK_ymd = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
-const DK_weekday = ds => { const g = new Date(ds + 'T12:00:00').getDay(); return g > 0 && g < 6; };
+const DK_weekday = ds => (window.STUDY_SCHOOLDAY ? STUDY_SCHOOLDAY(ds) : (g => g > 0 && g < 6)(new Date(ds + 'T12:00:00').getDay()));   // Dec 4: school day
 const DK_max = kind => DK_KINDS[kind].levels.length;
 const DK_clampLvl = (kind, n) => Math.min(Math.max(1, Math.round(+n) || 1), DK_max(kind));
 const DK_on = (rout, kind) => !(rout && rout[kind] && rout[kind].on === false);

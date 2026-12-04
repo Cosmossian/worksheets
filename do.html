@@ -353,7 +353,7 @@ body.kid #tod-nav .tod-home { pointer-events: none; }
 <body>
 <script src="testclock.js?v=2"></script>
 <script src="listen.js?v=4"></script>
-<script src="study-ui.js?v=9"></script>
+<script src="study-ui.js?v=10"></script>
 <script src="v2.js?v=11"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
 <header class="app-header">
@@ -628,7 +628,7 @@ const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A'
 <script src="science.js?v=12"></script>
 <script src="rain.js?v=1"></script>
 <script src="social.js?v=1"></script>
-<script src="dailyskills.js?v=1"></script>
+<script src="dailyskills.js?v=2"></script>
 <script src="skills.js?v=2"></script>
 <script src="make10.js?v=6"></script>
 <script>
@@ -1107,6 +1107,8 @@ async function loadAssignment() {
 
 let A = null, SD = {}, PARTS = [], partIdx = 0;
 const items = [];       // every graded answer: { part, label, ok, typed, answer, word }
+/* Dec 4: "tomorrow" only when tomorrow is a school day; otherwise "on Monday" (weekends and 🏖️ days off are skipped) */
+function nextSchoolWord() { const d = new Date(); for (let k = 1; k < 15; k++) { d.setDate(d.getDate() + 1); const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (!window.STUDY_SCHOOLDAY || STUDY_SCHOOLDAY(ds)) return k === 1 ? 'tomorrow' : 'on ' + d.toLocaleDateString('en-US', { weekday: 'long' }); } return 'next time'; }
 const partSum = [];     // [part name, how it went]
 let extra = {};         // anything else worth keeping (coin marks, step times)
 /* Pick up where he left off (Nov 10, 2026, Dylan: a bug on the Trace the Letter page meant closing the page and starting over; he wanted
@@ -2146,8 +2148,8 @@ function showResults() {
     ${wrong.length ? `<div class="part-title"><h2 style="font-size:22px">Let’s look at what to fix</h2></div><div class="sumlist">${wrong.map(x => `<div class="res no"><span class="mark">✗</span><div><div class="his">${esc(x.part)}: ${esc(x.label)}</div>${x.typed ? `<div class="his">You put <s>${esc(x.typed)}</s></div>` : ''}<div class="w">${esc(x.answer)}</div></div></div>`).join('')}</div>` : ''}
     ${partSum.length > 1 ? `<div class="sumlist">${partSum.map(([k, v]) => `<div class="sum"><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('')}</div>` : ''}
     <p class="note" id="sent">${TRY ? 'Trying it out: nothing was saved or emailed.' : 'Sending the results to your grown-up…'}</p>
-    <div class="row">${DAILY ? `<button type="button" class="btn big primary" data-href="${doneHref}">Next: the quiz →</button>` : `${missed.length ? '<p class="note" style="text-align:center;width:100%">✏️ Your tricky words go on tomorrow’s Fix-Up.</p>' : ''}<button type="button" class="btn big primary" data-href="${doneHref}">Finished</button>`}</div>`;
-  if (g) say(`You got ${right} out of ${n} right the first time. That’s ${g.pct} percent, a${'AF'.includes(g.letter) ? 'n' : ''} ${g.letter}. ${g.msg}${missed.length ? ' We’ll fix your tricky words tomorrow.' : ''}`, 0.95);   // Dec 1 (Dylan): no Fix-Up right after a worksheet; misspelled words go on the next day's Fix-Up
+    <div class="row">${DAILY ? `<button type="button" class="btn big primary" data-href="${doneHref}">Next: the quiz →</button>` : `${missed.length ? `<p class="note" style="text-align:center;width:100%">✏️ Your tricky words go on ${nextSchoolWord() === 'tomorrow' ? 'tomorrow’s' : nextSchoolWord().replace(/^on /, '') + '’s'} Fix-Up.</p>` : ''}<button type="button" class="btn big primary" data-href="${doneHref}">Finished</button>`}</div>`;
+  if (g) say(`You got ${right} out of ${n} right the first time. That’s ${g.pct} percent, a${'AF'.includes(g.letter) ? 'n' : ''} ${g.letter}. ${g.msg}${missed.length ? ` We’ll fix your tricky words ${nextSchoolWord()}.` : ''}`, 0.95);   // Dec 1 (Dylan): no Fix-Up right after a worksheet; misspelled words go on the next day's Fix-Up
   else say(A.tool === 'steps' ? 'You did every step! Great job!' : 'You finished! Great job!', 0.95);
   if (!wrong.length) confetti();
   saveAndSend(rec);
@@ -2258,7 +2260,7 @@ async function autoSchoolHere() {
   const reps = [], wkday = new Date(today + 'T12:00:00').getDay();
   (typeof L_PLANNED === 'undefined' ? [] : L_PLANNED).forEach(p => {
     if (!p.repeat) return;
-    if (today < p.from || wkday === 0 || wkday === 6 || skip.has(`plan:${p.key}`) || skip.has(`plan:${p.key}@${today}`) || list.some(a => a.planned === `${p.key}@${today}`)) return;
+    if (today < p.from || wkday === 0 || wkday === 6 || (window.STUDY_SCHOOLDAY && !STUDY_SCHOOLDAY(today)) || skip.has(`plan:${p.key}`) || skip.has(`plan:${p.key}@${today}`) || list.some(a => a.planned === `${p.key}@${today}`)) return;
     reps.push(p);
   });
   for (const p of reps) {

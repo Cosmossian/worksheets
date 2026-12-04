@@ -1,3 +1,7 @@
+/* Dec 4, 2026 (Dylan: "We don't want assigned things on the weekends… and days off"): one rule for every page. A school day is Monday to
+   Friday and not in the grown-up's 🏖️ Days off list (spell-settings.daysOff, synced; set in Parent Settings → His day). */
+window.STUDY_DAYSOFF = () => { try { return (JSON.parse(localStorage.getItem('spell-settings') || '{}').daysOff) || []; } catch (e) { return []; } };
+window.STUDY_SCHOOLDAY = ds => { const g = new Date(ds + 'T12:00:00').getDay(); return g > 0 && g < 6 && !STUDY_DAYSOFF().includes(ds); };
 /* The Study: shared bits for every page (Nov 20, 2026, Dylan's Study revamp).
    Loaded by index.html, spell.html, do.html, fixup.html and chores.html, right after listen.js.
 
