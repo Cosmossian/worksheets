@@ -428,7 +428,7 @@ body.wsv2 .classes, body.wsv2 .folders, body.wsv2 .tabs { display: none !importa
   </div>
 </main>
 <script src="misspell.js?v=1"></script>
-<script src="study-ui.js?v=10"></script>
+<script src="study-ui.js?v=11"></script>
 <script src="v2.js?v=11"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -1290,7 +1290,7 @@ const CLASSES = [
   { id: 'math', name: 'Math', icon: '🔢', tools: ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton', 'make10'] },
   { id: 'music', name: 'Music', icon: '🎵', tools: [] },
   { id: 'phonics', name: 'Phonics', icon: '🔤', tools: ['daily', 'helper', 'sight', 'master', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'syllables'] },
-  { id: 'pe', name: 'PE', icon: '🏃', tools: [] },
+  { id: 'pe', name: 'PE', icon: '🏃', tools: ['gym'] },
   { id: 'science', name: 'Science', icon: '🔬', tools: ['weather', 'seasons', 'seacycle', 'quiz', 'raingauge', 'raindraw', 'relearn'] },
   { id: 'social', name: 'Social Studies', icon: '🌎', tools: ['pledge', 'relearn'] },
   { id: 'every', name: 'Every Day', icon: '📋', tools: ['steps', 'chores', 'reading'] }
@@ -1408,7 +1408,7 @@ async function openDay(ds) {
   const sb = await studySession();
   if (!sb) { list.innerHTML = '<p class="help">Sign in first to see his day.</p>'; return; }
   try {
-    const { data: st } = await sb.from('study_state').select('key,data').in('key', ['daily', 'sheets', 'spellq', 'sightbank', 'points', 'profile', 'chores', 'routines', 'skills', 'reading']);
+    const { data: st } = await sb.from('study_state').select('key,data').in('key', ['daily', 'sheets', 'spellq', 'sightbank', 'points', 'profile', 'chores', 'routines', 'skills', 'reading', 'settings']);
     const S = Object.fromEntries((st || []).map(r => [r.key, r.data]));
     const { data: logs } = await sb.from('study_log').select('kind,t,data').neq('kind', 'bugsnap').gte('t', new Date(Date.parse(addDays(ds < td ? ds : td, -31) + 'T00:00:00')).toISOString());
     if (dayView !== ds) return;   // he moved to another day while this loaded
@@ -1442,6 +1442,11 @@ async function openDay(ds) {
       items.push({ stage: dayStage(a), title: esc(a.title), sub: `${esc(TOOL_NAMES[a.tool] || a.tool)} · ${esc(CLASSES.find(c => c.id === classOf(a.tool)).name)} · ${carried ? `<b style="color:var(--warn-ink)">left over from ${esc(dayName(sd))}</b>` : RECUR.includes(a.tool) ? 'every day' : `for ${esc(dayName(sd))}`} · assigned ${esc(checkDate(a.at))}`, st: mine ? `✓ done${g ? `: ${g.letter} (${g.pct}%)` : ''}${tries.length > 1 ? ` · ${tries.length} tries` : ''}` : OPTIONAL.includes(a.tool) ? 'extra (not required)' : future ? 'coming up' : over ? '✗ Not completed' : 'not done yet', ok: !!mine, miss: !mine && over && !OPTIONAL.includes(a.tool),
         acts: a.tool === 'fixup' ? '' : `<button class="btn btn-small" data-tryday="${k}">Try it</button>` });
     });
+    // Dec 4: 🏃 Gym Time on school days when a length is picked (spell.html autoGym; Parent Settings → His day)
+    { const gm = +((S.settings || {}).gym) || 0, id = `gym-${ds}`, mine = L.filter(x => x.kind === 'sheet' && x.aid === id).sort((a, b) => b.t - a.t)[0];
+      if ((gm && isWeekday(ds)) || mine) { const over = ds < td, ps = mine && mine.partSum && mine.partSum[0];
+        items.push({ stage: 1, title: esc(mine ? mine.title : `🏃 Gym Time · ${gm} min`), sub: mine && ps ? esc(ps[1]) : 'PE · every school day by itself · different moves each day', st: mine ? '✓ done' : future ? 'coming up' : over ? '✗ Not completed' : 'not done yet', ok: !!mine, miss: !mine && over,
+          acts: `<button class="btn btn-small" data-gymtry="${gm || 5}">Try it</button>` }); } }
     // Nov 28: 🪙 Money Practice and 🕒 Telling Time put themselves on his day every Monday to Friday (spell.html autoSkills, dailyskills.js)
     if (typeof DK_IDS !== 'undefined' && isWeekday(ds)) {
       const list = (S.sheets && S.sheets.list) || [], over = ds < td;
@@ -1559,6 +1564,7 @@ async function openDay(ds) {
       }
       const go = e.target.closest('[data-goto]');
       if (go) { document.getElementById('dayWrap').hidden = true; state.tool = go.dataset.goto; state.cls = classOf(state.tool); save(); history.replaceState(null, '', '#' + state.tool); return renderPanel(); }
+      const gt = e.target.closest('[data-gymtry]'); if (gt) { window.open(`gym.html?min=${gt.dataset.gymtry}&try=1&back=${encodeURIComponent('index.html#day')}`, '_blank'); return; }
       const ta = e.target.closest('[data-tryauto]'); if (ta) { lsSet('study-sheet-try', window.__autoFix[ta.dataset.tryauto]); window.open('do.html?try=1', '_blank'); return; }
       const b = e.target.closest('[data-tryday]'); if (!b) return; const a = S.sheets.list[+b.dataset.tryday]; lsSet('study-sheet-try', { ...a, id: 'try' }); window.open('do.html?try=1', '_blank'); };
   } catch (e) { list.innerHTML = `<p class="help">Couldn’t load his day right now (${esc(e.message || e)}).</p>`; }

@@ -142,6 +142,7 @@
     return pool.filter(x => !avoid.includes(x)).map(x => [x, last(x), Math.random()]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).slice(0, k).map(x => x[0]);
   }
 
+  window.STUDY_PIP = () => PIP; window.STUDY_BB_CSS = () => css();   // Dec 4: Gym Time (gym.js) uses Pip and these styles
   window.studyBrainBreak = function (o = {}) {
     css(); const my = ++gen; hush();
     const done = o.done || { name: 'your work', icon: '⭐', items: [] }, next = o.next || null, moon = !!o.moon, n = +o.n || 0;
@@ -171,7 +172,7 @@
       b.innerHTML = Array.from({ length: 36 }, (_, i) => `<i style="background:${cols[i % 6]};--x:${Math.round(Math.cos(i) * (160 + (i * 13) % 220))}px;--y:${Math.round(Math.sin(i) * (140 + (i * 7) % 200))}px"></i>`).join(''); w.appendChild(b); setTimeout(() => b.remove(), 1600); };
     let finished = false;
     const finish = (how) => {
-      if (finished) return; finished = true; gen++; clearInterval(tick); hush(); w.remove();
+      if (finished) return; finished = true; gen++; clearInterval(tick); hush(); w.remove(); try { window.STUDY_MUSIC && STUDY_MUSIC.stop(); } catch (e) { }
       try { o.onEnd && o.onEnd({ secs: Math.round((Date.now() - t0) / 1000), how }); } catch (e) { }
     };
     $('bbGo').onclick = () => finish('ready');
@@ -343,7 +344,14 @@
         }
       }
     };
+    /* Dec 4 (Dylan: music that goes with the theme): music.js plays a tune in the break's look (calm music for the calm-down). It starts
+       with a tap on "▶ Let's go!", because iPads only allow sound after a tap (the recorded voice needs it too). */
+    const mus = st => { try { if (window.STUDY_MUSIC && !STUDY_MUSIC.off()) STUDY_MUSIC.start(st, { seed: Math.floor(Math.random() * 1e9) }); } catch (e) { } };
     (async () => {
+      box().innerHTML = PIP; box().querySelector('.bb-pip').classList.add('jump'); set('🧠 Brain break time!', `You finished ${done.name}! ${done.icon || '🎉'}`);
+      $('bbGo').textContent = '▶ Let’s go!'; $('bbGo').hidden = false; talk(`Brain break time! You finished ${done.name}! Tap let's go!`);
+      await new Promise(r => { $('bbGo').onclick = r; }); $('bbGo').hidden = true; $('bbGo').textContent = 'I’m ready! →'; $('bbGo').onclick = () => finish('ready');
+      if (!alive()) return; hush(); mus(theme);
       // 1. hooray
       scene('big jump'); burst();
       set(`You finished ${done.name}! ${done.icon || '🎉'}`, 'Time for a brain break.');
@@ -367,10 +375,10 @@
       if (game && alive()) { await (GAME[game])(); await wait(500); }
       if (!alive()) return;
       // 4. calm down before the next subject
-      await (CALM[calm] || CALM.balloon)();
+      mus('calm'); await (CALM[calm] || CALM.balloon)();
       if (!alive()) return;
       // 5. up next
-      scene('');
+      mus(theme); scene('');
       if (next) { box().innerHTML = `<div class="bb-next">${esc(next.icon || '➡️')} Up next: ${esc(next.name)}</div>`; set('Ready? 💪', 'Take your time and try your best!'); await talk(`Up next: ${next.say || next.name}. Take your time and try your best!`); }
       else { set('Ready? 💪', 'Take your time and try your best!'); await talk('Take your time and try your best!'); }
       if (!alive()) return;
