@@ -1543,7 +1543,7 @@ async function openDay(ds) {
       items.push({ stage: 9, title: `🧹 Chores${isToday ? ' today' : ''} · ${daily.length}`, sub: `${esc(daily.map(c => c.name).join(', '))}<br>X’s this month: ${xs} of ${lim}${xs >= lim ? ` (no ${esc(ch.reward)} this month)` : ''}`, st: `${done} ✓${xd ? ` · ${xd} ✗` : ''} · ${daily.length - done - xd} not marked`, ok: done + xd === daily.length, acts: '<button class="btn btn-small" data-goto="chores">Check off chores</button>' });
     }
     { // Dec 1: 📚 Reading Stars (reading.html): extra, never counted
-      const rl = S.reading && S.reading.log ? Object.values(S.reading.log).filter(e => e && !e.del) : [];
+      const rl = S.reading && S.reading.log ? Object.values(S.reading.log).filter(e => e && !e.del && !e.again) : [];
       const onDay = rl.filter(e => e.d === ds), upTo = rl.filter(e => e.d <= ds).length, KN = { story: '📖 story', article: '📰 article', poem: '🎵 poem' };
       items.push({ stage: 9, title: `📚 Read on his own${isToday ? ' today' : ''} · just for fun`, sub: `${onDay.length ? esc(onDay.map(e => (KN[e.k] || e.k) + (e.title ? ` “${e.title}”` : '')).join(', ')) : 'Nothing marked that day.'}<br>Reading Stars: ${upTo} of ${(S.reading && S.reading.goal) || 100}`, st: onDay.length ? `⭐ ${onDay.length}` : 'extra (not required)', ok: !!onDay.length, acts: '<button class="btn btn-small" data-goto="reading">Reading Stars</button>' });
     }

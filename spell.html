@@ -1609,7 +1609,7 @@ const OPTIONAL = ['steps', 'weather', 'puppets'];
    "N of M done", and never show as missed. */
 const FUN_TOOLS = ['puppets'];
 /* 📚 Reading Stars (reading.html, Dec 1): how many stars, and whether he marked reading today */
-function readingInfo() { const R = store('study-reading'), L = R && R.log ? Object.values(R.log).filter(e => e && !e.del) : [], t = ymd(Date.now()); return { n: L.length, today: L.filter(e => e.d === t).length, goal: (R && R.goal) || 100 }; }
+function readingInfo() { const R = store('study-reading'), L = R && R.log ? Object.values(R.log).filter(e => e && !e.del && !e.again) : [], t = ymd(Date.now()); return { n: L.length, today: L.filter(e => e.d === t).length, goal: (R && R.goal) || 100 }; }
 const isWeekday = ds => (window.STUDY_SCHOOLDAY ? STUDY_SCHOOLDAY(ds) : (g => g > 0 && g < 6)(new Date(ds + 'T12:00:00').getDay()));   // Dec 4: school day (Mon–Fri, not a day off)
 const wxDone = (a, L) => new Set(L.filter(l => l.aid === a.id).map(l => ymd(l.t))).size >= (+(a.data && a.data.days) || 5);
 const sheetDay = a => a.day || (a.data && a.data.schoolDay) || (a.data && a.data.exact ? '2026-11-09' : ymd(a.at));   // the old undated “📄 School copy” ones were all the 11/09/26 sheets
@@ -4117,8 +4117,8 @@ function renderKidHome() {
   const rd = readingInfo(), funI = fun.map(a => ({ id: a.id, title: a.title, href: href(a), done: doneFor(a) }));
   const optI = optSchool.map(a => ({ id: a.id, title: a.title.replace(/^📄\s*School[^·]*·\s*/, ''), href: href(a), done: doneFor(a) }));
   const optHtml = optI.length ? `<h3 class="kid-h">📄 Optional from school <small>(only if you want to)</small></h3>` + optI.map(a => `<button type="button" class="kbtn opt${a.done ? ' done' : ''}" data-href="${esc(a.href)}"><span>${a.done ? '✓ ' : ''}${esc(a.title)}</span><small>${a.done ? 'Done! You can do it again.' : 'Optional: only if you want to'}</small></button>`).join('') : '';
-  const rdLine = rd.today ? `✓ You read today! ⭐ ${rd.n} of ${rd.goal} stars` : `⭐ ${rd.n} star${rd.n === 1 ? '' : 's'} · tap if you read on your own`;
-  const funHtml = `<h3 class="kid-h">⭐ Just for fun <small>(only if you want to)</small></h3><button type="button" class="kbtn opt${rd.today ? ' done' : ''}" data-href="reading.html"><span>📚 Did I read on my own?</span><small>${esc(rdLine)}</small></button>`
+  const rdLine = rd.today ? `✓ You read today! ⭐ ${rd.n} of ${rd.goal} stars` : `⭐ ${rd.n} star${rd.n === 1 ? '' : 's'} · see what you’ve read`;
+  const funHtml = `<h3 class="kid-h">⭐ Just for fun <small>(only if you want to)</small></h3><button type="button" class="kbtn opt${rd.today ? ' done' : ''}" data-href="reading.html"><span>📚 My Reading Stars</span><small>${esc(rdLine)}</small></button>`
     + funI.map(a => `<button type="button" class="kbtn opt${a.done ? ' done' : ''}" data-href="${esc(a.href)}"><span>${a.done ? '✓ ' : ''}${esc(a.title)}</span><small>${a.done ? 'Done! You can do it again.' : 'Only if you want to'}</small></button>`).join('');
   $('kidOptional').hidden = false;
   $('kidOptional').innerHTML = optHtml + funHtml + (opt.length ? `<h3 class="kid-h">🎯 Extra practice <small>(optional)</small></h3>${opt.map(a => `<button type="button" class="kbtn opt${a.done ? ' done' : ''}" data-href="do.html?a=${encodeURIComponent(a.id)}"><span>${a.done ? '✓ ' : ''}${esc(a.title.replace(/^🎯\s*/, ''))}</span><small>${a.done ? 'Done! You can do it again.' : 'Only if you want to'}</small></button>`).join('')}` : '');
@@ -4246,7 +4246,7 @@ function renderKidHomeV2() {
       <p class="v2-day">${esc(now.toLocaleDateString(undefined, { weekday: 'long' }))} · ${greet}</p>
       <h2 class="v2-hi">${kidName() ? `Hi ${esc(kidName())}!` : 'Your day'}</h2>
       ${rows.length ? `<ol class="v2-path">${rows.map(rowHtml).join('')}</ol>` : '<p class="v2-none">Nothing yet. Ask a grown-up to add today’s work.</p>'}
-      <div class="v2-opt"><h3>⭐ Just for fun <small>only if you want to</small></h3><button type="button" class="v2-optb${D.reading && D.reading.today ? ' done' : ''}" data-href="reading.html"><b>📚 Did I read on my own?</b><small>${esc(D.rdLine || '')}</small></button>${(D.fun || []).map(a => `<button type="button" class="v2-optb${a.done ? ' done' : ''}" data-href="${esc(a.href)}"><b>${a.done ? '✓ ' : ''}${esc(a.title)}</b><small>${a.done ? 'Done! You can do it again.' : 'Optional'}</small></button>`).join('')}</div>
+      <div class="v2-opt"><h3>⭐ Just for fun <small>only if you want to</small></h3><button type="button" class="v2-optb${D.reading && D.reading.today ? ' done' : ''}" data-href="reading.html"><b>📚 My Reading Stars</b><small>${esc(D.rdLine || '')}</small></button>${(D.fun || []).map(a => `<button type="button" class="v2-optb${a.done ? ' done' : ''}" data-href="${esc(a.href)}"><b>${a.done ? '✓ ' : ''}${esc(a.title)}</b><small>${a.done ? 'Done! You can do it again.' : 'Optional'}</small></button>`).join('')}</div>
       ${(D.opt || []).length ? `<div class="v2-opt"><h3>🎯 Extra practice <small>only if you want to</small></h3>${D.opt.map(a => `<button type="button" class="v2-optb${a.done ? ' done' : ''}" data-href="do.html?a=${encodeURIComponent(a.id)}"><b>${a.done ? '✓ ' : ''}${esc(a.title.replace(/^🎯\s*/, ''))}</b><small>${a.done ? 'Done! You can do it again.' : 'Optional'}</small></button>`).join('')}</div>` : ''}
     </div>
     <div class="v2-right">

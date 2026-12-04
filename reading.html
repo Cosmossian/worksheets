@@ -57,6 +57,16 @@ body.embed main { padding-top: 4px; }
 .kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 6px; }
 .kind { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 8px; border-radius: 22px; border: 3px solid var(--line); background: var(--surface-2); cursor: pointer; font: 700 24px Fredoka, sans-serif; touch-action: manipulation; position: relative; }
 .kind .em { font-size: 64px; line-height: 1; }
+/* Dec 4: his list of what he read */
+.kread { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.kr { display: grid; grid-template-columns: 70px 1fr auto; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); font: 600 19px Andika, sans-serif; }
+.kr-n { color: var(--star); font-weight: 700; } .kr-d { color: var(--muted); font-size: 15px; } .kr small { color: var(--plum); font-size: 14px; }
+.again-row { opacity: .85; border: 1px dashed var(--plum); }
+/* Dec 4: what was it called? */
+.titlein { width: 100%; font: 600 28px Andika, sans-serif; padding: 12px 16px; border-radius: 16px; border: 3px solid var(--field-line); background: var(--field); color: var(--ink); }
+.read-before { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 8px 0 4px; }
+.read-before button { font: 600 19px Andika, sans-serif; padding: 10px 14px; border-radius: 14px; border: 2px solid var(--plum); background: #221A3A; color: var(--ink); cursor: pointer; }
+.again { color: var(--plum); font-weight: 700; }
 .kind small { font: 600 15px Andika, sans-serif; color: var(--muted); }
 .kind:hover, .kind:focus-visible { border-color: var(--star); }
 .kind .say { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; font-size: 18px; }
@@ -127,23 +137,11 @@ body.embed main { padding-top: 4px; }
 <!-- His screen -->
 <main id="kid" hidden>
   <div class="kidtop"><h1>📚 My Reading Stars</h1><button type="button" class="btn" data-href="spell.html">My Agenda</button></div>
-  <section class="card ask" id="askCard">
-    <div id="askOne">
-      <h2>Did you read on your own today? <button class="say" data-say="Did you read on your own today? If you read a story, an article, or a poem, tap Yes, and color a star!" aria-label="Hear it">🔊</button></h2>
-      <p class="sub">Read a story, an article or a poem? Color a star! (Only if you want to.)</p>
-      <button type="button" class="yes" id="yesBtn">📖 Yes! I read something!</button>
-      <div class="today-line" id="todayLine"></div>
-    </div>
-    <div id="askTwo" hidden>
-      <h2>What did you read? <button class="say" data-say="What did you read? A story, an article, or a poem?" aria-label="Hear it">🔊</button></h2>
-      <div class="kinds">
-        <button type="button" class="kind" data-k="story"><span class="em">📖</span>A story<small>like a fairy tale</small><span class="say" data-say="A story. Like a fairy tale, or a book about characters." role="img" aria-label="Hear it">🔊</span></button>
-        <button type="button" class="kind" data-k="article"><span class="em">📰</span>An article<small>true facts about something</small><span class="say" data-say="An article. It tells true facts about something, like animals or weather." role="img" aria-label="Hear it">🔊</span></button>
-        <button type="button" class="kind" data-k="poem"><span class="em">🎵</span>A poem<small>words with a beat or rhyme</small><span class="say" data-say="A poem. Words with a beat, and sometimes they rhyme." role="img" aria-label="Hear it">🔊</span></button>
-      </div>
-      <div class="row" style="justify-content:center;margin-top:14px"><button type="button" class="btn" id="backOne">← Back</button></div>
-    </div>
-    <div class="undo" id="undoBox" hidden><button type="button" class="btn small" id="undoBtn">↶ Oops, I tapped that by mistake</button></div>
+  <section class="card" id="kRead">
+    <h2>📚 What I’ve read <button class="say" data-say="Here are your reading stars, and everything you read. A grown-up adds a star when you read something new!" aria-label="Hear it">🔊</button></h2>
+    <p class="sub">A grown-up adds a star when you read something <b>new</b>. Reading a book again is great practice, but stars are for new ones!</p>
+    <div class="today-line" id="todayLine"></div>
+    <div class="kread" id="kReadList"></div>
   </section>
   <section class="card"><h2>📅 This week</h2><div class="week" id="kWeek"></div><p class="help" id="kWeekLine" style="margin-top:10px"></p></section>
   <section class="card" id="kChart"></section>
@@ -155,8 +153,8 @@ body.embed main { padding-top: 4px; }
   <section class="card"><h2>📅 This week</h2><div class="week" id="pWeek"></div><p class="help" id="pWeekLine" style="margin-top:10px"></p></section>
   <section class="card">
     <h2>➕ Add a star for him</h2>
-    <p class="help">For a story, article or poem he read on his own that wasn’t added on his iPad. He can add his own from “📚 Did I read today?” on his start screen; it’s extra and never counts toward his day.</p>
-    <div class="addrow"><input type="date" id="addDay" aria-label="Day"><select id="addKind" aria-label="What he read"><option value="story">📖 Story</option><option value="article">📰 Article</option><option value="poem">🎵 Poem</option></select><input type="text" id="addTitle" placeholder="What was it called? (optional)" aria-label="Title"><button class="btn primary" id="addBtn">Add ⭐</button></div>
+    <p class="help">For each story, article or poem he reads on his own. Type its name: one he already read is saved as “read again” and gets no star, so stars are for something new. He can see his stars and the list on his iPad, but only grown-ups add them. It’s extra and never counts toward his day.</p>
+    <div class="addrow"><input type="date" id="addDay" aria-label="Day"><select id="addKind" aria-label="What he read"><option value="story">📖 Story</option><option value="article">📰 Article</option><option value="poem">🎵 Poem</option></select><input type="text" id="addTitle" placeholder="Name of the book or story" aria-label="Title"><button class="btn primary" id="addBtn">Add ⭐</button></div>
     <div class="field"><label for="goalIn" style="font:600 15px Fredoka,sans-serif">Stars on the chart</label><input type="number" id="goalIn" min="10" max="500" step="5"><button class="btn small" id="goalSave">Save</button></div>
     <div class="status" id="saveStatus"></div>
   </section>
@@ -190,7 +188,16 @@ const KINDS = { story: { em: '📖', name: 'a story' }, article: { em: '📰', n
 let R = lsGet(LS) || { goal: 100, setAt: 0, log: {} };
 let sb = null, me = '', role = null, saving = false;
 window.LISTEN_ON = () => role === 'kid';
-const stars = () => Object.entries(R.log || {}).filter(([, e]) => e && !e.del).map(([id, e]) => ({ id, ...e })).sort((a, b) => a.t - b.t);
+const stars = () => Object.entries(R.log || {}).filter(([, e]) => e && !e.del && !e.again).map(([id, e]) => ({ id, ...e })).sort((a, b) => a.t - b.t);
+/* Dec 4, 2026 (Dylan: "can it say what book he read already. So if he reads the same book again it doesn't count for a star to encourage
+   reading something new"): he types the name; one he already read (or one he taps under "Did you read one of these again?") is kept as
+   "read again" (again: true): it shows for grown-ups but colors no star. Names match loosely (case, "the", small spelling slips). */
+const readAll = () => Object.entries(R.log || {}).filter(([, e]) => e && !e.del).map(([id, e]) => ({ id, ...e })).sort((a, b) => a.t - b.t);
+const tnorm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
+function lev(a, b) { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
+function readBefore(title, before = Infinity) { const k = tnorm(title); if (!k) return null;
+  return stars().filter(x => x.title && x.t < before).reverse().find(x => { const o = tnorm(x.title); return o === k || (Math.min(o.length, k.length) >= 5 && lev(o, k) <= Math.max(1, Math.floor(Math.max(o.length, k.length) / 7))); }) || null; }
 const goal = () => Math.max(10, +R.goal || 100);
 function merge(a, b) {
   if (!a) return b; if (!b) return a;
@@ -256,31 +263,28 @@ function weekHtml(el, line, kid) {
 }
 
 /* ---------- his screen ---------- */
-let lastAdded = null, undoTimer = null;
+/* Dec 4, 2026 (Dylan: "i want him to be able to VIEW his stars and what he's read but not add. That should be a parent thing"):
+   his screen only shows the chart, the week and a list of what he read (with "read again" ones that got no star). Grown-ups add. */
 function renderKid(popAt) {
   const t = todayS(), mine = stars().filter(x => x.d === t);
-  $('todayLine').innerHTML = mine.length ? `Today: <span class="st">${'⭐'.repeat(Math.min(mine.length, 8))}</span> ${mine.length} thing${mine.length > 1 ? 's' : ''} read! Read more? Tap Yes again.` : '<span style="color:var(--muted)">Not yet today.</span>';
-  $('kChart').innerHTML = chartHtml(true, popAt);
+  $('todayLine').innerHTML = mine.length ? `Today: <span class="st">${'⭐'.repeat(Math.min(mine.length, 8))}</span> ${mine.length} new thing${mine.length > 1 ? 's' : ''} read!` : '';
+  const all = readAll().reverse(), num = Object.fromEntries(stars().map((x, i) => [x.id, i + 1]));
+  $('kReadList').innerHTML = all.length ? all.slice(0, 60).map(x => `<div class="kr${x.again ? ' again-row' : ''}"><span class="kr-n">${x.again ? '📖' : `⭐ ${num[x.id]}`}</span><span class="kr-t">${KINDS[x.k] ? KINDS[x.k].em + ' ' : ''}${x.title ? `“${esc(x.title)}”` : esc(KINDS[x.k] ? 'A ' + KINDS[x.k].name : 'Something')}${x.again ? ' <small>read again</small>' : ''}</span><span class="kr-d">${esc(toDate(x.d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}</span></div>`).join('') : '<p class="help">Nothing yet. Read something new, and ask a grown-up to add your star!</p>';
+  const n = stars().length; let seen = null; try { seen = localStorage.getItem('reading-seen'); } catch (e) { }
+  const fresh = seen != null && n > +seen ? stars().at(-1) : null;   // a grown-up added a star since he last looked: celebrate it
+  $('kChart').innerHTML = chartHtml(true, fresh ? n - 1 : popAt);
   weekHtml('kWeek', 'kWeekLine', true);
-  $('undoBox').hidden = !lastAdded;
+  try { localStorage.setItem('reading-seen', String(n)); } catch (e) { }
+  if (fresh && $('party').hidden) celebrate(n, fresh.k);
 }
-$('yesBtn').onclick = () => { $('askOne').hidden = true; $('askTwo').hidden = false; speak('What did you read? A story, an article, or a poem?'); };
-$('backOne').onclick = () => { $('askTwo').hidden = true; $('askOne').hidden = false; };
-document.querySelector('.kinds').addEventListener('click', e => {
-  if (e.target.closest('.say')) return;
-  const b = e.target.closest('[data-k]'); if (!b) return;
-  addStar(todayS(), b.dataset.k, '', true);
-  $('askTwo').hidden = true; $('askOne').hidden = false;
-});
-function addStar(d, k, title, kid) {
+function addStar(d, k, title) {
   const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   change(p => { p.log[id] = { d, t: Date.now(), k, ...(title ? { title } : {}), by: me }; });
-  if (!kid) return;
-  lastAdded = id; clearTimeout(undoTimer); undoTimer = setTimeout(() => { lastAdded = null; $('undoBox').hidden = true; }, 20000);
-  const n = stars().length, i = stars().findIndex(x => x.id === id);
-  renderKid(i); celebrate(n, k);
 }
-$('undoBtn').onclick = () => { if (!lastAdded) return; const id = lastAdded; lastAdded = null; change(p => { p.log[id] = { ...(R.log[id] || {}), del: Date.now() }; }); speak('Okay, I took that star away.'); };
+function addAgain(d, prev, title) {
+  const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  change(p => { p.log[id] = { d, t: Date.now(), k: prev.k, title: title || prev.title, again: true, of: prev.id, by: me }; });
+}
 function celebrate(n, k) {
   const G = goal(), big = n === G || n % 25 === 0, five = n % 5 === 0;
   $('partyBig').textContent = n >= G ? '🏆' : big ? '🌟' : five ? '🎉' : '⭐';
@@ -302,15 +306,18 @@ function renderParent() {
   weekHtml('pWeek', 'pWeekLine', false);
   if (!$('addDay').value) $('addDay').value = todayS();
   if (document.activeElement !== $('goalIn')) $('goalIn').value = goal();
-  const S = stars().reverse(), byDay = {};
+  const S = readAll().reverse(), byDay = {};
   S.forEach(s => (byDay[s.d] = byDay[s.d] || []).push(s));
   const num = Object.fromEntries(stars().map((s, i) => [s.id, i + 1]));
-  $('pLog').innerHTML = Object.keys(byDay).sort().reverse().map(d => `<div class="day"><div class="d">${esc(toDate(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}${byDay[d].length > 1 ? `<button class="btn small" data-rmday="${esc(d)}" style="display:block;margin-top:6px">Remove all ${byDay[d].length}</button>` : ''}</div><div class="its">${byDay[d].map(s => `<div class="it"><b>⭐ ${num[s.id]}</b> ${KINDS[s.k] ? KINDS[s.k].em + ' ' + esc(KINDS[s.k].name) : ''}${s.title ? ` · “${esc(s.title)}”` : ''} <span class="who">${/@kids\./.test(s.by || '') ? 'added on his iPad' : 'added by a grown-up'}</span><button class="btn small" data-rm="${esc(s.id)}">Remove</button></div>`).join('')}</div></div>`).join('') || '<p class="help">No stars yet.</p>';
+  $('pLog').innerHTML = Object.keys(byDay).sort().reverse().map(d => `<div class="day"><div class="d">${esc(toDate(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}${byDay[d].length > 1 ? `<button class="btn small" data-rmday="${esc(d)}" style="display:block;margin-top:6px">Remove all ${byDay[d].length}</button>` : ''}</div><div class="its">${byDay[d].map(s => `<div class="it">${s.again ? '<b class="again">📖 read again</b>' : `<b>⭐ ${num[s.id]}</b>`} ${KINDS[s.k] ? KINDS[s.k].em + ' ' + esc(KINDS[s.k].name) : ''}${s.title ? ` · “${esc(s.title)}”` : ''} <span class="who">${/@kids\./.test(s.by || '') ? 'added on his iPad' : 'added by a grown-up'}</span><button class="btn small" data-rm="${esc(s.id)}">Remove</button></div>`).join('')}</div></div>`).join('') || '<p class="help">No stars yet.</p>';
 }
 $('pLog').addEventListener('click', e => { const dd = e.target.closest('[data-rmday]');   // Dec 4 (Dylan marked a bunch and needed to reset): a whole day at once
   if (dd) { const ids = Object.entries(R.log || {}).filter(([, v]) => v && !v.del && v.d === dd.dataset.rmday).map(([k]) => k); if (ids.length && confirm(`Remove all ${ids.length} stars from that day?`)) change(p => { const t = Date.now(); ids.forEach(id => { p.log[id] = { ...(R.log[id] || {}), del: t }; }); }); return; }
   const b = e.target.closest('[data-rm]'); if (!b) return; const id = b.dataset.rm; change(p => { p.log[id] = { ...(R.log[id] || {}), del: Date.now() }; }); });
-$('addBtn').onclick = () => { const d = $('addDay').value || todayS(); if (d > todayS()) return status('Pick today or an earlier day.', true); addStar(d, $('addKind').value, $('addTitle').value.trim(), false); $('addTitle').value = ''; };
+$('addBtn').onclick = () => { const d = $('addDay').value || todayS(); if (d > todayS()) return status('Pick today or an earlier day.', true);
+  const title = $('addTitle').value.trim(), prev = readBefore(title);
+  if (prev) { if (!confirm(`He already read “${prev.title}” (star on ${prev.d}). Stars are for something new, so this one is saved as “read again” with no star. OK?`)) return; addAgain(d, prev); $('addTitle').value = ''; return status(`Saved as read again: “${prev.title}” (no star).`); }
+  addStar(d, $('addKind').value, title); $('addTitle').value = ''; };
 $('goalSave').onclick = () => { const g = Math.max(10, Math.min(500, Math.round((+$('goalIn').value || 100) / 5) * 5)); change(p => { p.goal = g; p.setAt = Date.now(); }); };
 
 /* ---------- start ---------- */
@@ -324,7 +331,7 @@ if (EMBED) new ResizeObserver(() => { try { parent.postMessage({ studyH: documen
 (async () => {
   if (!window.supabase || !window.supabase.createClient) {
     try { role = localStorage.getItem('study-role') === 'grownup' ? 'grownup' : 'kid'; } catch (e) { role = 'kid'; }
-    showOnly(role); render(); status('Offline: stars are kept on this iPad and saved when the internet is back.', true); return;
+    showOnly(role === 'kid' ? 'kid' : 'parent'); render(); status('Offline: stars are kept on this iPad and saved when the internet is back.', true); return;
   }
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { storageKey: 'study-auth', persistSession: true, autoRefreshToken: true } });
   let session = null;
@@ -339,7 +346,6 @@ if (EMBED) new ResizeObserver(() => { try { parent.postMessage({ studyH: documen
   if (role === 'kid') { $('backBtn').dataset.href = 'spell.html'; $('backBtn').textContent = 'My Agenda'; }
   try { await pull(); } catch (e) { status(`Couldn’t load the latest stars (${e.message || e}).`, true); }
   showOnly(role === 'kid' ? 'kid' : 'parent'); render();
-  if (role === 'kid' && !stars().some(x => x.d === todayS())) setTimeout(() => speak('Did you read on your own today?'), 600);
   const refresh = async () => { if (document.hidden || saving || !$('party').hidden) return; try { await pull(); render(); } catch (e) { } };
   document.addEventListener('visibilitychange', refresh);
   setInterval(refresh, 60000);
