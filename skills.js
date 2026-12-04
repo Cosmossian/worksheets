@@ -332,6 +332,8 @@ if (!L_IN_DO) {
 /* =============================== on screen (do.html) =============================== */
 if (L_IN_DO) {
   const st = document.createElement('style'); st.textContent = `
+    .ck-ref { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 12px; border:3px dashed #64748B; border-radius:16px; opacity:.85; } .ck-ref small { font:600 15px Fredoka,sans-serif; color:var(--muted); max-width:150px; text-align:center; }
+    .ck-np > .ck-ref { align-self:center; }
     .ck-stage { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:14px; margin:6px auto; }
     .ck-two { display:flex; gap:22px; justify-content:center; align-items:center; flex-wrap:wrap; } .ck-cap { display:flex; gap:22px; justify-content:center; color:var(--muted); font:600 16px Fredoka,sans-serif; } .ck-cap span { width:190px; text-align:center; }
     .ck-line { display:flex; gap:16px; justify-content:center; align-items:flex-end; flex-wrap:wrap; } .ck-line > div { display:flex; flex-direction:column; align-items:center; gap:4px; }
@@ -436,14 +438,17 @@ function CK_run(kind) {
     const hearBtn = `<button class="btn" id="hearQ">${SPK}Hear it again</button>`;
     const sayQ = text => { const f = () => say(text, 0.9); $('hearQ').onclick = f; f(); };
     const C = x => CK_COIN[x];
+    const refPenny = (px, note = 'to compare the size') => `<div class="ck-ref">${CK_coin('penny', 'heads', px)}<small>A penny, ${note}</small></div>`;
     const coinOpt = (x, px = 130) => ({ v: x.c, label: x.c, html: CK_coin(x.c, x.side, px) });
     const choiceHtml = os => Object.fromEntries(os.filter(o => o.html).map(o => [o.label, o.html.replace(/width="\d+" height="\d+"/, 'width="90" height="90"')]));
     switch (q.t) {
       case 'cname': {
-        app.innerHTML = qHead(part, 'What coin is this?') + count + hearBtn + `<div class="ck-stage">${CK_coin(q.c, q.side, 220)}</div><div id="io"></div>`;
+        // Dec 4 (Dylan: "without a frame for reference its kind of hard to tell a dime and quarter apart since the difference is the size"):
+        // a penny sits next to the coin at the same scale, like holding a real one next to it (smaller than a penny → dime; much bigger → quarter)
+        app.innerHTML = qHead(part, 'What coin is this?') + count + hearBtn + `<div class="ck-stage">${CK_coin(q.c, q.side, 220)}${refPenny(220)}</div><div id="io"></div>`;
         sayQ(`What coin is this? Is it a ${q.opts.join(', or a ')}?`);
         const os = q.opts.map(c => ({ v: c, label: c }));
-        const r = await CK_choose(os, q.c, { mode, why: o => `A ${o.v} is ${C(o.v).desc}. Look again!` });
+        const r = await CK_choose(os, q.c, { mode, why: o => `A ${o.v} is ${C(o.v).desc}. Look again, and compare it to the penny!` });
         return finish(r, `What coin is this? (${q.side} up)`, q.c, { text: `What coin is this? (a ${q.c}, ${q.side} up)`, html: CK_coin(q.c, q.side, 150), choices: q.opts });
       }
       case 'cfind': case 'cfact': case 'cbyval': {
@@ -474,7 +479,7 @@ function CK_run(kind) {
       }
       case 'ccount': {
         const total = CK_sum(q.coins), sides = q.coins.map(() => 'heads');
-        app.innerHTML = qHead(part, 'How much money is this? Count it!') + count + `<div class="row">${hearBtn}${mode === 'practice' ? '<button class="btn" id="ckHelp">🔢 Count with me</button>' : ''}</div><div class="ck-np"><div class="ck-stage" id="ckCoins">${CK_row(q.coins, 84, sides)}</div><div id="io"></div></div>`;
+        app.innerHTML = qHead(part, 'How much money is this? Count it!') + count + `<div class="row">${hearBtn}${mode === 'practice' ? '<button class="btn" id="ckHelp">🔢 Count with me</button>' : ''}</div><div class="ck-np"><div class="ck-stage" id="ckCoins">${CK_row(q.coins, 84, sides)}</div>${new Set(q.coins).size === 1 && q.coins[0] !== 'penny' ? refPenny(84, 'for size. Don’t count it!') : ''}<div id="io"></div></div>`;   // Dec 4: all the same coin → a penny for size
         sayQ(mode === 'practice' && new Set(q.coins).size > 1 ? 'How much money is this? Start with the coin worth the most, and count on.' : 'How much money is this? Count it!');
         let helped = false;
         if (mode === 'practice') $('ckHelp').onclick = async () => {
