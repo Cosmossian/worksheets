@@ -98,6 +98,26 @@ const CK_FACTS = [
   { q: 'Which coin is the biggest?', say: 'Which coin is the biggest?', a: 'quarter' },
   { q: 'Which coin is big and silver with a smooth edge?', say: 'Which coin is big and silver, with a smooth edge?', a: 'nickel' }
 ];
+/* Dec 4, 2026 (Dylan: "more practice for dimes and nickels… id understand if it was quarter and dime but not dime and nickel"):
+   🔍 Tricky coins. Coin mix-ups come from his money results: a question whose answer is a coin where his first pick was another coin
+   (dime → he said nickel). The pair he mixed up most recently, in the last 10 days, gets a short drill at the start of Practice on
+   every money day, until he gets 4 questions about those two coins right the first time in a row after his last mix-up. */
+function CK_mixup(log, now = Date.now()) {
+  const recs = (log || []).filter(r => r && r.tool === 'coins' && r.t > now - 10 * 864e5).sort((a, b) => a.t - b.t), seen = [];
+  recs.forEach(r => (r.items || []).forEach(it => { const a = it.answer, p = (it.picks || [])[0];
+    if (CK_ORDER.includes(a)) seen.push({ a, p: CK_ORDER.includes(p) ? p : a, ok: !!it.ok, t: r.t }); }));
+  const miss = seen.filter(x => !x.ok && x.p !== x.a).at(-1); if (!miss) return null;
+  const pair = [miss.a, miss.p], i = seen.lastIndexOf(miss), after = seen.slice(i + 1).filter(x => pair.includes(x.a));
+  const streak = (() => { let n = 0; for (const x of after) n = x.ok ? n + 1 : 0; return n; })();
+  return streak >= 4 ? null : { pair, streak };
+}
+function CK_mixDrill(pair) {
+  const [a, b] = pair, side = CK_side;
+  return [{ t: 'cfind', c: a, teach: pair, set: L_shuf([a, b]).map(x => ({ c: x, side: side() })) },
+    ...L_shuf([{ t: 'cname', c: a, side: side(), opts: [a, b] }, { t: 'cname', c: b, side: side(), opts: [a, b] }]),
+    { t: 'cfind', c: b, set: L_shuf([a, b, a]).map(x => ({ c: x, side: side() })) },
+    { t: 'cname', c: CK_pickOf(pair), side: side(), opts: CK_ORDER }].map(q => ({ ...q, tricky: true }));
+}
 function CK_coinGen(L) {
   const name = (pool, all = CK_ORDER) => { const c = CK_pickOf(pool); return { t: 'cname', c, side: CK_side(), opts: all }; };
   const find = (pool, all = CK_ORDER) => { const c = CK_pickOf(pool), others = all.filter(x => x !== c); let set = [c, ...others]; if (set.length < 3) set = [c, others[0], others[0]]; return { t: 'cfind', c, set: L_shuf(set).map(x => ({ c: x, side: CK_side() })) }; };
@@ -332,6 +352,7 @@ if (!L_IN_DO) {
 /* =============================== on screen (do.html) =============================== */
 if (L_IN_DO) {
   const st = document.createElement('style'); st.textContent = `
+    .ck-teach { display:flex; justify-content:center; gap:22px; flex-wrap:wrap; margin:6px auto; } .ck-teach > div { display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 14px; border:3px solid #B45309; border-radius:16px; background:#1C1405; max-width:230px; text-align:center; } .ck-teach b { font:700 24px Fredoka,sans-serif; } .ck-teach span { font:500 16px Fredoka,sans-serif; color:#FCD34D; } .ck-teach i { font:700 20px Fredoka,sans-serif; color:#4ADE80; font-style:normal; }
     .ck-ref { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 12px; border:3px dashed #64748B; border-radius:16px; opacity:.85; } .ck-ref small { font:600 15px Fredoka,sans-serif; color:var(--muted); max-width:150px; text-align:center; }
     .ck-np > .ck-ref { align-self:center; }
     .ck-stage { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:14px; margin:6px auto; }
@@ -455,8 +476,9 @@ function CK_run(kind) {
         const prompt = q.t === 'cfind' ? `Tap the <b>${q.c}</b>.` : q.t === 'cfact' ? L_esc(q.q) : `Tap the coin that is worth <b>${CK_cents(C(q.c).cents)}</b>.`;
         const spoken = q.t === 'cfind' ? `Tap the ${q.c}.` : q.t === 'cfact' ? q.say : `Tap the coin that is worth ${CK_centsSay(C(q.c).cents)}.`;
         const ans = q.t === 'cfact' ? q.a : q.c;
-        app.innerHTML = qHead(part, prompt) + count + hearBtn + '<div id="io"></div>';
-        sayQ(spoken);
+        const teach = q.teach ? `<div class="ck-teach">${q.teach.map(c => `<div>${CK_coin(c, 'heads', 110)}<b>${c}</b><span>${L_esc(C(c).desc.replace(/^the /, '').replace(/^./, m => m.toUpperCase()))}</span><i>${CK_cents(C(c).cents)}</i></div>`).join('')}</div><p class="note" style="text-align:center">Look at the size and the edge. Now find it below!</p>` : '';
+        app.innerHTML = qHead(part, prompt) + count + (q.tricky ? '<div class="ls-exact" style="background:#2A1F05;border-color:#B45309;color:#FCD34D">🔍 Tricky coins: ' + L_esc(q.teach ? q.teach.join(' or ') : 'look closely') + '</div>' : '') + hearBtn + teach + '<div id="io"></div>';
+        if (q.teach) { const [x, y] = q.teach; sayQ(`These two get mixed up. A ${x} is ${C(x).desc.replace('It’s', 'it’s')}. A ${y} is ${C(y).desc.replace('It’s', 'it’s')}. ${spoken}`); } else sayQ(spoken);
         const os = q.set.map(x => coinOpt(x));
         const why = o => q.t === 'cbyval' ? `That’s a ${o.v}. It’s worth ${CK_centsSay(C(o.v).cents)}. Remember: penny 1, nickel 5, dime 10, quarter 25.` : `That’s a ${o.v}. ${ans === 'penny' ? 'The penny is the brown one.' : ans === 'nickel' ? 'The nickel is big and silver, with a smooth edge.' : ans === 'dime' ? 'The dime is the smallest coin.' : 'The quarter is the biggest coin.'}`;
         const r = await CK_choose(os, ans, { mode, why, pics: true });
@@ -583,6 +605,8 @@ function CK_run(kind) {
   /* ---------- 2. Practice ---------- */
   const practice = async () => {
     const qs = CK_genFor(kind, L).practice();
+    if (kind === 'coins' && L >= 2) { let mx = null; try { mx = CK_mixup(JSON.parse(localStorage.getItem('sheet-log') || '[]')); } catch (e) { }
+      if (mx) { qs.unshift(...CK_mixDrill(mx.pair)); extra.tricky = mx.pair; } }   // Dec 4: 🔍 Tricky coins first
     await each(qs.length, i => ask(qs[i], i, qs.length, 'Practice', 'practice'));
     partDone(firstTry('Practice') + '.');
   };
