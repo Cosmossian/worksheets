@@ -3217,7 +3217,7 @@ async function renderReview(noPull) {
       if (it.kind === 'sheet') {
         const wrong = (x.items || []).filter(r => !r.ok);
         return `<div class="rv-sec"><h4>${esc(x.title)}${bugTag(x.aid)}${tryTag('sheet:' + x.id)}<span>${esc(timeOf(x.t))}${x.grade ? ` · ${x.grade.pct}% ${x.grade.letter} · ${x.right} of ${x.of} right the first time` : x.of ? ` · ${x.right} of ${x.of} right the first time` : ' · done'}${x.sent ? ' · emailed ✓' : ''}</span></h4>
-          ${wrong.length ? `<div class="ln">${wrong.map(r => `<span class="no">✗ ${esc(r.part)}: ${esc(r.label)}${r.typed ? ` (put “${esc(r.typed)}”)` : ''} → ${esc(r.answer)}</span>`).join(' · ')}</div>` : (x.items || []).length ? '<div class="ln"><span class="ok">Everything right the first time ✓</span></div>' : ''}
+          ${wrong.length ? `<div class="ln">${wrong.map(r => `<span class="no">✗ ${esc(r.part)}: ${esc(r.label)}${r.typed ? ` (put “${esc(r.typed)}”)` : ''} → ${esc(r.answer)}</span>`).join(' · ')}${mathBtn(x)}</div>` : (x.items || []).length ? '<div class="ln"><span class="ok">Everything right the first time ✓</span></div>' : ''}
           ${x.extra && x.extra.marks ? `<div class="ln">Quarters: ${x.extra.marks.map((m, i) => `${i + 1} ${m === 'has' ? '🦅' : '✗'}`).join(' · ')}</div>` : ''}
           ${(x.missed || []).length && x.tool !== 'fixup' ? `<div class="ln">Misspelled: ${x.missed.map(m => `${esc(m.word)}${m.typed && m.typed.toLowerCase() !== String(m.word).toLowerCase() ? ` (<s>${esc(m.typed)}</s>)` : ''}`).join(', ')}${fxBtn(x.missed.map(m => ({ w: String(m.word).toLowerCase(), his: String(m.typed || '').toLowerCase() })))}</div>` : ''}
           ${x.extra && x.extra.ws ? wsLine(x.extra.ws) : ''}
@@ -3294,6 +3294,32 @@ function addFixup(words, day) {
   store('study-sheets', { ...cur, list });
   return `✓ Added a Fix-Up for ${day === ymd(Date.now()) ? 'today' : dayShort(day)}: ${words.map(x => x.w).join(', ')}`;
 }
+/* Dec 4, 2026 (Dylan: "like the spelling stuff that has a fix up option to add to the next day, can we do the same for math stuff…
+   he needs to take his time and check what he's pushing"): 🔢 Math Fix-Up. From a math result's missed answers (Add by Making 10, Make 10
+   partners, the Making 10 quiz…) it builds an Add by Making 10 sheet for the next school day: a short lesson, each missed problem
+   twice (once with the ten-frames open, once on his own), and careful mode (he looks for a few seconds before the number pad shows). */
+function mathFixProbs(items) {
+  const out = [], seen = new Set(), add = l => { if (l && !seen.has(l)) { seen.add(l); out.push(l); } };
+  (items || []).filter(r => !r.ok && !r.free).forEach(r => {
+    const L = String(r.label || ''), m1 = L.match(/^(\d+) \+ \? = 10/), m2 = L.match(/^(\d+) \+ (\d+)/);
+    if (m1) return add(`partner: ${m1[1]}`);
+    if (!m2) return;
+    const a = +m2[1], b = +m2[2];
+    if (a === 10 || b === 10) add(`tens: ${a} + ${b}`); else if (a + b > 10 && a < 10 && b < 10) add(`bond: ${a} + ${b}`); else add(`add: ${a} + ${b}`);
+  });
+  return out.slice(0, 6);
+}
+const MATH_TOOLS = ['make10', 'counton', 'tenmore', 'add3'];
+const mathBtn = x => { if (cloud.role === 'kid' || !MATH_TOOLS.includes(x.tool)) return ''; const P = mathFixProbs(x.items); return P.length ? ` <button type="button" class="linkbtn" data-mathfix="${esc(P.join('|'))}">🔢 Math Fix-Up on ${dayShort(nextSchoolDay(ymd(Date.now())))}</button>` : ''; };
+function addMathFix(P, day) {
+  if (!P.length) return '';
+  const probs = ['learn: 10', ...P, 'quiz:', ...[...P].reverse()].join('\n');
+  const cur = store('study-sheets') || { list: [] }, list = cur.list || [];
+  list.push({ id: 'mathfix-' + Date.now().toString(36), tool: 'make10', title: '🔢 Math Fix-Up · take your time', at: Date.now(), day, extra: true,
+    data: { heading: 'Math Fix-Up: Take Your Time', careful: true, src: probs } });   // make10.js parses src
+  store('study-sheets', { ...cur, list });
+  return `✓ Added a Math Fix-Up for ${day === ymd(Date.now()) ? 'today' : dayShort(day)}: ${P.map(l => l.split(': ')[1]).join(', ')}`;
+}
 const fxBtn = (words, label) => words.length && window.MISSPELL && cloud.role !== 'kid' ? ` <button type="button" class="linkbtn" data-fxadd="${esc(words.map(x => `${x.w}:${x.his || ''}`).join('|'))}">✏️ ${label || `Fix-Up on ${dayShort(nextSchoolDay(ymd(Date.now())))}`}</button>` : '';
 function bugBannerHtml(all) {
   const open = all.filter(b => !b.fixed && b.t > Date.now() - 30 * 864e5);
@@ -3366,6 +3392,7 @@ async function openBugView(id) {
 }
 $('reviewList').addEventListener('click', async e => {
   { const b = e.target.closest('[data-swsave]'); if (b) { e.preventDefault(); const n = { ...(settings.swNotes || {}) }; document.querySelectorAll('[data-swnote]').forEach(i => { const v = i.value.trim(); if (v) n[i.dataset.swnote] = v.slice(0, 200); else delete n[i.dataset.swnote]; }); settings.swNotes = n; store('spell-settings', settings); $('swNoteMsg').textContent = '✓ Saved. He’ll see them next time.'; return; } }
+  { const b = e.target.closest('[data-mathfix]'); if (b) { e.preventDefault(); const msg = addMathFix(b.dataset.mathfix.split('|'), nextSchoolDay(ymd(Date.now()))); b.outerHTML = `<span class="ok"> ${esc(msg)}</span>`; return; } }
   { const b = e.target.closest('[data-fxadd]'); if (b) { e.preventDefault(); const words = b.dataset.fxadd.split('|').map(p => { const [w, his] = p.split(':'); return { w, his: his || '' }; });
       const msg = addFixup(words, nextSchoolDay(ymd(Date.now()))); b.outerHTML = `<span class="ok"> ${esc(msg)}</span>`; return; } }
   { const b = e.target.closest('[data-msmake]'); if (b) { e.preventDefault(); const words = [...document.querySelectorAll('[data-msw]:checked')].map(c => ({ w: c.dataset.msw, his: c.dataset.mshis }));

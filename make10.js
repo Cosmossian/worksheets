@@ -110,6 +110,12 @@ LT.make10.print = (d, exact) => {
 
 LT.make10.run = () => {
   const d = SD;
+  if (!Array.isArray(d.probs) && d.src) d.probs = M10_parse(d.src);   // Dec 4: 🔢 Math Fix-Up (made in Parent Review) sends the problem lines
+  /* Dec 4 (careful mode, Math Fix-Up): before each number pad, a 3-second "Look carefully…" bar, so he looks at the problem (and the
+     ten-frame) before he can answer */
+  let thinkN = 0;
+  const think = async () => { const io = $('io'); if (!io) return; io.insertAdjacentHTML('afterbegin', '<div class="m10-think" id="m10think">🤔 Look carefully first… <i><b></b></i></div>');
+    if (thinkN++ < 2) say('Take your time. Look carefully first.', 0.92); await wait(3000); const t = $('m10think'); if (t) t.remove(); };
   const eqHtml = (x, boxes = {}) => {   // the problem, with its boxes (filled ones show their number; `now` = the box he's on)
     const bx = (k, w = '') => `<span class="m10-bx${boxes.now === k ? ' now' : ''}${boxes[k] != null ? ' f' : ''}${w}">${boxes[k] != null ? boxes[k] : ''}</span>`;
     if (x.kind === 'fill' || x.kind === 'partner') return `<div class="ls-add">${x.a}<i>+</i>${bx('m')}<i>=</i>10</div>`;
@@ -125,7 +131,7 @@ LT.make10.run = () => {
   const partName = x => { const base = (x.practice ? 'Practice: ' : x.quiz ? 'Quiz: ' : '') + M10_KINDS[x.kind].part; used[base] = (used[base] || 0) + 1; return used[base] > 1 ? `${base} (${used[base]})` : base; };
 
   // the number he types shows right in the box he's on (the numpad's own display is hidden by CSS while a box is lit)
-  const NP = (ans, o) => { const pr = L_numpad(ans, o), nbs = [...app.querySelectorAll('.m10-bx.now')], nb = nbs[0], ns = $('nshow');
+  const NP = async (ans, o) => { if (d.careful) await think(); const pr = L_numpad(ans, o), nbs = [...app.querySelectorAll('.m10-bx.now')], nb = nbs[0], ns = $('nshow');
     if (nb && ns) new MutationObserver(() => { nbs.forEach(b => { b.textContent = ns.textContent; b.classList.toggle('ok', ns.classList.contains('ok')); }); if (!ns.textContent && !ns.classList.contains('ok')) { nb.classList.remove('shake'); void nb.offsetWidth; } }).observe(ns, { childList: true, subtree: true, attributes: true });
     return pr; };
   const mark0 = (...a) => mark(...a);   // the page's mark (doOne shadows the name)
@@ -135,7 +141,7 @@ LT.make10.run = () => {
     const top = (sub, boxes, extra = '') => { app.innerHTML = L_exactTag() + head(sub) + L_count(i, n, 'Problem') + eqHtml(x, boxes) + extra + '<div id="io"></div>'; };
     if (x.kind === 'partner') {
       top(M10_KINDS.partner.sub, { now: 'm' }, `<div class="row acts"><button class="btn" id="peek">👀 Peek at the ten-frame</button></div><div id="pk"></div>`);
-      let peeked = false; $('peek').onclick = () => { peeked = true; $('peek').remove(); $('pk').innerHTML = `<div class="m10-row">${M10_frame(M10_cells(x.a))}</div><div class="message">Count the empty boxes!</div>`; };
+      let peeked = false; if (x.practice) setTimeout(() => { const pb = $('peek'); if (pb) pb.click(); }, 0); $('peek').onclick = () => { peeked = true; $('peek').remove(); $('pk').innerHTML = `<div class="m10-row">${M10_frame(M10_cells(x.a))}</div><div class="message">Count the empty boxes!</div>`; };
       say(`${x.a} and what make 10?`, 0.9);
       const r = await NP(x.b, { hint: 'Count the empty boxes on the ten-frame. Try again.' });
       mark(P, `${x.a} + ? = 10`, r.ok, r.typed, String(x.b), null, { text: `${x.a} and what make 10?${peeked ? ' (he peeked at the ten-frame)' : ''}` }, r.attempts);
@@ -346,6 +352,7 @@ if (L_IN_DO) { const st = document.createElement('style'); st.textContent = `
   .m10-pairs { display:grid; grid-template-columns:repeat(3, auto); gap:10px 18px; justify-content:center; margin:10px 0; }
   .m10-pair { display:flex; flex-direction:column; align-items:center; gap:4px; animation:m10pop .4s ease-out both; } .m10-pair b { font:700 22px Fredoka,sans-serif; }
   .m10-tf .c { position:relative; } .m10-num { position:absolute; font:700 20px Fredoka,sans-serif; color:#fff; }
+  .m10-think { margin:8px auto; text-align:center; font:600 18px Fredoka,sans-serif; } .m10-think i { display:block; width:220px; height:10px; margin:6px auto 0; border-radius:99px; background:var(--surface-2); overflow:hidden; } .m10-think b { display:block; height:100%; width:0; background:var(--try); animation:m10fill 3s linear forwards; } @keyframes m10fill { to { width:100%; } }
   .m10-step { margin:12px auto 4px; padding:10px 18px; border:3px solid var(--try); border-radius:16px; background:var(--try-bg); display:flex; flex-direction:column; align-items:center; gap:4px; max-width:560px; }
   .m10-step small { font:600 14px Fredoka,sans-serif; color:var(--muted); } .m10-step b { font:700 clamp(18px,2.6vw,24px) Fredoka,sans-serif; text-align:center; }
   .m10-step .m10-bx { min-width:58px; height:60px; }
