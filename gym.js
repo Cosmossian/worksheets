@@ -49,6 +49,80 @@
     { id: 'turtle', k: 'cool', name: 'Turtle stretch', emo: '🐢', pose: 'tiny', cue: 'Curl up small like a turtle in its shell. Nice and still.' },
     { id: 'balloon', k: 'cool', name: 'Balloon breaths', emo: '🎈', pose: '', balloon: true, cue: 'Balloon breaths. Breathe in slowly, and breathe out slowly.' }
   ];
+  /* Dec 4 (Dylan: "does it show him what to do if he doesn't know instead of just explaining it?"): a kid figure does each move on the
+     screen, over and over, so he can copy it. Angles are screen degrees from straight down (90 = right, -90 = left, 180 = up);
+     t = body lean from straight up; x/y move the whole body; L/R = the figure's left/right on screen. Side-view moves face right. */
+  const ST = { x: 0, y: 0, t: 0, uL: -12, fL: -8, uR: 12, fR: 8, hL: -6, sL: -6, hR: 6, sR: 6 };
+  const P_ = o => Object.assign({}, ST, o);
+  const UP = { uL: -165, fL: -172, uR: 165, fR: 172 }, OUT = { uL: -90, fL: -90, uR: 90, fR: 90 }, WIDE = { hL: -22, sL: -22, hR: 22, sR: 22 };
+  const CROUCH = { y: 30, hL: -62, sL: -8, hR: 62, sR: 8, uL: -40, fL: -10, uR: 40, fR: 10 };
+  const PLANK = { y: 37, t: 62, hL: -62, sL: -62, hR: -62, sR: -62, uL: 0, fL: 0, uR: 0, fR: 0 };
+  const MA = { y: -4, hL: 80, sL: 0, hR: 0, sR: 0, uL: -35, fL: -10, uR: 55, fR: 125 }, MB = { y: -4, hL: 0, sL: 0, hR: 80, sR: 0, uL: 55, fL: 125, uR: -35, fR: -10 };
+  const FIG = {
+    march: [[MA, 450], [MB, 450]], toetaps: [[{ hL: 28, sL: 28, hR: 0, sR: 0, uL: 30, fL: 30, uR: -20, fR: -20 }, 220], [{ hL: 0, sL: 0, hR: 28, sR: 28, uL: -20, fL: -20, uR: 30, fR: 30 }, 220]],
+    knees: [[{ ...MA, hL: 95, sL: 5, y: -10 }, 240], [{ ...MB, hR: 95, sR: 5, y: -10 }, 240]],
+    skip: [[{ ...MA, y: -18 }, 300], [ST, 150], [{ ...MB, y: -18 }, 300], [ST, 150]],
+    circles: [[{ ...OUT, uL: -80, fL: -80, uR: 80, fR: 80 }, 250], [{ ...OUT, uL: -100, fL: -100, uR: 100, fR: 100 }, 250]],
+    reachtoes: [[UP, 1600], [{ t: 115, uL: -44, fL: -44, uR: -40, fR: -40, hL: -2, sL: -2, hR: 2, sR: 2 }, 1600]],
+    shake: [[{ uL: -40, fL: -70, uR: 40, fR: 70, hL: -12, sL: -2 }, 140], [{ uL: -25, fL: -10, uR: 25, fR: 10, hR: 12, sR: 2 }, 140]],
+    sidebend: [[{ t: -22, uL: -150, fL: -120, uR: 175, fR: -150, x: 4 }, 1600], [{ t: 22, uL: -175, fL: 150, uR: 150, fR: 120, x: -4 }, 1600]],
+    jacks: [[{ ...WIDE, uL: -140, fL: -155, uR: 140, fR: 155, hL: -26, sL: -26, hR: 26, sR: 26, y: -12 }, 330], [ST, 330]],
+    squats: [[ST, 900], [{ ...CROUCH, uL: -88, fL: -88, uR: 88, fR: 88 }, 900]],
+    frog: [[{ ...CROUCH, uL: -15, fL: -10, uR: 15, fR: 10, y: 34 }, 700], [{ ...UP, y: -40, hL: -10, sL: 5, hR: 10, sR: -5 }, 500], [ST, 300]],
+    star: [[CROUCH, 600], [{ uL: -135, fL: -140, uR: 135, fR: 140, hL: -32, sL: -32, hR: 32, sR: 32, y: -40 }, 450], [ST, 300]],
+    rocket: [[{ ...CROUCH, uL: -170, fL: -175, uR: 170, fR: 175 }, 900], [{ ...UP, y: -48 }, 400], [ST, 300]],
+    bunny: [[{ uL: -150, fL: 175, uR: 150, fR: -175, y: 0 }, 220], [{ uL: -150, fL: 175, uR: 150, fR: -175, y: -22, hL: -2, sL: 10, hR: 2, sR: -10 }, 220]],
+    skater: [[{ x: -34, t: -14, hL: -4, sL: -4, hR: -40, sR: -60, uL: -60, fL: -60, uR: 40, fR: 60, y: 6 }, 600], [{ x: 34, t: 14, hR: 4, sR: 4, hL: 40, sL: 60, uR: 60, fR: 60, uL: -40, fL: -60, y: 6 }, 600]],
+    punch: [[{ ...WIDE, uL: -90, fL: -90, uR: 35, fR: 160 }, 300], [{ ...WIDE, uR: 90, fR: 90, uL: -35, fL: -160 }, 300]],
+    robot: [[{ uL: -90, fL: 180, uR: 90, fR: 0 }, 500], [{ uL: -90, fL: 0, uR: 90, fR: 180 }, 500], [{ uL: -90, fL: 0, uR: 90, fR: 0, x: 8 }, 500]],
+    swim: [[{ uL: -170, fL: -170, uR: 40, fR: 40 }, 400], [{ uL: -90, fL: -90, uR: 120, fR: 120 }, 400], [{ uL: -20, fL: -20, uR: 175, fR: 175 }, 400], [{ uL: -120, fL: -120, uR: 90, fR: 90 }, 400]],
+    plank: [[PLANK, 2000], [{ ...PLANK, y: 36 }, 2000]],
+    climbers: [[{ ...PLANK, hR: 75, sR: -30 }, 450], [{ ...PLANK, hL: 75, sL: -30 }, 450]],
+    bear: [[{ y: 4, t: 125, hL: -12, sL: -12, hR: -30, sR: -30, uL: 45, fL: 45, uR: 60, fR: 60 }, 500], [{ y: 4, t: 125, hL: -30, sL: -30, hR: -12, sR: -12, uL: 60, fL: 60, uR: 45, fR: 45 }, 500]],
+    airplane: [[{ t: 78, hL: 0, sL: 0, hR: -95, sR: -95, uL: -60, fL: -60, uR: -40, fR: -40, y: 0 }, 1600], [{ t: 72, hL: 0, sL: 0, hR: -88, sR: -88, uL: -70, fL: -70, uR: -50, fR: -50 }, 1600]],
+    flamingo: [[{ ...OUT, hL: -70, sL: 15, hR: 2, sR: 2 }, 6500], [{ ...OUT, hR: 70, sR: -15, hL: -2, sL: -2 }, 6500]],
+    freeze: [[{ t: 10, x: -6, uL: -130, fL: -160, uR: 40, fR: 110, hL: -14, sL: -4 }, 400], [{ t: -10, x: 6, uR: 130, fR: 160, uL: -40, fL: -110, hR: 14, sR: 4 }, 400], [{ t: 10, x: -6, uL: -130, fL: -160, uR: 40, fR: 110 }, 400], [{ uL: -60, fL: -150, uR: 150, fR: 100, hL: -30, sL: -10, freeze: 1 }, 1400]],
+    tree: [[{ ...UP, hL: -75, sL: 25, hR: 2, sR: 2 }, 4000], [{ ...UP, uL: -170, uR: 170, hL: -75, sL: 25, hR: 2, sR: 2, x: 2 }, 4000]],
+    butterfly: [[{ y: 62, hL: -82, sL: 50, hR: 82, sR: -50, uL: -25, fL: 20, uR: 25, fR: -20 }, 500], [{ y: 62, hL: -62, sL: 70, hR: 62, sR: -70, uL: -25, fL: 20, uR: 25, fR: -20 }, 500]],
+    skyreach: [[UP, 4000], [ST, 4000]],
+    turtle: [[{ y: 58, t: 78, hL: 70, sL: -90, hR: 70, sR: -90, uL: 40, fL: 85, uR: 42, fR: 87 }, 2500], [{ y: 58, t: 82, hL: 70, sL: -90, hR: 70, sR: -90, uL: 44, fL: 88, uR: 46, fR: 90 }, 2500]],
+    balloon: [[{ uL: -20, fL: 60, uR: 20, fR: -60 }, 4000], [{ uL: -30, fL: 80, uR: 30, fR: -80 }, 4000]]
+  };
+  function kidFig() {
+    const L = (id, w = 9) => `<line id="${id}" stroke="#F8FAFC" stroke-width="${w}" stroke-linecap="round"/>`;
+    const html = `<div class="g-fig"><svg viewBox="-20 0 240 230" aria-hidden="true"><line x1="-20" y1="203" x2="220" y2="203" stroke="#4C3A77" stroke-width="4" stroke-linecap="round"/>
+      ${L('kaL')}${L('kfL')}${L('khL', 10)}${L('ksL', 10)}${L('kt', 12)}${L('khR', 10)}${L('ksR', 10)}${L('kaR')}${L('kfR')}
+      <circle id="kHead" r="17" fill="#FBBF24" stroke="#F8FAFC" stroke-width="4"/><circle id="kEyeL" r="2.6" fill="#17201A"/><circle id="kEyeR" r="2.6" fill="#17201A"/></svg><b>👀 Do it like me!</b></div>`;
+    let raf = 0;
+    const R = d => d * Math.PI / 180, dirDown = a => [Math.sin(R(a)), Math.cos(R(a))];
+    const draw = (svg, p) => {
+      const q = id => svg.querySelector('#' + id), seg = (id, a, b) => { const e = q(id); e.setAttribute('x1', a[0]); e.setAttribute('y1', a[1]); e.setAttribute('x2', b[0]); e.setAttribute('y2', b[1]); };
+      const H = [100 + p.x, 133 + p.y], td = [Math.sin(R(p.t)), -Math.cos(R(p.t))], N = [H[0] + td[0] * 52, H[1] + td[1] * 52];
+      const go = (o, a, len) => { const d = dirDown(a); return [o[0] + d[0] * len, o[1] + d[1] * len]; };
+      seg('kt', H, N);
+      const eL = go(N, p.uL, 30), eR = go(N, p.uR, 30); seg('kaL', N, eL); seg('kfL', eL, go(eL, p.fL, 28)); seg('kaR', N, eR); seg('kfR', eR, go(eR, p.fR, 28));
+      const kL = go(H, p.hL, 35), kR = go(H, p.hR, 35); seg('khL', H, kL); seg('ksL', kL, go(kL, p.sL, 35)); seg('khR', H, kR); seg('ksR', kR, go(kR, p.sR, 35));
+      const hc = [N[0] + td[0] * 21, N[1] + td[1] * 21], hd = q('kHead'); hd.setAttribute('cx', hc[0]); hd.setAttribute('cy', hc[1]);
+      hd.setAttribute('fill', p.freeze > 0.5 ? '#93C5FD' : '#FBBF24');
+      const side = Math.abs(p.t) > 40 || ['hL', 'hR'].some(k => Math.abs(p[k]) > 60 && Math.sign(p.hL) === Math.sign(p.hR));
+      const ex = [[-6, -3], [6, -3]].map(([dx, dy]) => side ? [hc[0] + 7 + dx * 0.3, hc[1] + dy] : [hc[0] + dx, hc[1] + dy]);
+      q('kEyeL').setAttribute('cx', ex[0][0]); q('kEyeL').setAttribute('cy', ex[0][1]); q('kEyeR').setAttribute('cx', ex[1][0]); q('kEyeR').setAttribute('cy', ex[1][1]);
+    };
+    const play = (svg, frames) => {
+      cancelAnimationFrame(raf); if (!svg || !frames) return;
+      const F = frames.map(([o, ms]) => [P_(o), ms]), tot = F.reduce((a, b) => a + b[1], 0), t0 = performance.now();
+      const ease = x => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+      const step = now => {
+        let t = (now - t0) % tot, i = 0; while (t > F[i][1]) { t -= F[i][1]; i++; }
+        const a = F[i][0], b = F[(i + 1) % F.length][0], hold = 0.45, x = Math.max(0, (t / F[i][1] - hold) / (1 - hold)), k = ease(x);
+        const p = {}; for (const key in a) p[key] = a[key] + ((b[key] || 0) - a[key]) * k; draw(svg, p);
+        if (document.body.contains(svg)) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    return { html, play, stop: () => cancelAnimationFrame(raf) };
+  }
+  const KID = kidFig();
   const CHEER = ['Keep going!', 'You’ve got this!', 'Awesome!', 'Great job!', 'So strong!', 'Nice moves!'];
 
   function hist() { try { return JSON.parse(localStorage.getItem('gym-hist') || '[]'); } catch (e) { return []; } }
@@ -110,6 +184,9 @@
     .bb-pip.bear { animation:gBear 1.2s ease-in-out infinite; } @keyframes gBear { 0%,100% { transform:rotate(-55deg) translateX(-20px); } 50% { transform:rotate(-55deg) translateX(20px); } }
     .bb-pip.airplane .bb-armL { transform:rotate(-20deg); } .bb-pip.airplane .bb-armR { transform:rotate(20deg); } .bb-pip.airplane { transform:rotate(-18deg); } .bb-pip.airplane .bb-legR, .bb-pip.airplane .bb-footR { transform:translate(-10px,-34px); }
     .bb-pip.march.fast { animation-duration:.6s; } .bb-pip.hop.fast { animation-duration:.6s; }
+    .g-fig { display:flex; flex-direction:column; align-items:center; gap:4px; } .g-fig svg { width:min(300px,40vw); height:auto; overflow:visible; } .g-fig b { font:600 clamp(16px,2.2vw,22px) Fredoka,sans-serif; color:#FBBF24; }
+    .g-pipmini .bb-pip { width:min(120px,16vw) !important; } .g-stage { position:relative; }
+    @media (max-width:700px) { .g-pipmini { display:none; } }
     .g-balloon { width:clamp(120px,20vw,200px); aspect-ratio:.85; border-radius:50% 50% 46% 46%; background:radial-gradient(circle at 35% 30%, #FCA5A5, #EF4444); border:5px solid #17201A; transform:scale(.45); transition:transform 4s ease-in-out; }
     `; document.head.appendChild(st);
   }
@@ -147,12 +224,14 @@
       const want = S.kind === 'cool' ? 'calm' : 'gym'; if (want !== music) { music = want; mus(want); }
       if (S.m) {
         $('gName').textContent = `${S.m.emo} ${S.m.name}`; $('gTip').textContent = S.m.cue;
-        $('gStage').innerHTML = S.m.balloon ? '<div class="g-balloon" id="gBal"></div>' + ring(S.kind) : PIPHTML() + ring(S.kind); setPose(S.m);
+        $('gStage').innerHTML = (S.m.balloon ? '<div class="g-balloon" id="gBal"></div>' : '') + KID.html + ring(S.kind) + `<div class="g-pipmini">${PIPHTML()}</div>`; setPose(S.m);
+        KID.play($('gStage').querySelector('.g-fig svg'), FIG[S.m.id]);
         talk(S.m.cue);
       } else {
-        clearInterval(cycle);
+        clearInterval(cycle); KID.stop();
         $('gName').textContent = S.water ? '💧 Water break!' : '😮‍💨 Rest'; $('gTip').textContent = S.water ? 'Get a drink of water and catch your breath.' : 'Shake out your arms and breathe.';
-        $('gStage').innerHTML = (nx ? `<div style="text-align:center"><div class="g-emo">${nx.m.emo}</div><div style="font:600 18px Fredoka,sans-serif;color:#C4B5FD">Next up</div></div>` : '') + ring('rest');
+        $('gStage').innerHTML = (nx ? KID.html.replace('👀 Do it like me!', `Next up: ${esc(nx.m.name)} ${nx.m.emo}`) : '') + ring('rest');   // a preview of the next move while he rests
+        if (nx) KID.play($('gStage').querySelector('.g-fig svg'), FIG[nx.m.id]);
         talk(S.water ? `Water break! Next up: ${nx ? nx.m.name : 'the cool down'}.` : `Rest. Next up: ${nx ? nx.m.name : 'the cool down'}.`);
       }
       $('gNext').textContent = nx && S.m ? `Next: ${nx.m.name} ${nx.m.emo}` : '';
@@ -169,7 +248,7 @@
       }
       if (S.m && !ended) done.push(S.m.id);
     }
-    clearInterval(cycle); hush();
+    clearInterval(cycle); KID.stop(); hush();
     try { localStorage.setItem('gym-hist', JSON.stringify([...hist(), ...done].slice(-80))); } catch (e) { }
     const secs = elapsed, names = [...new Set(done)].map(id => M.find(m => m.id === id).name);
     $('gBar').style.width = '100%'; $('gLeft').textContent = '0:00';
@@ -190,6 +269,6 @@
       if (sb) sb.from('study_log').upsert({ key: `sheet:${rec.id}`, kind: 'sheet', t: new Date(t).toISOString(), data: rec }).then(r => { if (r.error) throw r.error; }).catch(() => { try { const q = JSON.parse(localStorage.getItem('study-cloud-queue') || '[]'); q.push({ op: 'log', args: { key: `sheet:${rec.id}`, kind: 'sheet', t, data: rec } }); localStorage.setItem('study-cloud-queue', JSON.stringify(q.slice(-200))); } catch (e) { } });
     } catch (e) { }
   }
-  window.GYM_PLAN = plan;   // for testing
+  window.GYM_PLAN = plan; window.GYM_TEST = { FIG, KID, kidFig };   // for testing
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();

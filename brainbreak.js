@@ -154,11 +154,11 @@
     if (!o.preview) try { localStorage.setItem('study-bb-hist', JSON.stringify([...H, ...plan, calm, ...(game ? [game] : []), theme].slice(-40))); } catch (e) { }
     const letter = ((done.items || []).map(a => a && a.data && a.data.letter).find(Boolean) || '').toLowerCase();
     const total = 9 + 14 + plan.length * 18 + (game ? 22 : 0) + 25 + 8;   // seconds, for the bar
-    const w = document.createElement('div'); w.id = 'bbWrap'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Brain break');
+    const w = document.createElement('div'); w.id = 'bbWrap'; w.setAttribute('role', 'dialog'); w.setAttribute('data-free', '');   // Dec 4: taps always work in a break (listen.js) w.setAttribute('aria-label', 'Brain break');
     w.innerHTML = `<div class="bb-top">🧠 Brain Break!</div><div class="bb-time"><i id="bbBar"></i></div>
       <div id="bbStage"><div id="bbSay"></div><div id="bbSub"></div><div id="bbBox" class="bb-scene"></div></div>
-      <button type="button" id="bbGo" hidden>I’m ready! →</button><button type="button" id="bbSkip">⏭ Skip my break</button>
-      <div id="bbAsk" hidden><div class="bb-askbox"><b>Skip your brain break?</b><span>A break helps your brain get ready. It’s okay to skip if you feel ready now.</span><div><button type="button" id="bbKeep">🧠 Keep my break</button><button type="button" id="bbYes">⏭ Yes, skip it</button></div></div></div>`;
+      <button type="button" id="bbGo" data-free hidden>I’m ready! →</button><button type="button" id="bbSkip" data-free>⏭ Skip my break</button>
+      <div id="bbAsk" hidden><div class="bb-askbox"><b>Skip your brain break?</b><span>A break helps your brain get ready. It’s okay to skip if you feel ready now.</span><div><button type="button" id="bbKeep" data-free>🧠 Keep my break</button><button type="button" id="bbYes" data-free>⏭ Yes, skip it</button></div></div></div>`;
     document.querySelector('#bbWrap')?.remove();
     const TH = THEMES[theme] || THEMES.space; w.style.background = `radial-gradient(circle at 50% 30%, ${TH[0]}, ${TH[1]} 70%)`;
     document.body.appendChild(w);
@@ -177,6 +177,8 @@
     };
     $('bbGo').onclick = () => finish('ready');
     // Dec 3 (Dylan: "give him the option to skip it if he wants"): he can skip, after one "are you sure?"
+    // Dec 4 (Dylan: "the skip button… doesn't seem to work"): listen.js swallowed taps while the break was talking (it talks almost the
+    // whole time). Skip, Keep, Yes and the go buttons are data-free now, so they always work.
     $('bbSkip').onclick = () => { $('bbAsk').hidden = false; talk('Skip your brain break? A break helps your brain get ready. It is okay to skip if you feel ready now.'); };
     $('bbKeep').onclick = () => { $('bbAsk').hidden = true; talk('Great! Let’s keep going.'); };
     $('bbYes').onclick = () => finish('skipped');
