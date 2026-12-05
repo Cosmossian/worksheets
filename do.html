@@ -353,7 +353,7 @@ body.kid #tod-nav .tod-home { pointer-events: none; }
 <body>
 <script src="testclock.js?v=2"></script>
 <script src="listen.js?v=4"></script>
-<script src="study-ui.js?v=11"></script>
+<script src="study-ui.js?v=12"></script>
 <script src="v2.js?v=11"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
 <header class="app-header">
@@ -1145,7 +1145,10 @@ function startPart(i) { partGen++; lockN++; document.body.classList.remove('keys
   PARTS[i].run();
 }
 function goNextPart() { if (document.body.classList.contains('advancing')) return; const g = $('go'); if (g) g.disabled = true; nextUp(1000, partIdx < PARTS.length - 1 ? 'Next part coming…' : 'Almost done…').then(nextPart); }   // a moment between parts, so he can't tap through
-function nextPart() { if (partIdx < PARTS.length - 1) startPart(partIdx + 1); else showResults(); }
+function nextPart() {
+  // Dec 5 (Dylan): after 4:00 PM the part he just finished is the last one (not for school worksheets)
+  if (partIdx < PARTS.length - 1 && window.STUDY_STOP4 && STUDY_STOP4(A)) { for (let i = partIdx + 1; i < PARTS.length; i++) partSum.push([PARTS[i].name, '⏰ not done (stopped at 4:00)']); extra = { ...(extra || {}), stopped4: true, partsDone: partIdx + 1, partsTotal: PARTS.length }; return showResults(); }
+  if (partIdx < PARTS.length - 1) startPart(partIdx + 1); else showResults(); }
 /* Grown-up testing (Try it or Test day): "Skip this part" jumps to the next part */
 function skipPart() {
   if (partIdx < 0 || partIdx >= PARTS.length) return;
@@ -1165,6 +1168,7 @@ function partDone(msg) {
   partSum.push([PARTS[partIdx].name, msg]); resumeSteps = 0;
   if (partIdx < PARTS.length - 1) { const k = partIdx; partIdx++; stepNo = 0; saveProg(); partIdx = k; }   // a reload now goes on to the next part
   if (partIdx >= PARTS.length - 1) return showResults();
+  if (window.STUDY_STOP4 && STUDY_STOP4(A)) return nextPart();   // Dec 5: after 4:00 PM, done after this part
   app.innerHTML = `<div class="part-title"><h2>${esc(PARTS[partIdx].name)}: done!</h2><p>${esc(msg)}</p></div>
     <button class="btn big primary" id="go">Next: ${esc(PARTS[partIdx + 1].name)} →</button>`;
   fb(`${PARTS[partIdx].name}, done! ${msg}`, 0.95);
@@ -2143,6 +2147,7 @@ function showResults() {
   const fixHref = `fixup.html?w=${encodeURIComponent(missed.map(m => `${m.word}:${m.typed}`).join('|'))}&from=${encodeURIComponent(A.title)}`;
   const doneHref = HOME;
   app.innerHTML = `<div class="part-title"><h2>You finished ${esc(A.title)}!</h2><p>${A.tool === 'steps' ? 'Every step is done.' : A.tool === 'eagles' && extra.count != null ? `You had ${extra.count} eagle${extra.count === 1 ? '' : 's'}.` : ''}</p></div>
+    ${extra.stopped4 ? '<p class="note" style="text-align:center;font-size:20px">⏰ It’s after 4:00, so you’re all done for today!</p>' : ''}
     ${!g && n ? `<div class="grade"><span class="pct">${right} of ${n}<small>right the first time</small></span></div>` : ''}${g ? `<div class="grade"><span class="letter" style="background:${g.color}">${g.letter}</span><span class="pct">${g.pct}%<small>${right} of ${n} right the first time</small></span></div><p class="grade-msg">${esc(g.msg)}</p>` : A.tool === 'steps' ? `<div>${STAR('#FACC15')}${STAR('#FACC15')}${STAR('#FACC15')}</div>` : ''}
     ${stars}
     ${wrong.length ? `<div class="part-title"><h2 style="font-size:22px">Let’s look at what to fix</h2></div><div class="sumlist">${wrong.map(x => `<div class="res no"><span class="mark">✗</span><div><div class="his">${esc(x.part)}: ${esc(x.label)}</div>${x.typed ? `<div class="his">You put <s>${esc(x.typed)}</s></div>` : ''}<div class="w">${esc(x.answer)}</div></div></div>`).join('')}</div>` : ''}
@@ -2151,6 +2156,7 @@ function showResults() {
     <div class="row">${DAILY ? `<button type="button" class="btn big primary" data-href="${doneHref}">Next: the quiz →</button>` : `${missed.length ? `<p class="note" style="text-align:center;width:100%">✏️ Your tricky words go on ${nextSchoolWord() === 'tomorrow' ? 'tomorrow’s' : nextSchoolWord().replace(/^on /, '') + '’s'} Fix-Up.</p>` : ''}<button type="button" class="btn big primary" data-href="${doneHref}">Finished</button>`}</div>`;
   if (g) say(`You got ${right} out of ${n} right the first time. That’s ${g.pct} percent, a${'AF'.includes(g.letter) ? 'n' : ''} ${g.letter}. ${g.msg}${missed.length ? ` We’ll fix your tricky words ${nextSchoolWord()}.` : ''}`, 0.95);   // Dec 1 (Dylan): no Fix-Up right after a worksheet; misspelled words go on the next day's Fix-Up
   else say(A.tool === 'steps' ? 'You did every step! Great job!' : 'You finished! Great job!', 0.95);
+  if (extra.stopped4) setTimeout(() => say('It’s after four o’clock, so you’re all done for today!', 0.95), 6000);   // Dec 5
   if (!wrong.length) confetti();
   saveAndSend(rec);
 }

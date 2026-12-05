@@ -604,7 +604,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <script src="listen.js?v=4"></script>
 <script src="misspell.js?v=1"></script>
 <script src="learnw.js?v=5"></script>
-<script src="study-ui.js?v=11"></script>
+<script src="study-ui.js?v=12"></script>
 <script src="v2.js?v=11"></script>
 <script src="music.js?v=1"></script>
 <script src="brainbreak.js?v=6"></script>
@@ -3525,7 +3525,7 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 const KID_DOMAIN = 'kids.thatonedrawer.com';   // usernames become <username>@kids.thatonedrawer.com behind the scenes (never emailed)
 const loginEmail = id => { id = id.trim().toLowerCase(); return id.includes('@') ? id : `${id}@${KID_DOMAIN}`; };
 const shownName = email => email.endsWith('@' + KID_DOMAIN) ? email.slice(0, -KID_DOMAIN.length - 1) : email;
-const SYNC = { 'study-traps': 'traps', 'study-wordfix': 'wordfix', 'sight-bank': 'sightbank', 'study-points': 'points', 'study-profile': 'profile', 'spell-queue': 'spellq', 'spell-daily': 'daily', 'spell-settings': 'settings', 'spell-sounds': 'sounds', 'spell-history': 'history', 'spell-recent': 'recent', 'study-sheets': 'sheets', 'study-chores': 'chores', 'study-routines': 'routines', 'study-skills': 'skills', 'study-ui': 'ui', 'study-reading': 'reading' };   // reading: 📚 Reading Stars (Dec 1; written only by reading.html)   // ui: which version his iPad shows, v1 or v2 (Nov 29; set on the grown-up's Today page, today.html)   // routines/skills: daily Money + Telling Time (Nov 28; dailyskills.js)   // sheets: on-screen worksheets assigned from the Worksheets page
+const SYNC = { 'study-traps': 'traps', 'study-wordfix': 'wordfix', 'sight-bank': 'sightbank', 'study-points': 'points', 'study-profile': 'profile', 'spell-queue': 'spellq', 'spell-daily': 'daily', 'spell-settings': 'settings', 'spell-sounds': 'sounds', 'spell-history': 'history', 'spell-recent': 'recent', 'study-sheets': 'sheets', 'study-chores': 'chores', 'study-routines': 'routines', 'study-skills': 'skills', 'study-ui': 'ui', 'study-reading': 'reading', 'study-fixoff': 'fixoff' };   // reading: 📚 Reading Stars (Dec 1; written only by reading.html)   // ui: which version his iPad shows, v1 or v2 (Nov 29; set on the grown-up's Today page, today.html)   // routines/skills: daily Money + Telling Time (Nov 28; dailyskills.js)   // sheets: on-screen worksheets assigned from the Worksheets page
 const cloud = { sb: null, user: null, role: null, pulling: false, timers: {} };
 const cloudMember = () => !!(cloud.sb && cloud.user && cloud.role);
 function cloudClient() {
@@ -3786,6 +3786,7 @@ $('acctMakeGrown').onclick = async () => {
 // keep his device up to date: when the page comes back into view, and every minute on the start screen
 document.addEventListener('visibilitychange', () => { if (!document.hidden && cloudMember() && !daily) cloudPull(); });
 setInterval(() => { if (cloudMember() && !daily && (!$('kidhome').hidden || !$('setup').hidden)) cloudPull(); }, 60000);
+setInterval(() => { if (window.STUDY_PAST4 && !$('kidhome').hidden && !!window.__kidClosed !== (STUDY_PAST4() && !TESTDAY())) renderKidHome(); }, 20000);   // Dec 5: closes at 4:00 even if the screen is just sitting open
 
 /* Fridays (Nov 13, 2026, Dylan: "make it update like the sight words does and automatically trigger every friday"): the Word Master
    Challenge and the Mastered Words Test put themselves on his day every Friday, from his word bank (study_state "sightbank").
@@ -4040,6 +4041,7 @@ function renderKidHome() {
   { const gy = autoGym(ymd(Date.now()), sheets); if (gy) sheets.push(gy); }   // Dec 4: 🏃 Gym Time (PE)
   }   // Dec 1: ✏️ yesterday's misspelled words
   { const rl = autoRelearn(ymd(Date.now()), sheets); if (rl) sheets.push(rl); }
+  { const off = window.STUDY_FIXOFF ? STUDY_FIXOFF() : {}; for (let i = sheets.length - 1; i >= 0; i--) if (off[sheets[i].id]) sheets.splice(i, 1); }   // Dec 5: fix-ups a grown-up disabled on the Today page
   const fun = sheets.filter(a => FUN_TOOLS.includes(a.tool)); fun.forEach(a => sheets.splice(sheets.indexOf(a), 1));
   // Dec 3, 2026: school sheets the teacher marked OPTIONAL (data.optional): not part of his day, not locked, not counted, no brain break
   const optSchool = sheets.filter(a => a.data && a.data.optional); optSchool.forEach(a => sheets.splice(sheets.indexOf(a), 1));   // ⭐ Just for fun (Dec 1): not part of his day
@@ -4070,6 +4072,9 @@ function renderKidHome() {
   const todoAll = sheets.filter(a => !doneFor(a)), fin = sheets.filter(a => doneFor(a));
   const wordsDone = words.length > 0 && today.length > 0, wordsTodo = words.length > 0 && !wordsDone;
   const unlockedDay = store('study-order-unlock') === t0d;
+  /* Dec 5, 2026 (Dylan): at 4:00 PM everything that isn't school-assigned closes for the day (study-ui.js STUDY_PAST4). School work stays open. */
+  const closed = !!(window.STUDY_PAST4 && STUDY_PAST4() && !TESTDAY()), shut = a => closed && !STUDY_ISSCHOOL(a);
+  window.__kidClosed = closed;
   const STAGES = [
     { k: 'work', el: 'kidSheets', title: 'Worksheets', short: 'worksheets' },
     { k: 'extra', el: 'kidExtra', title: '🛠️ Extra help', short: 'extra help' },
@@ -4085,7 +4090,7 @@ function renderKidHome() {
   present.forEach((st, i) => {
     st.lockedBy = unlockedDay ? null : holdUp;
     st.label = present.length < 2 ? st.title : `${i === present.length - 1 && i > 0 ? 'Last' : `Step ${i + 1}`}: ${st.title}`;
-    if (!holdUp && (st.k === 'words' ? wordsTodo : st.list.some(a => !isLeft(a)))) holdUp = st;
+    if (!holdUp && (st.k === 'words' ? wordsTodo && !closed : st.list.some(a => !isLeft(a) && !shut(a)))) holdUp = st;
   });
   $('kidUnlock').hidden = unlockedDay || !present.some(st => st.lockedBy);
   let nextSet = false;
@@ -4095,9 +4100,9 @@ function renderKidHome() {
     if (a.dk) return `<small>${a.data.fresh ? '⭐ New level! ' : ''}Level ${a.data.level} of 8</small>`;   // Nov 28: Money / Telling Time
     return isExtra(a) ? (n ? `<small>${n} word${n > 1 ? 's' : ''} to fix</small>` : nq ? `<small>${nq} quiz question${nq > 1 ? 's' : ''} to learn</small>` : ns ? `<small>${ns} sentences</small>` : '') + left : left; };
   const kbtn = (a, st) => {
-    const locked = !!st.lockedBy, here = !locked && !nextSet; if (here) nextSet = true;
+    const c4 = shut(a), locked = c4 || !!st.lockedBy, here = !locked && !nextSet; if (here) nextSet = true;
     const title = isExtra(a) ? a.title.replace(/^🛠️\s*/, '') : a.title;
-    return `<button type="button" class="kbtn${locked ? ' locked' : ''}${here ? ' next' : ''}" data-href="${esc(href(a))}"${locked ? ` aria-disabled="true" data-lock="${esc(st.lockedBy.short)}"` : ''}><span>${esc(title)}</span>${subLine(a)}${locked ? `<small class="lk">${esc(lockLine(st))}</small>` : ''}${here ? '<b class="here">Start here ➜</b>' : ''}</button>`;
+    return `<button type="button" class="kbtn${locked ? ' locked' : ''}${here ? ' next' : ''}" data-href="${esc(href(a))}"${locked ? ` aria-disabled="true" data-lock="${esc(c4 ? '4pm' : st.lockedBy.short)}"` : ''}><span>${esc(title)}</span>${subLine(a)}${locked ? `<small class="lk">${c4 ? '⏰ Closed at 4:00' : esc(lockLine(st))}</small>` : ''}${here ? '<b class="here">Start here ➜</b>' : ''}</button>`;
   };
   present.forEach(st => {
     if (st.k === 'words') return;
@@ -4126,12 +4131,12 @@ function renderKidHome() {
   const ws = STAGES.find(st => st.k === 'words');
   $('kidWordsH').textContent = ws.label || 'Today’s sight words';
   $('kidWordsH').hidden = !wordsTodo || present.length < 2;
-  const wLocked = wordsTodo && !!ws.lockedBy, wHere = wordsTodo && !wLocked && !nextSet; if (wHere) nextSet = true;
+  const wLocked = wordsTodo && (closed || !!ws.lockedBy), wHere = wordsTodo && !wLocked && !nextSet; if (wHere) nextSet = true;
   $('kidStart').hidden = !wordsTodo;
   $('kidStart').classList.toggle('locked', wLocked); $('kidStart').classList.toggle('next', wHere);
-  $('kidStart').dataset.lock = wLocked ? ws.lockedBy.short : '';
+  $('kidStart').dataset.lock = wLocked ? (closed ? '4pm' : ws.lockedBy.short) : '';
   $('kidStart').setAttribute('aria-disabled', wLocked ? 'true' : 'false');
-  $('kidStart').innerHTML = wLocked ? `🔒 Start today’s words<small class="lk">After your ${esc(ws.lockedBy.short)}</small>` : `Start today’s words${wHere && present.length > 1 ? '<b class="here">Start here ➜</b>' : ''}`;
+  $('kidStart').innerHTML = wLocked ? `🔒 Start today’s words<small class="lk">${closed ? '⏰ Closed at 4:00' : `After your ${esc(ws.lockedBy.short)}`}</small>` : `Start today’s words${wHere && present.length > 1 ? '<b class="here">Start here ➜</b>' : ''}`;
   $('kidMicSlot').hidden = !wordsTodo || wLocked;
   $('kidWordsBox').hidden = !wordsTodo;
   const href2 = a => a.tool === 'weather' ? '#weather' : href(a);
@@ -4149,6 +4154,7 @@ function renderKidHome() {
   if (total && nDone === total) $('kidMsg').textContent = 'You did everything today. Great job!';
   else if (present.length > 1) $('kidMsg').textContent = `Do them in order: ${present.map(st => st.short).join(' → ')}. Take your time and try your best!`;
   else if (nDone && present.length) $('kidMsg').textContent = 'Here’s what’s left for today. Take your time and try your best!';
+  if (closed && total && nDone < total) $('kidMsg').textContent = todoAll.some(a => !shut(a)) ? 'It’s after 4:00. Just your school work is left. Then you’re done!' : 'It’s after 4:00, so you’re all done for today. Great job!';   // Dec 5
   recordAgenda(words, sheets);
   // Dec 1 (Dylan, Today page: "a try it button… the way he'd see it, with my parent options to skip"): during a Test day started from
   // ▶ Try it, open that one item right away (his start screen's own button, so locks and links work like on his iPad)
@@ -4195,7 +4201,7 @@ function renderKidHome() {
   } catch (e) { console.warn('brain break', e); }
 }
 function brainBreakCheck(segs, moon) {
-  if (typeof studyBrainBreak !== 'function' || cloud.role !== 'kid' || TESTDAY() || document.getElementById('bbWrap') || document.getElementById('v2Break') || $('kidhome').hidden) return;
+  if (typeof studyBrainBreak !== 'function' || cloud.role !== 'kid' || TESTDAY() || window.__kidClosed || document.getElementById('bbWrap') || document.getElementById('v2Break') || $('kidhome').hidden) return;
   const day = ymd(Date.now()), at = segs.findIndex(sg => !sg.done);
   if (at <= 0) return;   // nothing finished yet, or everything is done
   const prev = segs[at - 1], next = segs[at];
@@ -4261,7 +4267,7 @@ function renderKidHomeV2() {
     </div>`;
   box.querySelectorAll('[data-row]').forEach(b => b.onclick = () => {
     const r = rows[+b.dataset.row]; if (!r || !r.el) return;
-    if (r.locked) { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); say(`First finish your ${r.lock || 'other work'}. Then this one opens.`, 0.95); return; }
+    if (r.locked) { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); say(r.lock === '4pm' ? 'It’s after four o’clock. This one is closed for today.' : `First finish your ${r.lock || 'other work'}. Then this one opens.`, 0.95); return; }
     r.el.click();
   });
   const nx = $('v2Next'); if (nx) nx.onclick = () => { const el = document.querySelector('#kidhome .kbtn.next, #kidStart.next'); if (el) el.click(); };
@@ -4309,7 +4315,7 @@ $('kidShelf').addEventListener('click', e => { const a = e.target.closest('.kbtn
 function lockedTap(b) {
   const what = b.dataset.lock || 'other work';
   b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope');
-  say(`First finish your ${what}. Then this one opens.`, 0.95);
+  say(what === '4pm' ? 'It’s after four o’clock. This one is closed for today.' : `First finish your ${what}. Then this one opens.`, 0.95);
   const n = document.querySelector('#kidhome .kbtn.next, #kidStart.next'); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 $('kidhome').addEventListener('click', e => { const b = e.target.closest('.kbtn.locked'); if (!b) return; e.preventDefault(); e.stopPropagation(); lockedTap(b); }, true);

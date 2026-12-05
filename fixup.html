@@ -192,7 +192,7 @@ body.kid #tod-nav .tod-home { pointer-events: none; }
 <body>
 <script src="testclock.js?v=2"></script>
 <script src="listen.js?v=4"></script>
-<script src="study-ui.js?v=11"></script>
+<script src="study-ui.js?v=12"></script>
 <script src="v2.js?v=11"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
 <header class="app-header">
@@ -601,7 +601,10 @@ function startPart(i) { partGen++; lockN++; document.body.classList.remove('keys
   fxSave(res ? res.word : 0);
 }
 function goNextPart() { if (document.body.classList.contains('advancing')) return; const g = $('go'); if (g) g.disabled = true; nextUp(1000, partIdx < PARTS.length - 1 ? 'Next part coming…' : 'Almost done…').then(nextPart); }   // a moment between parts, so he can't tap through
-function nextPart() { if (partIdx < PARTS.length - 1) startPart(partIdx + 1); else showResults(); }
+let stopped4 = 0;   // Dec 5: parts done when it stopped at 4:00
+function nextPart() {
+  if (partIdx < PARTS.length - 1 && window.STUDY_STOP4 && STUDY_STOP4({ title: FROM })) { stopped4 = partIdx + 1; return showResults(); }   // Dec 5 (Dylan): after 4:00 PM, done after this part
+  if (partIdx < PARTS.length - 1) startPart(partIdx + 1); else showResults(); }
 /* Grown-up testing (Try it or Test day): "Skip this part" jumps to the next part */
 function skipPart() {
   if (partIdx < 0 || partIdx >= PARTS.length) return;
@@ -1237,8 +1240,9 @@ function showResults() {
   onKey = null; partIdx = PARTS.length; renderProg(); document.body.classList.remove('inpart');
   const byWord = Object.fromEntries(score.test.map(r => [r.word, r]));
   const test = WORDS.map(x => byWord[x.w]).filter(Boolean);
-  const right = test.filter(r => r.ok).length, g = gradeFor(right, test.length);
-  const rec = { id: Date.now().toString(36), t: Date.now(), from: FROM, words: WORDS, test, grade: { pct: g.pct, letter: g.letter }, parts: partLines(), detail, sent: false, taps: window.TAPS ? TAPS.take() : [] };
+  const right = test.filter(r => r.ok).length, g = test.length ? gradeFor(right, test.length) : { pct: 0, letter: '—', color: '#3A4B60', msg: 'It’s after 4:00, so you’re all done for today!' };
+  const rec = { id: Date.now().toString(36), t: Date.now(), from: FROM, words: WORDS, test, grade: test.length ? { pct: g.pct, letter: g.letter } : null, parts: partLines(), detail, sent: false, taps: window.TAPS ? TAPS.take() : [] };
+  if (stopped4) { rec.stopped4 = true; rec.partsDone = stopped4; rec.partsTotal = PARTS.length; }
   rec.cid = params.get('cid') || null;
   if (!TESTDAY) {   // grown-up's Test day: nothing saved
   store('fixup-latest', rec);

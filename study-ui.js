@@ -4,6 +4,18 @@ try { if (!window.__studyVoiceLoad) { window.__studyVoiceLoad = 1; const vs = do
    Friday and not in the grown-up's 🏖️ Days off list (spell-settings.daysOff, synced; set in Parent Settings → His day). */
 window.STUDY_DAYSOFF = () => { try { return (JSON.parse(localStorage.getItem('spell-settings') || '{}').daysOff) || []; } catch (e) { return []; } };
 window.STUDY_SCHOOLDAY = ds => { const g = new Date(ds + 'T12:00:00').getDay(); return g > 0 && g < 6 && !STUDY_DAYSOFF().includes(ds); };
+/* Dec 5, 2026 (Dylan: "a hard set timer that by 4pm est if he's not done with stuff it's all locked. If he's in the middle of something and
+   it has phases whatever he finishes in that phase he's done… If it's a school assigned thing he needs to do it"):
+   STUDY_PAST4() = it's 4:00 PM or later, New York time. STUDY_ISSCHOOL(a) = a school-assigned worksheet (those never close).
+   STUDY_STOP4(a) = this piece of work should stop at the end of the part he's on (not for a grown-up's ▶ Try it or 🧪 Test day). */
+window.STUDY_CLOSE_H = 16;
+window.STUDY_PAST4 = () => { try { return +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date()) >= STUDY_CLOSE_H; } catch (e) { return new Date().getHours() >= STUDY_CLOSE_H; } };
+window.STUDY_ISSCHOOL = a => !!(a && (a.school || (a.data && (a.data.schoolDay || a.data.exact)) || /^📄 School/.test(a.title || '')));
+window.STUDY_TRYING = () => { try { return /[?&]try=1\b/.test(location.search) || !!sessionStorage.getItem('study-testday'); } catch (e) { return false; } };
+window.STUDY_STOP4 = a => STUDY_PAST4() && !STUDY_TRYING() && !STUDY_ISSCHOOL(a);
+/* Dec 5, 2026 (Dylan: "a 'disable' toggle… if I toggle disable it goes off his screen"): fix-ups a grown-up turned off on the Today page.
+   study state "fixoff" (localStorage study-fixoff) = { <item id>: when }. Ids carry their day (fixup-auto-2026-12-07), so it's per day. */
+window.STUDY_FIXOFF = () => { try { return JSON.parse(localStorage.getItem('study-fixoff') || '{}') || {}; } catch (e) { return {}; } };
 /* The Study: shared bits for every page (Nov 20, 2026, Dylan's Study revamp).
    Loaded by index.html, spell.html, do.html, fixup.html and chores.html, right after listen.js.
 

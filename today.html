@@ -65,6 +65,13 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
 .lpanel { margin-top: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .lpanel .big { font: 700 34px Fredoka, sans-serif; }
 .empty { padding: 18px; color: var(--muted); }
+/* Dec 5: grades by subject, fix-up switches, what was left at 4:00 */
+.gtab { width: 100%; border-collapse: collapse; } .gtab th, .gtab td { padding: 9px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+.gtab th { font: 600 14px Fredoka, sans-serif; color: var(--muted); } .gtab td.g { font: 700 18px Fredoka, sans-serif; white-space: nowrap; }
+.gtab tr.all td { background: #142744; } .gtab small { color: var(--muted); font-size: 13px; display: block; }
+.fx { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); } .fx .bd { flex: 1; min-width: 0; } .fx .bd p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.fx.off .bd b { text-decoration: line-through; opacity: .6; } .fx .btn.on { background: var(--bad-bg); border-color: var(--bad); }
+.cl { padding: 10px 14px; } .cl ul { margin: 6px 0 0; padding-left: 20px; } .cl li { margin: 3px 0; } .cl .big { font: 700 22px Fredoka, sans-serif; }
 .err { color: var(--try); }
 /* Nov 30, 2026 (Dylan: "parent review should just be drop downs under Today"): tap a finished row to see its Parent Review card here */
 .row[data-rv] { cursor: pointer; } .row[data-rv] .bd b::after { content: '  ▾ details'; font: 600 13px Fredoka, sans-serif; color: var(--muted); }
@@ -94,6 +101,9 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
   <div class="tiles" id="tiles"></div>
   <div class="cols">
     <div class="main-col">
+      <section class="card" id="closeCard" hidden><h3>⏰ When his day closed at 4:00</h3><div id="closeBox"></div></section>
+      <section class="card"><h3>📊 Grades by subject</h3><div id="gradesBox"><p class="empty">Loading…</p></div></section>
+      <section class="card" id="fixCard" hidden><h3>🛠️ Fix-ups on his day</h3><div id="fixBox"></div></section>
       <section class="card"><h3>His day, in order</h3><div id="timeline"><p class="empty">Loading…</p></div></section>
     </div>
     <div class="side-col">
@@ -105,7 +115,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     </div>
   </div>
 </main>
-<script src="study-ui.js?v=11"></script>
+<script src="study-ui.js?v=12"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -115,6 +125,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const ymd = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 const timeOf = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const LS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+let OFF = {}, SHEETS = [];
 let sb = null, day = ymd(Date.now()), voiceKeys = new Set(), uiState = {}, rows = { bugs: [] };
 try { const q = new URLSearchParams(location.search).get('d'); if (/^\d{4}-\d{2}-\d{2}$/.test(q || '')) day = q; } catch (e) { }
 
@@ -135,15 +146,19 @@ async function loadDay() {
   $('dayTitle').textContent = day === ymd(Date.now()) ? `Today · ${from.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}` : from.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   $('nextDay').disabled = day >= ymd(Date.now());
   try {
-    const [{ data: logs, error }, { data: dayRow }, { data: state }] = await Promise.all([
+    const [{ data: logs, error }, { data: dayRow }, { data: state }, { data: monthRows }] = await Promise.all([
       client().from('study_log').select('key,kind,t,data').in('kind', ['sheet', 'fixup', 'check', 'bug', 'help']).gte('t', from.toISOString()).lt('t', to.toISOString()).order('t'),
       client().from('study_log').select('data').eq('key', 'day:' + day).maybeSingle(),
-      client().from('study_state').select('key,data').in('key', ['points', 'ui', 'sightbank'])
+      client().from('study_state').select('key,data').in('key', ['points', 'ui', 'sightbank', 'sheets', 'fixoff']),
+      // Dec 5: this month's results (just the parts the grades need) for the month column
+      client().from('study_log').select('kind,t,tool:data->>tool,aid:data->>aid,cid:data->>cid,title:data->>title,grade:data->grade,right:data->right,of:data->of,school:data->school,testing:data->testing,results:data->results').in('kind', ['sheet', 'fixup', 'check']).gte('t', new Date(from.getFullYear(), from.getMonth(), 1).toISOString()).lt('t', to.toISOString())
     ]);
     if (error) throw error;
     const S = Object.fromEntries((state || []).map(r => [r.key, r.data]));
     uiState = S.ui || {}; renderVersion();
+    OFF = S.fixoff || {}; SHEETS = (S.sheets && S.sheets.list) || [];
     draw(logs || [], (dayRow && dayRow.data) || null, S);
+    try { drawExtras(logs || [], (dayRow && dayRow.data) || null, monthRows || []); } catch (x) { console.warn('extras', x); }
   } catch (e) { $('loadErr').hidden = false; $('loadErr').textContent = 'Couldn’t reach the Study database right now. Try ↻ Refresh.'; console.warn(e); }
 }
 let drawnDay = '';
@@ -169,7 +184,7 @@ window.addEventListener('message', e => {
 function draw(logs, agenda, S) {
   const by = k => logs.filter(r => r.kind === k).map(r => ({ ...r.data, _t: new Date(r.t).getTime(), _key: r.key }));
   const sheets = by('sheet').filter(r => !r.testing), fixups = by('fixup'), checks = by('check'), bugs = by('bug').filter(b => !b.testing), help = by('help').filter(h => !h.testing);
-  const items = (agenda && agenda.items) || [];
+  const items = ((agenda && agenda.items) || []).filter(it => !OFF[it.id]);   // Dec 5: disabled fix-ups aren't on his day
   const resultFor = it => it.tool === 'check' ? checks.at(-1) : [...sheets.filter(r => r.aid === it.id), ...fixups.filter(f => f.cid === it.id)].sort((a, b) => b._t - a._t)[0];
   const out = [];
   // finished work (in the order he did it)
@@ -214,6 +229,100 @@ document.addEventListener('click', async e => {
   f.disabled = true;
   const { error } = await client().from('study_log').upsert({ key: 'bug:' + b.id, kind: 'bug', t: new Date(b.t).toISOString(), data: rec });
   if (!error) { try { const L = JSON.parse(LS('study-bugs-fixed') || '{}'); L[b.id] = fixed; localStorage.setItem('study-bugs-fixed', JSON.stringify(L)); } catch (x) { } }
+  loadDay();
+});
+
+/* ---------- Dec 5, 2026 (Dylan) ----------
+   📊 "his stats per class on his day… ELA grade, phonics grade, math grade etc… per day but overall from the work what the grade would be":
+      each subject's grade = the average of each thing's FIRST try that day (redos don't change it; things with no score, like Gym Time,
+      aren't counted). Overall = every graded thing that day, each counted once. The month column is the same, for the month so far.
+   ⏰ "if he gets locked out I want something to tell me how much progress he had left": after 4:00 PM, what was done, what was left,
+      and anything stopped partway (how many parts he got through).
+   🛠️ "a disable toggle… all his fix ups that automatically show up there… if I toggle disable it goes off his screen": study state
+      "fixoff". His iPad checks about once a minute. Today only (once he's finished one, it stays). */
+const SUBJECTS = [   // the same subjects as his start screen (spell.html KID_CLASSES)
+  ['ELA', '📖', ['question', 'letter', 'lines', 'sort', 'respond', 'compare', 'puppets', 'magazine']],
+  ['Phonics', '🔤', ['spellq', 'sight', 'master', 'mtest', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'syllables', 'warmup', 'check']],
+  ['Math', '🔢', ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton', 'make10', 'money', 'time']],
+  ['Science', '🔬', ['weather', 'seasons', 'seacycle', 'quiz', 'raingauge', 'raindraw', 'relearn']],
+  ['Social Studies', '🌎', ['pledge']]
+];
+const subjectOf = (kind, tool) => kind === 'check' || kind === 'fixup' ? 'Phonics' : ((SUBJECTS.find(s => s[2].includes(tool)) || [])[0] || 'More');
+const isSchool = it => { const a = SHEETS.find(x => x.id === it.id) || it; return !!(a.school || (a.data && (a.data.schoolDay || a.data.exact)) || /^📄 School/.test(a.title || '')); };
+const isFix = it => ['fixup', 'fixit', 'relearn'].includes(it.tool) || /^(mathfix-|fixup-auto-|relearn-auto-|fixit-auto-)/.test(it.id || '') || !!it.extra;
+const letterPct = p => `${letterOf(p)} (${p}%)`;
+// one graded thing per assignment: its first try
+function firstTries(list) {
+  const by = new Map();
+  list.forEach(r => {
+    if (r.testing) return;
+    let pct = null;
+    if (r.kind === 'check') { const res = r.results || []; if (res.length) pct = pctOf(res.filter(z => z.ok).length, res.length); }
+    else if (r.grade && r.grade.pct != null) pct = +r.grade.pct;
+    else if (+r.of > 0) pct = pctOf(+r.right || 0, +r.of);
+    if (pct == null || isNaN(pct)) return;
+    const key = (r.kind === 'check' ? 'check' : r.kind === 'fixup' ? (r.cid || r.id || r.t) : (r.aid || r.id || r.t)) + '|' + ymd(r.t);
+    const cur = by.get(key); if (!cur || r.t < cur.t) by.set(key, { t: r.t, pct, subj: subjectOf(r.kind, r.tool), title: r.kind === 'check' ? '📝 Sight word check' : r.title || (r.kind === 'fixup' ? 'Spelling Fix-Up' : r.tool) });
+  });
+  return [...by.values()];
+}
+function avgBy(xs) { const out = {}; xs.forEach(x => { (out[x.subj] = out[x.subj] || []).push(x.pct); }); return out; }
+const mean = a => a && a.length ? Math.round(a.reduce((s, v) => s + v, 0) / a.length) : null;
+function drawExtras(logs, agenda, monthRows) {
+  const td = day === ymd(Date.now());
+  const dayRes = logs.filter(r => ['sheet', 'fixup', 'check'].includes(r.kind)).map(r => ({ ...r.data, kind: r.kind, t: r.data.t || new Date(r.t).getTime() }));
+  const monRes = monthRows.map(r => ({ ...r, t: new Date(r.t).getTime() }));
+  const D = firstTries(dayRes), M = firstTries(monRes), dA = avgBy(D), mA = avgBy(M);
+  const names = [...SUBJECTS.map(s => s[0]), 'More'].filter(n => dA[n] || mA[n]);
+  const icon = n => (SUBJECTS.find(s => s[0] === n) || [, '📁'])[1];
+  const cell = (arr) => { const m = mean(arr); return m == null ? '<td class="g" style="color:var(--muted)">—</td>' : `<td class="g" style="color:var(--${m >= 80 ? 'good' : m >= 60 ? 'try' : 'bad'})">${letterPct(m)}<small>${arr.length} graded</small></td>`; };
+  const monthName = new Date(day + 'T12:00').toLocaleDateString(undefined, { month: 'long' });
+  $('gradesBox').innerHTML = names.length ? `<table class="gtab"><tr><th>Subject</th><th>${td ? 'Today' : 'That day'}</th><th>${esc(monthName)} so far</th></tr>
+    ${names.map(n => `<tr><td>${icon(n)} ${esc(n)}${dA[n] ? `<small>${esc(D.filter(x => x.subj === n).map(x => `${x.title.replace(/^📄\s*/, '')} ${x.pct}%`).join(' · '))}</small>` : ''}</td>${cell(dA[n])}${cell(mA[n])}</tr>`).join('')}
+    <tr class="all"><td><b>⭐ Overall</b><small>every graded thing, first try, counted once</small></td>${cell(D.map(x => x.pct))}${cell(M.map(x => x.pct))}</tr></table>`
+    : '<p class="empty">No graded work yet.</p>';
+
+  // ⏰ what was left when it closed
+  const items = ((agenda && agenda.items) || []).filter(it => !OFF[it.id]);
+  const done = it => it.id === 'check' ? dayRes.some(r => r.kind === 'check') : dayRes.some(r => (r.aid || r.cid) === it.id);
+  const stopped = dayRes.filter(r => r.stopped4 || (r.extra && r.extra.stopped4));
+  const past = !td || (window.STUDY_PAST4 && STUDY_PAST4());
+  const left = items.filter(it => !done(it)), leftSchool = left.filter(isSchool), leftShut = left.filter(it => !isSchool(it));
+  $('closeCard').hidden = !(past && new Date(day + 'T12:00').getDay() % 6 && items.length && (left.length || stopped.length));
+  if (!$('closeCard').hidden) {
+    const nDone = items.length - left.length, pctDone = pctOf(nDone, items.length);
+    const stopLine = r => { const x = r.extra || r, pd = x.partsDone, pt = x.partsTotal; return `<li>${esc(r.title || r.from || 'Spelling Fix-Up')}: stopped after ${pd && pt ? `part ${pd} of ${pt}` : 'a part'}${r.grade && r.grade.letter ? ` · ${esc(r.grade.letter)} (${r.grade.pct}%) on what he did` : ''}</li>`; };
+    $('closeBox').innerHTML = `<div class="cl"><div class="big">${nDone} of ${items.length} done (${pctDone}%)</div>
+      ${leftShut.length ? `<p><b>Closed at 4:00, not done (${leftShut.length}):</b></p><ul>${leftShut.map(it => `<li>${esc(it.title || it.tool)}</li>`).join('')}</ul>` : ''}
+      ${stopped.length ? `<p><b>Stopped partway at 4:00 (${stopped.length}):</b></p><ul>${stopped.map(stopLine).join('')}</ul>` : ''}
+      ${leftSchool.length ? `<p><b>School work still open${td ? ' (he still has to do these)' : ' (not done)'} (${leftSchool.length}):</b></p><ul>${leftSchool.map(it => `<li>${esc(it.title || it.tool)}</li>`).join('')}</ul>` : ''}</div>`;
+  }
+
+  // 🛠️ fix-ups: disable / turn back on (today only)
+  $('fixCard').hidden = !td;
+  if (!td) return;
+  const list = [];
+  const add = (id, title, sub) => { if (!list.some(x => x.id === id)) list.push({ id, title, sub }); };
+  ((agenda && agenda.items) || []).filter(isFix).forEach(it => add(it.id, it.title || it.tool, 'On his day'));
+  SHEETS.filter(a => isFix(a) && (a.day || ymd(a.at || 0)) === day).forEach(a => add(a.id, a.title, 'Added for today'));
+  add(`fixup-auto-${day}`, '✏️ Spelling Fix-Up', 'Adds itself when he has misspelled words to fix');
+  add(`relearn-auto-${day}`, '🧠 Let’s learn it again', 'Adds itself when he misses quiz questions');
+  $('fixBox').innerHTML = `<p class="help" style="margin:0 0 6px">Disable takes it off his screen today (his iPad catches up within about a minute). Turn it back on any time today.</p>` + list.map(x => {
+    const fin = dayRes.find(r => (r.aid || r.cid) === x.id), off = !!OFF[x.id];
+    return `<div class="fx${off ? ' off' : ''}"><div class="bd"><b>${esc(x.title)}</b><p>${fin ? `✓ Done${fin.grade && fin.grade.letter ? `: ${esc(fin.grade.letter)} (${fin.grade.pct}%)` : ''}` : off ? 'Disabled: not on his screen' : esc(x.sub)}</p></div>${fin ? '' : `<button type="button" class="btn${off ? '' : ' on'}" data-fixoff="${esc(x.id)}">${off ? '↺ Turn back on' : '⛔ Disable'}</button>`}</div>`;
+  }).join('');
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-fixoff]'); if (!b) return;
+  b.disabled = true; b.textContent = 'Saving…';
+  try {
+    const { data: cur } = await client().from('study_state').select('data').eq('key', 'fixoff').maybeSingle();
+    const next = { ...((cur && cur.data) || {}) }, id = b.dataset.fixoff, cut = Date.now() - 14 * 864e5;
+    if (next[id]) delete next[id]; else next[id] = { day, t: Date.now() };
+    Object.keys(next).forEach(k => { if (!next[k] || (next[k].t || 0) < cut) delete next[k]; });   // keep two weeks
+    const { error } = await client().from('study_state').upsert({ key: 'fixoff', data: next, updated_at: new Date().toISOString() });
+    if (error) throw error;
+  } catch (x) { b.textContent = 'Couldn’t save. Try again.'; b.disabled = false; return; }
   loadDay();
 });
 
