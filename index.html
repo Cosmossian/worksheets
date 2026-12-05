@@ -428,7 +428,7 @@ body.wsv2 .classes, body.wsv2 .folders, body.wsv2 .tabs { display: none !importa
   </div>
 </main>
 <script src="misspell.js?v=1"></script>
-<script src="study-ui.js?v=13"></script>
+<script src="study-ui.js?v=14"></script>
 <script src="v2.js?v=11"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -1408,7 +1408,7 @@ async function openDay(ds) {
   const sb = await studySession();
   if (!sb) { list.innerHTML = '<p class="help">Sign in first to see his day.</p>'; return; }
   try {
-    const { data: st } = await sb.from('study_state').select('key,data').in('key', ['daily', 'sheets', 'spellq', 'sightbank', 'points', 'profile', 'chores', 'routines', 'skills', 'reading', 'settings']);
+    const { data: st } = await sb.from('study_state').select('key,data').in('key', ['daily', 'sheets', 'spellq', 'sightbank', 'points', 'profile', 'chores', 'routines', 'skills', 'reading', 'settings', 'chorekid']);
     const S = Object.fromEntries((st || []).map(r => [r.key, r.data]));
     const { data: fo } = await sb.from('study_state').select('data').eq('key', 'fixoff').maybeSingle(); const OFF = (fo && fo.data) || {};   // Dec 5: fix-ups turned off on the Today page
     const { data: logs } = await sb.from('study_log').select('kind,t,data').neq('kind', 'bugsnap').gte('t', new Date(Date.parse(addDays(ds < td ? ds : td, -31) + 'T00:00:00')).toISOString());
@@ -1542,8 +1542,9 @@ async function openDay(ds) {
       const td = ds, on = c => (c.from || '') <= td && (!c.to || td <= c.to), mk = td.slice(0, 7);
       const daily = ch.chores.filter(c => c.kind === 'daily' && on(c)), mt = (ch.marks || {})[td] || {};
       const done = daily.filter(c => mt[c.id] && mt[c.id].s === 'ok').length, xd = daily.filter(c => mt[c.id] && mt[c.id].s === 'x').length;
+      const kd = ((S.chorekid || {})[td]) || {}, said = daily.filter(c => kd[c.id] && !(mt[c.id] && (mt[c.id].at || 0) >= (kd[c.id].at || 0))).length;   // Dec 5: he tapped ✋ I did it, not checked yet
       const xs = Object.keys(ch.marks || {}).filter(s => s.slice(0, 7) === mk).reduce((n, s) => n + Object.values(ch.marks[s]).filter(m => m && m.s === 'x').length, 0), lim = ch.limit || 8;
-      items.push({ stage: 9, title: `🧹 Chores${isToday ? ' today' : ''} · ${daily.length}`, sub: `${esc(daily.map(c => c.name).join(', '))}<br>X’s this month: ${xs} of ${lim}${xs >= lim ? ` (no ${esc(ch.reward)} this month)` : ''}`, st: `${done} ✓${xd ? ` · ${xd} ✗` : ''} · ${daily.length - done - xd} not marked`, ok: done + xd === daily.length, acts: '<button class="btn btn-small" data-goto="chores">Check off chores</button>' });
+      items.push({ stage: 9, title: `🧹 Chores${isToday ? ' today' : ''} · ${daily.length}`, sub: `${esc(daily.map(c => c.name).join(', '))}<br>X’s this month: ${xs} of ${lim}${xs >= lim ? ` (no ${esc(ch.reward)} this month)` : ''}`, st: `${done} ✓${xd ? ` · ${xd} ✗` : ''}${said ? ` · 🙋 ${said} to check` : ''} · ${daily.length - done - xd} not marked`, ok: done + xd === daily.length, acts: '<button class="btn btn-small" data-goto="chores">Check off chores</button>' });
     }
     { // Dec 1: 📚 Reading Stars (reading.html): extra, never counted
       const rl = S.reading && S.reading.log ? Object.values(S.reading.log).filter(e => e && !e.del && !e.again) : [];

@@ -77,6 +77,12 @@ table.grid { border-collapse: separate; border-spacing: 4px; width: 100%; min-wi
 .cellb.ok { background: var(--good-bg); border-color: var(--good); color: var(--good); }
 .cellb.x { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
 .cellb.wait { border-style: dashed; color: var(--try); font-size: 16px; }
+/* Dec 5: he tapped "I did it", waiting for a grown-up to check */
+.cellb.said { background: #33270C; border-color: var(--try); color: var(--try); font-size: 18px; }
+.kcheck { border-color: var(--try); } .kcheck h2 { color: var(--try); }
+.kc-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); } .kc-row .nm { flex: 1; min-width: 160px; } .kc-row .nm small { display: block; color: var(--muted); }
+.kidchore.said { border-color: var(--try); } .kidchore.said .st { color: var(--try); }
+.kidchore .did { font: 700 18px Fredoka, sans-serif; background: var(--good-bg); color: var(--good); border: 2px solid var(--good); border-radius: 14px; padding: 8px 14px; cursor: pointer; }
 .cellb.future, .cellb.off { opacity: .35; cursor: default; }
 .cellb.off { border-style: dotted; background: transparent; }
 .cellb small { font: 600 10px Fredoka, sans-serif; display: block; line-height: 1; margin-top: -6px; }
@@ -141,6 +147,7 @@ details.edit summary { cursor: pointer; font: 700 18px Fredoka, sans-serif; }
 
 <!-- Grown-ups: check chores off, see the month -->
 <main id="parent" hidden>
+  <section class="card kcheck" id="pCheck" hidden></section>
   <section class="card reward" id="pReward"></section>
   <section class="card">
     <div class="weekhead">
@@ -176,7 +183,7 @@ details.edit summary { cursor: pointer; font: 700 18px Fredoka, sans-serif; }
   </section>
 </main>
 
-<!-- His device: just looking -->
+<!-- His device: he taps ✋ I did it!, a grown-up checks (Dec 5) -->
 <main id="kid" class="kid" hidden>
   <div class="kidtop"><h1>🧹 My Chores</h1><button type="button" class="btn" data-href="spell.html">My Agenda</button></div>
   <section class="card reward" id="kReward"></section>
@@ -188,7 +195,7 @@ details.edit summary { cursor: pointer; font: 700 18px Fredoka, sans-serif; }
 <div class="menu" id="menu" hidden></div>
 
 <script src="listen.js?v=5"></script>
-<script src="study-ui.js?v=13"></script>
+<script src="study-ui.js?v=14"></script>
 <script src="v2.js?v=11"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -232,6 +239,14 @@ const SEED = () => ({ reward: 'Fortnite Crew Pass', limit: 8, setAt: 0, marks: {
   { id: 'trash', name: 'Empty bathroom trash', icon: '🗑️', kind: 'weekly', pts: 5, from: START }
 ] });
 let C = lsGet(LS) || null;   // the chart (cached on this device)
+/* Dec 5, 2026 (Dylan: "make it possible for him to check off his chores as well. If a child does it then let's do a parent check on our
+   screen. So mark it as done but put a thing for the parents to check"): his "✋ I did it!" goes in study state "chorekid"
+   { <day>: { <chore id>: { at } } } (his login can't change the chart itself). He sees "Done! ⏳ Mom or Dad will check". The grown-up
+   screen shows 🙋 in the box and a "He says these are done" list at the top; ✓ / ✗ there is the real mark (points and X's only count
+   the grown-up's mark). */
+const KKEY = 'chorekid', KLS = 'study-chorekid';
+let K = lsGet(KLS) || {};
+const saidAt = (s, id) => { const k = K[s] && K[s][id]; if (!k) return null; const m = markAt(s, id); return m && (m.at || 0) >= (k.at || 0) ? null : k; };   // a grown-up's mark after it settles it
 let sb = null, me = '', role = null, pending = false, saving = false;
 window.LISTEN_ON = () => role === 'kid';   // listen.js (Nov 18): no tapping while a chore is read out loud, on his login only
 const view = { week: sundayOf(todayS()), month: monthKey(todayS()) };
@@ -280,6 +295,7 @@ async function pull() {
   if (error) throw error;
   const remote = data && data.data && data.data.chores ? data.data : null;
   C = pending ? merge(remote, C) : (remote || C);
+  try { const { data: kd } = await sb.from('study_state').select('data').eq('key', KKEY).maybeSingle(); K = (kd && kd.data) || {}; lsSet(KLS, K); } catch (e) { }
   if (!C) { C = SEED(); if (role === 'grownup') { pending = true; queueSave(0); } }
   lsSet(LS, C);
 }
@@ -306,7 +322,8 @@ window.addEventListener('online', () => { if (pending) save(); });
 function status(t, bad) { const el = $('saveStatus'); if (el) { el.textContent = t; el.classList.toggle('bad', !!bad); } }
 function setMark(s, id, v, why) {
   C.marks[s] = C.marks[s] || {};
-  C.marks[s][id] = { s: v, why: v === 'x' ? why : undefined, at: Date.now(), by: me };
+  const said = v && saidAt(s, id);
+  C.marks[s][id] = { s: v, why: v === 'x' ? why : undefined, at: Date.now(), by: me, ...(said ? { kidSaid: said.at } : {}) };
   queueSave(); render();
 }
 
@@ -333,8 +350,9 @@ function renderParent() {
     if (!activeOn(c, s)) return `<button class="cellb off" disabled aria-label="${esc(c.name)} wasn’t a chore then"></button>`;
     const m = markAt(s, c.id), future = c.kind === 'weekly' ? sundayOf(s) > t : s > t;
     if (future) return `<button class="cellb future" disabled aria-label="${esc(c.name)}, ${esc(label)}: not yet"></button>`;
-    const cls = m ? m.s : s < t && (c.kind === 'daily' || s < t) ? 'wait' : '';
-    const txt = m ? (m.s === 'ok' ? '✓' : `✗<small>${m.why === 'wrong' ? 'not right' : ''}</small>`) : cls === 'wait' ? '?' : '';
+    const said = saidAt(s, c.id);
+    const cls = said ? 'said' : m ? m.s : s < t && (c.kind === 'daily' || s < t) ? 'wait' : '';
+    const txt = said ? '🙋' : m ? (m.s === 'ok' ? '✓' : `✗<small>${m.why === 'wrong' ? 'not right' : ''}</small>`) : cls === 'wait' ? '?' : '';
     return `<button class="cellb ${cls}" data-s="${s}" data-id="${esc(c.id)}" aria-label="${esc(c.name)}, ${esc(label)}: ${m ? (m.s === 'ok' ? 'done' : whyText(m)) : 'not marked'}">${txt}</button>`;
   };
   const daily = C.chores.filter(c => c.kind === 'daily' && days.some(s => activeOn(c, s)));
@@ -344,6 +362,13 @@ function renderParent() {
   if (weekly.length) h += `<tr><th colspan="8" style="text-align:left;padding-top:10px">Weekly · due Saturday night (${short(sat)})</th></tr>` +
     weekly.map(c => `<tr><td class="name"><span class="ic">${esc(c.icon)}</span>${esc(c.name)}</td><td colspan="2" class="wk-cell">${cell(c, sat, 'week of ' + short(sun))}</td><td colspan="5" class="pts" style="text-align:left">${c.pts} points</td></tr>`).join('');
   $('grid').innerHTML = h;
+  // 🙋 he says these are done: check them (any day still waiting, newest first)
+  const waits = [];
+  Object.keys(K).sort().reverse().forEach(s => Object.keys(K[s] || {}).forEach(id => { if (saidAt(s, id) && C.chores.some(c => c.id === id)) waits.push({ s, id, at: K[s][id].at }); }));
+  $('pCheck').hidden = !waits.length;
+  $('pCheck').innerHTML = waits.length ? `<h2>🙋 He says ${waits.length === 1 ? 'this is' : 'these are'} done. Check ${waits.length === 1 ? 'it' : 'them'}:</h2>` + waits.map(w => { const c = choreById(w.id);
+    return `<div class="kc-row"><span class="nm"><b>${esc(c.icon)} ${esc(c.name)}</b><small>${esc(c.kind === 'weekly' ? 'week of ' + short(sundayOf(w.s)) : dayName(w.s))} · he tapped it at ${esc(new Date(w.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</small></span>
+      <button class="btn small m-ok" data-kc="ok" data-s="${w.s}" data-id="${esc(w.id)}">✓ Done</button><button class="btn small m-x" data-kc="x" data-why="not" data-s="${w.s}" data-id="${esc(w.id)}">✗ Not done</button><button class="btn small m-x" data-kc="x" data-why="wrong" data-s="${w.s}" data-id="${esc(w.id)}">✗ Not done right</button></div>`; }).join('') : '';
   $('allToday').hidden = !(t >= sun && t <= sat);
   const w = weekStats(sun);
   $('weekTotals').innerHTML = `<div>Daily points <b>${w.dEarn}</b> / ${w.dPos}</div><div>Weekly points <b>${w.wEarn}</b> / ${w.wPos}</div><div>Total <b>${w.dEarn + w.wEarn}</b> / ${w.dPos + w.wPos}</div><div style="color:${w.xs ? 'var(--bad)' : 'var(--good)'}">X’s this week <b>${w.xs}</b></div>${w.open ? `<div style="color:var(--try)">Not marked yet <b>${w.open}</b></div>` : ''}`;
@@ -369,7 +394,7 @@ let menuFor = null;
 function openMenu(btn) {
   const s = btn.dataset.s, c = choreById(btn.dataset.id), m = markAt(s, c.id), menu = $('menu');
   menuFor = { s, id: c.id };
-  menu.innerHTML = `<div class="t">${esc(c.icon)} ${esc(c.name)} · ${esc(c.kind === 'weekly' ? 'week of ' + short(sundayOf(s)) : dayName(s))}</div>
+  menu.innerHTML = `<div class="t">${esc(c.icon)} ${esc(c.name)} · ${esc(c.kind === 'weekly' ? 'week of ' + short(sundayOf(s)) : dayName(s))}${saidAt(s, c.id) ? '<br>🙋 He says he did it' : ''}</div>
     <button class="btn m-ok" data-v="ok">✓ Done</button><button class="btn m-x" data-v="x" data-why="not">✗ Not done</button><button class="btn m-x" data-v="x" data-why="wrong">✗ Not done right</button>${m ? '<button class="btn" data-v="clear">Clear this box</button>' : ''}`;
   menu.hidden = false;
   const r = btn.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
@@ -386,6 +411,7 @@ $('menu').addEventListener('click', e => {
 document.addEventListener('click', e => { if (!$('menu').hidden && !e.target.closest('#menu') && !e.target.closest('.cellb')) closeMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 $('grid').addEventListener('click', e => { const b = e.target.closest('.cellb[data-s]'); if (b) openMenu(b); });
+$('pCheck').addEventListener('click', e => { const b = e.target.closest('[data-kc]'); if (b) setMark(b.dataset.s, b.dataset.id, b.dataset.kc, b.dataset.why); });
 $('allToday').onclick = () => {
   const t = todayS(), left = C.chores.filter(c => c.kind === 'daily' && activeOn(c, t) && !markAt(t, c.id));
   if (!left.length) return status('Everything today is already marked.');
@@ -436,10 +462,10 @@ $('saveChores').onclick = () => {
 function renderKid() {
   const rw = rewardHtml(true); $('kReward').className = 'card reward ' + rw.cls; $('kReward').innerHTML = rw.html;
   const t = todayS(), sat = satOf(t);
-  const row = (c, s) => { const m = markAt(s, c.id);
-    const st = m ? (m.s === 'ok' ? '✓ Done!' : `✗<small>${whyText(m)}</small>`) : `<small>${c.kind === 'weekly' ? 'by Saturday night' : 'Mom or Dad will check'}</small>`;
-    const spoken = `${c.name}. ${m ? (m.s === 'ok' ? 'Done!' : whyText(m)) : c.kind === 'weekly' ? 'Do it by Saturday night.' : 'Mom or Dad will check it.'}`;
-    return `<div class="kidchore ${m ? m.s : ''}"><span class="ic">${esc(c.icon)}</span><span class="nm">${esc(c.name)}</span><span class="st">${st}</span><button class="say" data-say="${esc(spoken)}" aria-label="Hear it">🔊</button></div>`; };
+  const row = (c, s) => { const said = saidAt(s, c.id), m = said ? null : markAt(s, c.id);
+    const st = said ? '✓ Done!<small>⏳ Mom or Dad will check</small>' : m ? (m.s === 'ok' ? '✓ Done!' : `✗<small>${whyText(m)}</small>`) : `<button type="button" class="did" data-did="${esc(c.id)}" data-s="${s}">✋ I did it!</button>`;
+    const spoken = `${c.name}. ${said ? 'Done! Mom or Dad will check it.' : m ? (m.s === 'ok' ? 'Done!' : whyText(m)) : c.kind === 'weekly' ? 'Do it by Saturday night. Then tap I did it.' : 'When you finish, tap I did it.'}`;
+    return `<div class="kidchore ${said ? 'said' : m ? m.s : ''}"><span class="ic">${esc(c.icon)}</span><span class="nm">${esc(c.name)}</span><span class="st">${st}</span><button class="say" data-say="${esc(spoken)}" aria-label="Hear it">🔊</button></div>`; };
   $('kTodayH').textContent = `Today · ${toDate(t).toLocaleDateString(undefined, { weekday: 'long' })}`;
   const daily = C.chores.filter(c => c.kind === 'daily' && activeOn(c, t)), weekly = C.chores.filter(c => c.kind === 'weekly' && activeOn(c, sat));
   $('kToday').innerHTML = daily.map(c => row(c, t)).join('') || '<p class="help">No chores today.</p>';
@@ -447,6 +473,20 @@ function renderKid() {
   const w = weekStats(sundayOf(t));
   $('kTotals').innerHTML = `<div>⭐ Points this week <b>${w.dEarn + w.wEarn}</b> / ${w.dPos + w.wPos}</div>`;
 }
+// his "✋ I did it!": saved to chorekid (fetched first, so two taps on two devices don't wipe each other)
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-did]'); if (!b || role !== 'kid' || !sb) return;
+  const s = b.dataset.s, id = b.dataset.did; b.disabled = true; b.textContent = 'Saving…';
+  try {
+    const { data } = await sb.from('study_state').select('data').eq('key', KKEY).maybeSingle();
+    const next = { ...((data && data.data) || {}) }; next[s] = { ...(next[s] || {}), [id]: { at: Date.now() } };
+    const cut = addDays(todayS(), -40); Object.keys(next).forEach(d => { if (d < cut) delete next[d]; });   // keep about a month
+    const r = await sb.from('study_state').upsert({ key: KKEY, data: next, updated_at: new Date().toISOString() });
+    if (r.error) throw r.error;
+    K = next; lsSet(KLS, K); render();
+    if ('speechSynthesis' in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance('Great job! Mom or Dad will check it.'); u.rate = 0.9; speechSynthesis.speak(u); }
+  } catch (x) { b.disabled = false; b.textContent = 'Try again'; }
+});
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-say]'); if (!b || !('speechSynthesis' in window)) return;
   speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(b.dataset.say); u.rate = 0.9; speechSynthesis.speak(u);

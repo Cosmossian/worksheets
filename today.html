@@ -99,6 +99,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
   </div>
   <p class="err" id="loadErr" hidden></p>
   <div class="tiles" id="tiles"></div>
+  <section class="card" id="openCard" hidden><h3>⏰ 4:00 close</h3><div id="openBox"></div></section>
   <div class="cols">
     <div class="main-col">
       <section class="card" id="closeCard" hidden><h3>⏰ When his day closed at 4:00</h3><div id="closeBox"></div></section>
@@ -115,7 +116,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     </div>
   </div>
 </main>
-<script src="study-ui.js?v=13"></script>
+<script src="study-ui.js?v=14"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -125,7 +126,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const ymd = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 const timeOf = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const LS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-let OFF = {}, SHEETS = [];
+let OFF = {}, SHEETS = [], OPEN4 = null;
 let sb = null, day = ymd(Date.now()), voiceKeys = new Set(), uiState = {}, rows = { bugs: [] };
 try { const q = new URLSearchParams(location.search).get('d'); if (/^\d{4}-\d{2}-\d{2}$/.test(q || '')) day = q; } catch (e) { }
 
@@ -149,14 +150,14 @@ async function loadDay() {
     const [{ data: logs, error }, { data: dayRow }, { data: state }, { data: monthRows }] = await Promise.all([
       client().from('study_log').select('key,kind,t,data').in('kind', ['sheet', 'fixup', 'check', 'bug', 'help']).gte('t', from.toISOString()).lt('t', to.toISOString()).order('t'),
       client().from('study_log').select('data').eq('key', 'day:' + day).maybeSingle(),
-      client().from('study_state').select('key,data').in('key', ['points', 'ui', 'sightbank', 'sheets', 'fixoff']),
+      client().from('study_state').select('key,data').in('key', ['points', 'ui', 'sightbank', 'sheets', 'fixoff', 'open4']),
       // Dec 5: this month's results (just the parts the grades need) for the month column
       client().from('study_log').select('kind,t,tool:data->>tool,aid:data->>aid,cid:data->>cid,title:data->>title,grade:data->grade,right:data->right,of:data->of,school:data->school,testing:data->testing,results:data->results,taps:data->taps').in('kind', ['sheet', 'fixup', 'check']).gte('t', new Date(from.getFullYear(), from.getMonth(), 1).toISOString()).lt('t', to.toISOString())
     ]);
     if (error) throw error;
     const S = Object.fromEntries((state || []).map(r => [r.key, r.data]));
     uiState = S.ui || {}; renderVersion();
-    OFF = S.fixoff || {}; SHEETS = (S.sheets && S.sheets.list) || [];
+    OFF = S.fixoff || {}; OPEN4 = S.open4 || null; SHEETS = (S.sheets && S.sheets.list) || [];
     draw(logs || [], (dayRow && dayRow.data) || null, S);
     try { drawExtras(logs || [], (dayRow && dayRow.data) || null, monthRows || []); } catch (x) { console.warn('extras', x); }
   } catch (e) { $('loadErr').hidden = false; $('loadErr').textContent = 'Couldn’t reach the Study database right now. Try ↻ Refresh.'; console.warn(e); }
@@ -312,6 +313,12 @@ function drawExtras(logs, agenda, monthRows) {
       ${leftSchool.length ? `<p><b>School work still open${td ? ' (he still has to do these)' : ' (not done)'} (${leftSchool.length}):</b></p><ul>${leftSchool.map(it => `<li>${esc(it.title || it.tool)}</li>`).join('')}</ul>` : ''}</div>`;
   }
 
+  // ⏰ Dec 5 (Dylan: "an override just in case on the daily disable at 4pm"): study state "open4" { day, until }
+  $('openCard').hidden = !td;
+  if (td) { const o = OPEN4 && OPEN4.day === day ? OPEN4 : null, at = h => h >= 24 ? 'all day' : `until ${h > 12 ? h - 12 : h}:00 ${h >= 12 ? 'PM' : 'AM'}`;
+    $('openBox').innerHTML = `<div class="fx"><div class="bd"><b>${o ? `🔓 Open ${at(+o.until)} today` : '🔒 Closes at 4:00 PM today'}</b><p>${o ? 'Only today. Tomorrow it closes at 4:00 again.' : 'Everything that isn’t school work locks at 4:00. Keep it open today if you need to.'}</p></div>
+      ${o ? '<button type="button" class="btn on" data-open4="0">Back to 4:00</button>' : '<button type="button" class="btn" data-open4="17">Until 5:00</button> <button type="button" class="btn" data-open4="18">Until 6:00</button> <button type="button" class="btn" data-open4="24">All day</button>'}</div>`; }
+
   // 🛠️ fix-ups: disable / turn back on (today only)
   $('fixCard').hidden = !td;
   if (!td) return;
@@ -326,6 +333,13 @@ function drawExtras(logs, agenda, monthRows) {
     return `<div class="fx${off ? ' off' : ''}"><div class="bd"><b>${esc(x.title)}</b><p>${fin ? `✓ Done${fin.grade && fin.grade.letter ? `: ${esc(fin.grade.letter)} (${fin.grade.pct}%)` : ''}` : off ? 'Disabled: not on his screen' : esc(x.sub)}</p></div>${fin ? '' : `<button type="button" class="btn${off ? '' : ' on'}" data-fixoff="${esc(x.id)}">${off ? '↺ Turn back on' : '⛔ Disable'}</button>`}</div>`;
   }).join('');
 }
+document.addEventListener('click', async e => {   // ⏰ keep his day open past 4:00 (today only)
+  const b = e.target.closest('[data-open4]'); if (!b) return;
+  b.disabled = true; const h = +b.dataset.open4;
+  const { error } = await client().from('study_state').upsert({ key: 'open4', data: h ? { day, until: h, t: Date.now() } : { day: '', until: 16, t: Date.now() }, updated_at: new Date().toISOString() });
+  if (error) { b.disabled = false; b.textContent = 'Couldn’t save. Try again.'; return; }
+  loadDay();
+});
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-fixoff]'); if (!b) return;
   b.disabled = true; b.textContent = 'Saving…';

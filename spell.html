@@ -604,7 +604,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <script src="listen.js?v=5"></script>
 <script src="misspell.js?v=1"></script>
 <script src="learnw.js?v=5"></script>
-<script src="study-ui.js?v=13"></script>
+<script src="study-ui.js?v=14"></script>
 <script src="v2.js?v=11"></script>
 <script src="music.js?v=1"></script>
 <script src="brainbreak.js?v=6"></script>
@@ -3525,7 +3525,7 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 const KID_DOMAIN = 'kids.thatonedrawer.com';   // usernames become <username>@kids.thatonedrawer.com behind the scenes (never emailed)
 const loginEmail = id => { id = id.trim().toLowerCase(); return id.includes('@') ? id : `${id}@${KID_DOMAIN}`; };
 const shownName = email => email.endsWith('@' + KID_DOMAIN) ? email.slice(0, -KID_DOMAIN.length - 1) : email;
-const SYNC = { 'study-traps': 'traps', 'study-wordfix': 'wordfix', 'sight-bank': 'sightbank', 'study-points': 'points', 'study-profile': 'profile', 'spell-queue': 'spellq', 'spell-daily': 'daily', 'spell-settings': 'settings', 'spell-sounds': 'sounds', 'spell-history': 'history', 'spell-recent': 'recent', 'study-sheets': 'sheets', 'study-chores': 'chores', 'study-routines': 'routines', 'study-skills': 'skills', 'study-ui': 'ui', 'study-reading': 'reading', 'study-fixoff': 'fixoff' };   // reading: 📚 Reading Stars (Dec 1; written only by reading.html)   // ui: which version his iPad shows, v1 or v2 (Nov 29; set on the grown-up's Today page, today.html)   // routines/skills: daily Money + Telling Time (Nov 28; dailyskills.js)   // sheets: on-screen worksheets assigned from the Worksheets page
+const SYNC = { 'study-traps': 'traps', 'study-wordfix': 'wordfix', 'sight-bank': 'sightbank', 'study-points': 'points', 'study-profile': 'profile', 'spell-queue': 'spellq', 'spell-daily': 'daily', 'spell-settings': 'settings', 'spell-sounds': 'sounds', 'spell-history': 'history', 'spell-recent': 'recent', 'study-sheets': 'sheets', 'study-chores': 'chores', 'study-routines': 'routines', 'study-skills': 'skills', 'study-ui': 'ui', 'study-reading': 'reading', 'study-fixoff': 'fixoff', 'study-open4': 'open4' };   // reading: 📚 Reading Stars (Dec 1; written only by reading.html)   // ui: which version his iPad shows, v1 or v2 (Nov 29; set on the grown-up's Today page, today.html)   // routines/skills: daily Money + Telling Time (Nov 28; dailyskills.js)   // sheets: on-screen worksheets assigned from the Worksheets page
 const cloud = { sb: null, user: null, role: null, pulling: false, timers: {} };
 const cloudMember = () => !!(cloud.sb && cloud.user && cloud.role);
 function cloudClient() {
