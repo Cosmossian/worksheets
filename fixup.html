@@ -191,8 +191,8 @@ body.kid #tod-nav .tod-home { pointer-events: none; }
 </head>
 <body>
 <script src="testclock.js?v=2"></script>
-<script src="listen.js?v=4"></script>
-<script src="study-ui.js?v=12"></script>
+<script src="listen.js?v=5"></script>
+<script src="study-ui.js?v=13"></script>
 <script src="v2.js?v=11"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
 <header class="app-header">
@@ -453,7 +453,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 let dcToken = 0;
 async function doubleCheck() {
   sayEpoch++; const my = ++dcToken, yes = $('confirmYes'), spans = [...$('confirmWord').querySelectorAll('.lbox:not(.sp)')];
-  $('confirmQ').textContent = 'Double-check your work!'; yes.disabled = true;
+  $('confirmQ').textContent = 'Double-check your work!'; yes.disabled = false;   // Dec 5 (Dylan): Yes works right away; tapping it early is noted (TAPS over)
   await Promise.race([fb('Double-check your work. Look at every letter.', 0.95), wait(2500)]);   // never wait on a voice that's slow to say it's done
   for (const s of spans) {
     if (my !== dcToken || $('confirm').hidden) return;
@@ -639,7 +639,7 @@ let onKey = null;   // the current part's letter handler
 let lockN = 0;
 function lockKeysFor(p) {
   const my = ++lockN, off = () => { if (my === lockN) document.body.classList.remove('keyswait'); };
-  document.body.classList.add('keyswait'); Promise.resolve(p).then(off, off); setTimeout(off, 25000); return p;
+  return p;   // Dec 5 (Dylan): keys aren't locked while the word is read any more (typing early is noted: TAPS over)
 }
 const keysLocked = () => document.body.classList.contains('keyswait');
 let keyUtt = null;

@@ -601,10 +601,10 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <div id="tryingMsg">🧪 Opening it for you to try…</div>
 <script>try { if (/[?&]tryid=/.test(location.search) || sessionStorage.getItem('study-testday-open')) { document.body.classList.add('trying'); setTimeout(() => document.body.classList.remove('trying'), 8000); } } catch (e) { }</script>
 <script src="testclock.js?v=2"></script>
-<script src="listen.js?v=4"></script>
+<script src="listen.js?v=5"></script>
 <script src="misspell.js?v=1"></script>
 <script src="learnw.js?v=5"></script>
-<script src="study-ui.js?v=12"></script>
+<script src="study-ui.js?v=13"></script>
 <script src="v2.js?v=11"></script>
 <script src="music.js?v=1"></script>
 <script src="brainbreak.js?v=6"></script>
@@ -1026,7 +1026,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 let dcToken = 0;
 async function doubleCheck() {
   sayEpoch++; const my = ++dcToken, yes = $('confirmYes'), spans = [...$('confirmWord').querySelectorAll('.lbox:not(.sp)')];
-  $('confirmQ').textContent = 'Double-check your work!'; yes.disabled = true;
+  $('confirmQ').textContent = 'Double-check your work!'; yes.disabled = false;   // Dec 5 (Dylan): Yes works right away; tapping it early is noted (TAPS over)
   await Promise.race([say('Double-check your work. Look at every letter.', 0.95), wait(2500)]);   // never wait on a voice that's slow to say it's done
   for (const s of spans) {
     if (my !== dcToken || $('confirm').hidden) return;
@@ -1253,7 +1253,7 @@ function agoText(ms) {
   const d = Math.round(h / 24);
   return d === 1 ? 'yesterday' : `${d} days ago`;
 }
-const COOL_MS = 1000;   // keys pause after a wrong letter, so he has to stop and listen
+const COOL_MS = 0;   // keys paused 1 s after a wrong letter, so he had to stop and listen. Dec 5 (Dylan): "slow down listen first then pick pauses disabled for now" (set back to 1000 to turn it on)
 
 function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); if (typeof cloudOnStore === 'function') cloudOnStore(k); } catch (e) { return null; } }
 let sounds = store('spell-sounds') || {};   // part key -> what to say instead ("say it like")
@@ -1912,11 +1912,11 @@ function press(ch, keyEl) {
     const box = document.querySelector('.lbox.cur'); if (box) { box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); }
     const now = Date.now();
     if (triedSet.has(ch)) { setMsg('You tried that one already. Listen, and try a different letter.', 'try'); playPart(plan.parts[plan.letters[pos].partIdx]); return; }
-    if (now - lastTry < COOL_MS + 400) { setMsg('Slow down. Listen first, then pick.', 'try'); return; }
+    if (COOL_MS > 0 && now - lastTry < COOL_MS + 400) { setMsg('Slow down. Listen first, then pick.', 'try'); return; }
     lastTry = now; tries++; stats.tries++; triedSet.add(ch);
     { const tr = trapAt(plan.letters.map(x => String(x.ch)).join(''), pos); if (tr) noteTrap(tr.id, plan.letters.map(x => String(x.ch)).join(''), 'Spelling Helper'); }   // Nov 30: mistake kinds
     const tk = document.querySelector(`.key[data-k="${ch}"]`); if (tk) tk.classList.add('tried');   // stays red until he gets this letter
-    $('keys').classList.add('cool'); setTimeout(() => $('keys').classList.remove('cool'), COOL_MS);
+    if (COOL_MS > 0) { $('keys').classList.add('cool'); setTimeout(() => $('keys').classList.remove('cool'), COOL_MS); }
     const unlockedNow = canHelp() && (level === 0 ? tries === needFirst() : tries === triesAtHelp + needStep());
     setMsg(unlockedNow && level < 3 ? 'Good try! Listen again. You can use Help me now if you need it.' : 'Close! Listen again and try another one.', 'try');
     updateHelpBtn(unlockedNow);
@@ -2731,7 +2731,7 @@ function keySay(ch) {
 let lockN = 0;
 function lockKeysFor(p) {
   const my = ++lockN, off = () => { if (my === lockN) document.body.classList.remove('keyswait'); };
-  document.body.classList.add('keyswait'); Promise.resolve(p).then(off, off); setTimeout(off, 25000); return p;
+  return p;   // Dec 5 (Dylan): keys aren't locked while the word is read any more (typing early is noted: TAPS over)
 }
 const keysLocked = () => document.body.classList.contains('keyswait');
 function typeLetter(ch) { if (!$('confirm').hidden || keysLocked()) return; if (typed.length < 24) { typed += ch; renderAnswer(); keySay(ch); } }
@@ -3021,15 +3021,15 @@ function tapsHtml(key) {
   const [kind, id] = String(key || '').split(':'); const src = { sheet: 'sheet-log', check: 'spell-check-log', fixup: 'fixup-log' }[kind];
   const x = src && allLog(src).find(r => String(r.id) === id), T = x && x.taps; if (!T || !T.length) return '';
   const tm = t => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
-  let lastP = null, n = 0, prevT = 0; const real = T.filter(r => !r.blocked).length, blk = T.length - real;
+  let lastP = null, n = 0, prevT = 0; const real = T.filter(r => !r.blocked).length, blk = T.length - real, over = T.filter(r => r.over && !r.blocked).length;   // Dec 5: over = he went ahead while it was still talking
   const rows = T.map(r => {
     const head = r.p !== lastP ? `<div class="tp-h">${esc(r.p || 'Start')}</div>` : ''; lastP = r.p;
     const gap = prevT ? (r.t - prevT) / 1000 : 0; prevT = r.t;
     const num = r.blocked ? '·' : ordinal(++n);
-    return `${head}<div class="tp${r.ok === 1 ? ' ok' : r.ok === 0 ? ' no' : ''}${r.blocked ? ' blk' : ''}${gap && gap < 0.8 && !r.blocked ? ' fast' : ''}"><span class="n">${num}</span><span class="tm">${esc(tm(r.t))}</span><span class="gap">${gap ? `+${gap < 10 ? gap.toFixed(1) : Math.round(gap)}s` : ''}</span><span class="w">${esc(r.w)}${r.q ? `<q>· ${esc(r.q)}</q>` : ''}</span></div>`;
+    return `${head}<div class="tp${r.ok === 1 ? ' ok' : r.ok === 0 ? ' no' : ''}${r.blocked ? ' blk' : ''}${gap && gap < 0.8 && !r.blocked ? ' fast' : ''}"><span class="n">${num}</span><span class="tm">${esc(tm(r.t))}</span><span class="gap">${gap ? `+${gap < 10 ? gap.toFixed(1) : Math.round(gap)}s` : ''}</span><span class="w">${r.over && !r.blocked ? '🔇 ' : ''}${esc(r.w)}${r.q ? `<q>· ${esc(r.q)}</q>` : ''}</span></div>`;
   }).join('');
   const secs = Math.round((T.at(-1).t - T[0].t) / 1000);
-  return `<details class="ans taps"><summary>🕒 Every tap, in order (${real}${blk ? ` + ${blk} while it was talking` : ''} · ${secs >= 60 ? `${Math.floor(secs / 60)} min ${secs % 60} s` : `${secs} s`})</summary><p style="margin:6px 0 0;font-size:13px;color:var(--muted)">1st, 2nd, 3rd… is the order he tapped things. The time is when he tapped it, and +s is how long after the tap before it (yellow = under a second). ✓/✗ = the button turned green or red.</p><div class="tap-list">${rows}</div></details>`;
+  return `<details class="ans taps"><summary>🕒 Every tap, in order (${real}${over ? ` · 🔇 ${over} before the audio finished` : ''}${blk ? ` + ${blk} while it was talking` : ''} · ${secs >= 60 ? `${Math.floor(secs / 60)} min ${secs % 60} s` : `${secs} s`})</summary><p style="margin:6px 0 0;font-size:13px;color:var(--muted)">1st, 2nd, 3rd… is the order he tapped things. The time is when he tapped it, and +s is how long after the tap before it (yellow = under a second). ✓/✗ = the button turned green or red.</p><div class="tap-list">${rows}</div></details>`;
 }
 const seeAll = (rows, extraHtml = '', key = '') => { const tp = tapsHtml(key); return rows || extraHtml || tp ? `<div class="ans-btns">${key ? `<button class="replay-btn" data-replay="${esc(key)}">▶ Replay</button>` : ''}${rows || extraHtml ? `<details class="ans"><summary>See every answer</summary>${extraHtml}${rows}</details>` : ''}${tp}</div>` : ''; };
 /* ▶ Replay: his screens one at a time, rebuilt from what was recorded, with what he tapped/typed in order */

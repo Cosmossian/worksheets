@@ -132,7 +132,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     list: [], max: 600, on: true,
     start(prev) { this.list = Array.isArray(prev) ? prev.slice(-this.max) : []; },
     take() { return this.list.slice(-this.max); },
-    add(what, extra) { if (!this.on) return null; const c = ctxNow(); const r = { t: Date.now(), w: String(what).slice(0, 90), p: c.p || '', q: c.q || '', ...(extra || {}) }; this.list.push(r); if (this.list.length > this.max * 1.2) this.list = this.list.slice(-this.max); return r; },
+    add(what, extra) { if (!this.on) return null; const c = ctxNow(); const r = { t: Date.now(), w: String(what).slice(0, 90), p: c.p || '', q: c.q || '', ...(window.LISTEN_TALKING && LISTEN_TALKING() ? { over: 1 } : {}), ...(extra || {}) }; /* Dec 5: over = tapped while the page was still talking */ this.list.push(r); if (this.list.length > this.max * 1.2) this.list = this.list.slice(-this.max); return r; },
     ctx: null
   };
   const okOf = el => {

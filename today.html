@@ -115,7 +115,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     </div>
   </div>
 </main>
-<script src="study-ui.js?v=12"></script>
+<script src="study-ui.js?v=13"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -151,7 +151,7 @@ async function loadDay() {
       client().from('study_log').select('data').eq('key', 'day:' + day).maybeSingle(),
       client().from('study_state').select('key,data').in('key', ['points', 'ui', 'sightbank', 'sheets', 'fixoff']),
       // Dec 5: this month's results (just the parts the grades need) for the month column
-      client().from('study_log').select('kind,t,tool:data->>tool,aid:data->>aid,cid:data->>cid,title:data->>title,grade:data->grade,right:data->right,of:data->of,school:data->school,testing:data->testing,results:data->results').in('kind', ['sheet', 'fixup', 'check']).gte('t', new Date(from.getFullYear(), from.getMonth(), 1).toISOString()).lt('t', to.toISOString())
+      client().from('study_log').select('kind,t,tool:data->>tool,aid:data->>aid,cid:data->>cid,title:data->>title,grade:data->grade,right:data->right,of:data->of,school:data->school,testing:data->testing,results:data->results,taps:data->taps').in('kind', ['sheet', 'fixup', 'check']).gte('t', new Date(from.getFullYear(), from.getMonth(), 1).toISOString()).lt('t', to.toISOString())
     ]);
     if (error) throw error;
     const S = Object.fromEntries((state || []).map(r => [r.key, r.data]));
@@ -181,6 +181,8 @@ window.addEventListener('message', e => {
   // ▶ Replay / See every answer open: the drop-down takes the whole screen (Dylan: "its incredibly small"); closed: back to its card's height
   document.querySelectorAll('#timeline .rv-drop iframe').forEach(f => { if (f.dataset.key !== e.data.rvEmbed) return; f.classList.toggle('full', !!e.data.big); document.body.style.overflow = document.querySelector('.rv-drop iframe.full') ? 'hidden' : ''; if (!e.data.big && e.data.h > 0) f.style.height = Math.min(4000, e.data.h) + 'px'; });
 });
+/* Dec 5 (Dylan: "make a note… if he ignored the audio / cut it off and started working immediately"): taps made while the page was still talking */
+const overLine = r => { const T = (r.taps || []).filter(x => x.over && !x.blocked); if (!T.length) return ''; const parts = new Set(T.map(x => x.p).filter(Boolean)); return `<p style="color:var(--try)">🔇 Didn’t wait for the audio ${T.length} time${T.length > 1 ? 's' : ''}${parts.size ? ` (${esc([...parts].slice(0, 4).join(', '))})` : ''}</p>`; };
 function draw(logs, agenda, S) {
   const by = k => logs.filter(r => r.kind === k).map(r => ({ ...r.data, _t: new Date(r.t).getTime(), _key: r.key }));
   const sheets = by('sheet').filter(r => !r.testing), fixups = by('fixup'), checks = by('check'), bugs = by('bug').filter(b => !b.testing), help = by('help').filter(h => !h.testing);
@@ -201,10 +203,10 @@ function draw(logs, agenda, S) {
   const html = out.map(x => {
     const r = x.r;
     if (x.kind === 'sheet') { const miss = (r.missed || []).map(m => m.word).filter(Boolean); const skipped = (r.parts || []).filter(p => /skipped/i.test(String(p[1] || ''))).map(p => p[0]);
-      return `<div class="row" data-rv="sheet:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${esc(r.title || 'Worksheet')}</b>${r.aid ? ` <button type="button" class="btn trybtn" data-try="${esc(r.aid)}">▶ Try it</button>` : ''}${miss.length ? `<p>Missed: ${esc(miss.join(', '))}</p>` : ''}${skipped.length ? `<p>⏭ Skipped (stuck 5 min): ${esc(skipped.join(', '))}</p>` : ''}</div>${skipped.length ? '<span class="st warn">Skipped part</span>' : gradeTag(r.grade, r)}</div>`; }
-    if (x.kind === 'fixup') return `<div class="row" data-rv="fix:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>Spelling Fix-Up</b>${r.cid ? ` <button type="button" class="btn trybtn" data-try="${esc(r.cid)}">▶ Try it</button>` : ''}<p>${esc((r.words || []).map(w => w.w || w).join(', '))}</p></div>${gradeTag(r.grade, r)}</div>`;
+      return `<div class="row" data-rv="sheet:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${esc(r.title || 'Worksheet')}</b>${r.aid ? ` <button type="button" class="btn trybtn" data-try="${esc(r.aid)}">▶ Try it</button>` : ''}${miss.length ? `<p>Missed: ${esc(miss.join(', '))}</p>` : ''}${overLine(r)}${skipped.length ? `<p>⏭ Skipped (stuck 5 min): ${esc(skipped.join(', '))}</p>` : ''}</div>${skipped.length ? '<span class="st warn">Skipped part</span>' : gradeTag(r.grade, r)}</div>`; }
+    if (x.kind === 'fixup') return `<div class="row" data-rv="fix:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>Spelling Fix-Up</b>${r.cid ? ` <button type="button" class="btn trybtn" data-try="${esc(r.cid)}">▶ Try it</button>` : ''}<p>${esc((r.words || []).map(w => w.w || w).join(', '))}</p>${overLine(r)}</div>${gradeTag(r.grade, r)}</div>`;
     if (x.kind === 'check') { const res = r.results || [], ok = res.filter(z => z.ok).length, p = pctOf(ok, res.length), miss = res.filter(z => !z.ok).map(z => `${z.word} (${z.typed || '—'})`);
-      return `<div class="row" data-rv="check:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>📝 Sight word check</b> <button type="button" class="btn trybtn" data-try="${esc('check')}">▶ Try it</button><p>${ok} of ${res.length} right${miss.length ? ` · missed ${esc(miss.join(', '))}` : ''}</p></div>${gradeTag({ letter: letterOf(p), pct: p })}</div>`; }
+      return `<div class="row" data-rv="check:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>📝 Sight word check</b> <button type="button" class="btn trybtn" data-try="${esc('check')}">▶ Try it</button><p>${ok} of ${res.length} right${miss.length ? ` · missed ${esc(miss.join(', '))}` : ''}</p>${overLine(r)}</div>${gradeTag({ letter: letterOf(p), pct: p })}</div>`; }
     if (x.kind === 'bug') return `<div class="row bug"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>🐞 ${esc(r.label || 'Bug report')}</b><p>${esc([r.title, r.part, r.q].filter(Boolean).join(' · '))}${r.lastSaid ? ` · last thing said: “${esc(r.lastSaid)}”` : ''}${r.auto ? (r.skipped ? ' · he tapped Skip' : ' · he didn’t skip') : ''}</p>
         <div class="acts"><button type="button" class="btn" data-href="spell.html#review">👀 See his screen &amp; listen (Parent Review)</button><button type="button" class="btn${r.fixed ? '' : ' primary'}" data-fix="${esc(r.id)}">${r.fixed ? '✓ Marked fixed' : 'Mark fixed'}</button></div></div><span class="st ${r.fixed ? 'ok' : 'bad'}">${r.fixed ? 'Fixed' : 'Bug'}</span></div>`;
     if (x.kind === 'help' && r.what === 'break-no') return `<div class="row help"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>⏳ Asked for a break too soon</b><p>${esc([r.title, r.part].filter(Boolean).join(' · ') || 'On his start screen')}${r.nextAt ? ` · next break allowed at ${timeOf(r.nextAt)}` : ''}</p></div><span class="st">Not yet</span></div>`;   // Dec 1: 2-hour break cooldown
@@ -219,7 +221,7 @@ function draw(logs, agenda, S) {
   const doneN = items.filter(it => resultFor(it)).length;
   const pts = (((S.points || {}).log) || []), ptsDay = pts.filter(e => e.day === day).reduce((a, e) => a + (e.pts || 0), 0), ptsMonth = pts.filter(e => String(e.day).slice(0, 7) === day.slice(0, 7)).reduce((a, e) => a + (e.pts || 0), 0);
   const tile = (k, v, cls = '') => `<div class="tile"><small>${k}</small><b${cls ? ` style="color:var(--${cls})"` : ''}>${v}</b></div>`;
-  $('tiles').innerHTML = tile('Done', items.length ? `${doneN} of ${items.length}` : '—') + tile('Points', `${ptsDay >= 0 ? '+' : ''}${ptsDay} <small style="display:inline;font-size:15px">· ${ptsMonth} this month</small>`) +
+  $('tiles').innerHTML = '<div class="tile" id="rushTile"><small>🏃 Rushing</small><b>…</b></div>' + tile('Done', items.length ? `${doneN} of ${items.length}` : '—') + tile('Points', `${ptsDay >= 0 ? '+' : ''}${ptsDay} <small style="display:inline;font-size:15px">· ${ptsMonth} this month</small>`) +
     tile('Bug reports', bugs.filter(b => !b.fixed).length, bugs.some(b => !b.fixed) ? 'bad' : '') + tile('Asked for help', help.filter(h => !['break', 'break-no', 'brainbreak'].includes(h.what)).length, help.some(h => !['break', 'break-no', 'brainbreak'].includes(h.what)) ? 'try' : '') + tile('Breaks', [...hb.values()].filter(h => h.what === 'break').length);
 }
 document.addEventListener('click', async e => {
@@ -266,20 +268,32 @@ function firstTries(list) {
   });
   return [...by.values()];
 }
+/* Dec 5 (Dylan: "a 'Daily rushing'… a percentage overall of how much he didn't read / listen to the instructions and rushed"):
+   rushing = the share of his taps made while the page was still talking (instructions, the word, the double-check), every try counted.
+   Counted from Dec 5 on (older taps weren't marked). */
+const RUSH_START = Date.parse('2026-12-05T00:00:00');
+function rushOf(list) {
+  const out = { all: [0, 0] };
+  list.forEach(r => { if (r.testing || r.t < RUSH_START) return; const T = (r.taps || []).filter(x => !x.blocked); if (!T.length) return;
+    const s = subjectOf(r.kind, r.tool), o = T.filter(x => x.over).length; (out[s] = out[s] || [0, 0]); out[s][0] += o; out[s][1] += T.length; out.all[0] += o; out.all[1] += T.length; });
+  return out;
+}
+const rushCell = v => !v || !v[1] ? '<td class="g" style="color:var(--muted)">—</td>' : (p => `<td class="g" style="color:var(--${p <= 10 ? 'good' : p <= 25 ? 'try' : 'bad'})">${p}%<small>${v[0]} of ${v[1]} taps</small></td>`)(pctOf(v[0], v[1]));
 function avgBy(xs) { const out = {}; xs.forEach(x => { (out[x.subj] = out[x.subj] || []).push(x.pct); }); return out; }
 const mean = a => a && a.length ? Math.round(a.reduce((s, v) => s + v, 0) / a.length) : null;
 function drawExtras(logs, agenda, monthRows) {
   const td = day === ymd(Date.now());
   const dayRes = logs.filter(r => ['sheet', 'fixup', 'check'].includes(r.kind)).map(r => ({ ...r.data, kind: r.kind, t: r.data.t || new Date(r.t).getTime() }));
   const monRes = monthRows.map(r => ({ ...r, t: new Date(r.t).getTime() }));
-  const D = firstTries(dayRes), M = firstTries(monRes), dA = avgBy(D), mA = avgBy(M);
-  const names = [...SUBJECTS.map(s => s[0]), 'More'].filter(n => dA[n] || mA[n]);
+  const D = firstTries(dayRes), M = firstTries(monRes), dA = avgBy(D), mA = avgBy(M), dR = rushOf(dayRes), mR = rushOf(monRes);
+  const rp = dR.all[1] ? pctOf(dR.all[0], dR.all[1]) : null; $('rushTile').innerHTML = `<small>🏃 Rushing</small><b style="color:var(--${rp == null ? 'muted' : rp <= 10 ? 'good' : rp <= 25 ? 'try' : 'bad'})">${rp == null ? '—' : rp + '%'}</b><small>${mR.all[1] ? `${pctOf(mR.all[0], mR.all[1])}% this month` : 'didn’t wait for the audio'}</small>`;
+  const names = [...SUBJECTS.map(s => s[0]), 'More'].filter(n => dA[n] || mA[n] || dR[n] || mR[n]);
   const icon = n => (SUBJECTS.find(s => s[0] === n) || [, '📁'])[1];
   const cell = (arr) => { const m = mean(arr); return m == null ? '<td class="g" style="color:var(--muted)">—</td>' : `<td class="g" style="color:var(--${m >= 80 ? 'good' : m >= 60 ? 'try' : 'bad'})">${letterPct(m)}<small>${arr.length} graded</small></td>`; };
   const monthName = new Date(day + 'T12:00').toLocaleDateString(undefined, { month: 'long' });
-  $('gradesBox').innerHTML = names.length ? `<table class="gtab"><tr><th>Subject</th><th>${td ? 'Today' : 'That day'}</th><th>${esc(monthName)} so far</th></tr>
-    ${names.map(n => `<tr><td>${icon(n)} ${esc(n)}${dA[n] ? `<small>${esc(D.filter(x => x.subj === n).map(x => `${x.title.replace(/^📄\s*/, '')} ${x.pct}%`).join(' · '))}</small>` : ''}</td>${cell(dA[n])}${cell(mA[n])}</tr>`).join('')}
-    <tr class="all"><td><b>⭐ Overall</b><small>every graded thing, first try, counted once</small></td>${cell(D.map(x => x.pct))}${cell(M.map(x => x.pct))}</tr></table>`
+  $('gradesBox').innerHTML = names.length ? `<div style="overflow-x:auto"><table class="gtab"><tr><th>Subject</th><th>${td ? 'Today' : 'That day'}</th><th>${esc(monthName)} so far</th><th>🏃 Rushing ${td ? 'today' : 'that day'}</th><th>🏃 Rushing ${esc(monthName)}</th></tr>
+    ${names.map(n => `<tr><td>${icon(n)} ${esc(n)}${dA[n] ? `<small>${esc(D.filter(x => x.subj === n).map(x => `${x.title.replace(/^📄\s*/, '')} ${x.pct}%`).join(' · '))}</small>` : ''}</td>${cell(dA[n])}${cell(mA[n])}${rushCell(dR[n])}${rushCell(mR[n])}</tr>`).join('')}
+    <tr class="all"><td><b>⭐ Overall</b><small>every graded thing, first try, counted once</small></td>${cell(D.map(x => x.pct))}${cell(M.map(x => x.pct))}${rushCell(dR.all)}${rushCell(mR.all)}</tr></table></div><p class="help" style="margin:8px 14px">🏃 Rushing = how many of his taps came before the page finished talking (instructions, the word, the double-check). Lower is better. Counted from Dec 5.</p>`
     : '<p class="empty">No graded work yet.</p>';
 
   // ⏰ what was left when it closed

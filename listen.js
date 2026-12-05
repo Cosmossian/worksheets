@@ -5,6 +5,10 @@
    note shows. Not locked: the letter he hears after tapping a key (keySay's keyUtt; also the Spelling Helper's letter after a right pick), the header (Back / Reload), grown-up "Skip this part".
    Nov 20: letting go of the 🎤 hold-to-talk button is never blocked; ignored taps are noted for Parent Review (study-ui.js TAPS).
    If the voice gets stuck "speaking" for 20 s straight, it lets go (iPads sometimes never say they finished). */
+/* Dec 5, 2026 (Dylan: "The locks where he has to listen to audio before he can do anything, let's drop those off… If he can't read
+   instructions and do what's asked that's on him. Just make a note of it… if he ignored the audio / cut it off and started working
+   immediately"): nothing is blocked or dimmed any more. It still knows when the page is talking (window.LISTEN_TALKING), and
+   study-ui.js TAPS marks every tap made while it was talking (over: 1), so Parent Review and the Today page show when he didn't wait. */
 (function () {
   const FREE = '.app-header, .skip-part, #skipPart, [data-free], body > nav, .tod-bar, #grownDone, .ph-wrap, #studyReload, #reloadBtn';
   const RELEASE = /^(pointerup|pointercancel|mouseup|touchend|touchcancel|lostpointercapture)$/;   // Nov 20: letting go of the hold-to-talk button always works
@@ -75,9 +79,10 @@
     document.body && document.body.classList.toggle('listening', v);
     if (!note && document.body) { note = document.createElement('div'); note.id = 'listenNote'; note.textContent = '👂 Listen first…'; note.setAttribute('aria-live', 'polite'); document.body.appendChild(note); }
   };
-  setInterval(() => paint(isOn()), 120);
+  window.LISTEN_TALKING = () => isOn();
+  const LOCK = false;   // Dec 5: the listen-first lock is off
   const stop = e => {
-    if (!isOn()) return;
+    if (!LOCK || !isOn()) return;
     const t = e.target;
     if (t && t.closest && t.closest(FREE)) return;
     if (RELEASE.test(e.type) && t && t.closest && t.closest('.ht-btn.on')) return;
