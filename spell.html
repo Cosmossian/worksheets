@@ -3605,6 +3605,7 @@ async function cloudPull() {
     if (error) throw error;
     const byKey = Object.fromEntries((rows || []).map(r => [r.key, r.data]));
     let fixSettings = false;
+    const WATCH = ['spell-settings', 'study-sheets', 'spell-daily', 'study-routines', 'study-chores', 'study-fixoff', 'study-open4'], snap0 = WATCH.map(k => localStorage.getItem(k)).join('\u0001');   // Dec 7: redraw his start screen when a grown-up's change arrives
     Object.entries(SYNC).forEach(([local, key]) => {
       if (!(key in byKey)) { if (cloud.role === 'grownup' && store(local)) cloudOnStoreForce(local); return; }   // first time: send this device's copy up
       if (local === 'spell-settings') { const mine = store('spell-settings') || {}; localStorage.setItem(local, JSON.stringify({ ...mine, ...byKey[key], sens: mine.sens || 3 }));
@@ -3613,6 +3614,7 @@ async function cloudPull() {
     });
     settings = Object.assign({ need: 2, win: 60, sens: 3 }, store('spell-settings') || {}); try { renderGoal(); } catch (e) { }
     if (fixSettings) cloudOnStoreForce('spell-settings');
+    if (WATCH.map(k => localStorage.getItem(k)).join('\u0001') !== snap0 && !$('kidhome').hidden) setTimeout(() => { try { renderKidHome(); } catch (e) { } }, 0);
     sounds = store('spell-sounds') || {};
     if (window.studyV2Refresh) window.studyV2Refresh();   // v2 (Nov 29): the grown-up may have just switched his iPad between v1 and v2
     if (cloud.role === 'grownup' && !('sightbank' in byKey)) { store('sight-bank', JSON.parse(JSON.stringify(BANK_SEED))); cloudOnStoreForce('sight-bank'); }   // Dylan's word lists (Nov 6)
