@@ -243,6 +243,7 @@ const LT = {
       '2026-11-23': { note: 'Same letter, words and sentences as the school sheet “Lowercase v”.', set: () => ({ letter: 'v', words: 'very, visit, van', trace: 'Vera likes vanilla.', copy: 'The violet vase is velvet.' }) },
       '2026-11-24': { note: 'Same letter, names and sentences as the school sheet “Uppercase V”.', set: () => ({ letter: 'V', words: 'Vin, Vanna, Victor', trace: 'Veda is a vet.', copy: 'Vince the viper votes.' }) },
       '2026-11-30': { note: 'Same letter, words and sentences as the school sheet “Lowercase y”.', set: () => ({ letter: 'y', words: 'yes, yuck, yell', trace: 'The yak ate a yolk.', copy: 'Yuri likes yellow yo-yos.' }) },
+      '2026-12-07': { note: 'Same letter, names and sentences as the school sheet “Uppercase Z”. (The sheet spells it “zippper”; we use zipper, like its tracing line.)', set: () => ({ letter: 'Z', words: 'Zeke, Zelda, Zack', trace: 'Zoe zips her zipper.', copy: 'Zane loves zesty zucchini.' }) },
       '2026-12-02': { note: 'Same letter, names and sentences as the school sheet “Uppercase Y”.', set: () => ({ letter: 'Y', words: 'Yara, Yuna, Yul', trace: 'Yuki yelps for help.', copy: 'Yuna yells yes for yams.' }) },
       '2026-12-03': { note: 'Same letter, words and sentences as the school sheet “Lowercase z”.', set: () => ({ letter: 'z', words: 'zap, zone, zip', trace: 'Zany zoo has zebras.', copy: 'Zoe zigs and zags.' }) }
     },
@@ -264,6 +265,7 @@ const LT = {
     help: 'Sort spelling words under headings (like the endings –ff, –ll, –ss, –zz), spell each one when he hears it, then say sentences with 3 of them out loud. Printed, it has word cards to cut out, the chart and the activity.',
     schools: {
       '2026-11-23': { note: 'Same headings and words as the school sheet “The Wonderful Brocade” (B): Apply Spelling List 4. Page 1: the 8 new words (clock, lack, flock, rack, sick, stuck, tick, truck): he spells each one when he hears it and puts it in the chart. Page 2: the 12 Spelling List 4 cutouts go into a second chart by dragging (the sheet’s “glue”).', set: () => ({ heading: 'Spelling List 4: Sort the New Words', heads: '–ack, –ick, –ock, –uck', words: 'clock, lack, flock, rack, sick, stuck, tick, truck', glue2: 'lock, luck, pack, pick, back, quack, buck, quick, dock, rock, lick, tuck', spell: true, say: false }) },
+      '2026-12-07': { note: 'Same as the school sheet “Planets” (A): Apply Spelling List 5. Page 1: the word hunt, word for word from the sheet (he taps every word that BEGINS with ch–, sh–, th– or wh–; that includes they, the, them, then and this). Page 2: the 12 spelling cutouts dragged under ch–, sh–, th–, wh– (the sheet’s sort and glue).', set: () => ({ heading: 'Spelling List 5: Word Hunt', heads: 'ch–, sh–, th–, wh–', words: 'chop, where, ship, there, chat, when, shell, shut, chin, thin, that, what', hunt: 'Chad and Chet go to the shed. They think they hear a bird. They whip open the door. They see a chick! This shocks them! What shall they do? They make a little shack. Then they put the chick in it.', spell: false, glue: true, say: false }) },
       '2026-12-03': { note: 'Same headings and words as the school sheet “By the Light of the Moon” (B): Practice Spelling List 5. He spells each word, sorts it by the letters it starts with (ch–, sh–, th–, wh–), then says sentences with 3 of the words (the sheet’s “Say sentences” choice).', set: () => ({ heading: 'Spelling List 5', heads: 'ch–, sh–, th–, wh–', words: 'chop, where, ship, there, chat, when, shell, shut, chin, thin, that, what', spell: true, say: true }) },
       '2026-11-19': { note: 'Same headings and words as the school sheet “The Wonderful Brocade” (A): Practice Spelling List 4. He spells each word, sorts it by its ending, then says sentences with 3 of the words (the sheet’s “Say sentences” choice).', set: () => ({ heading: 'Spelling List 4', heads: '–ack, –ick, –ock, –uck', words: 'lock, luck, pack, pick, back, quack, buck, quick, dock, rock, lick, tuck', spell: true, say: true }) },
       '2026-11-12': { need: c => String(c.hunt || '').trim() ? '' : 'Paste the word hunt paragraph from the school sheet.', note: 'Same headings and words as the school sheet “The Poor Man’s Reward” (C): Apply Spelling List 3: the word hunt, then sort and glue the chart. The word hunt paragraph isn’t built in: copy it from the school PDF into the Word hunt box.', set: () => ({ heading: 'Spelling List 3: Word Hunt', heads: '–ff, –ll, –ss, –zz', words: 'miss, off, pass, pull, boss, buzz, fizz, less, small, still, stuff, tell', hunt: '', spell: false, glue: true, say: false }) },
@@ -580,6 +582,8 @@ const L_PLANNED = [
     ].join('\n') }) },
   /* Dec 3, 2026: the school's math quiz "5.04 Quiz: Adding by Making 10" (from Dylan's screenshots). quiz: true = it goes in the 📝 Quiz step
      (after the worksheets), not in Extra help. 4 + 7 breaks the 7 apart; 6 + 8 is □ + □ + 8 (6 = 4 + 2). */
+  { key: 'lengthquiz-1207', day: '2026-12-07', tool: 'lenorder', quiz: true, title: '📝 Ordering by Length Quiz', why: 'The school quiz “4.01 Ordering by Length”: order the pencils shortest to longest (shortest on top), then pick the group of people in order from tallest to shortest.',
+    set: () => ({ heading: 'Ordering by Length Quiz', schoolQ: 'Order the pencils from shortest to longest. Put the shortest on top.\nWhich group of people is ordered from tallest to shortest?', probs: 'top: shortest to longest | blue pencil 6, yellow pencil 3.5, red pencil 7.5\npick: tallest to shortest | man 9, woman 7.5, boy 5' }) },
   { key: 'make10quiz-1203', day: '2026-12-03', tool: 'make10', quiz: true, title: '📝 Adding by Making 10 Quiz', why: 'The school quiz “5.04 Adding by Making 10”: the same problems, so he practices them the same way.',
     set: () => ({ heading: 'Adding by Making 10 Quiz', schoolQ: '4 + 10, 10 + 7, 2 + 10, 4 + 7, 6 + 8, 5 + 7, 6 + 9', probs: 'tens: 4 + 10\ntens: 10 + 7\ntens: 2 + 10\nbond: 4 + 7\nleft: 6 + 8\nadd: 5 + 7\nadd: 6 + 9' }) },
   { key: 'map-your-1203', day: '2026-12-03', tool: 'heart', title: '🛠️ Map it again: your (y | our)', why: 'On Heart Word: your (12/2) he mapped it yo|ur, so he thinks the y and o go together. y is its own sound; our goes together and is the heart part. A quick practice with you and four, which work the same way.',
@@ -2186,25 +2190,27 @@ LT.sort.run = () => {
   const PN1 = d.spell ? 'Write the Chart' : 'Glue the Chart';
   // Word Hunt (the (C) sheet): tap every word in the paragraph that ends like one of the headings
   const huntP = async () => {
-    const toks = d.hunt.split(/\s+/).filter(Boolean), ends = H.map(h => h.replace(/^[-–—]\s*/, '').toLowerCase());
-    const hit = t => { const w = L_letters(t); return ends.some(e => w.length > e.length && w.endsWith(e)); };
+    /* Dec 7, 2026 (Spelling List 5 word hunt, ch– sh– th– wh–): start headings → words that BEGIN with them */
+    const toks = d.hunt.split(/\s+/).filter(Boolean), ends = H.map(h => h.replace(/^[-–—]\s*|\s*[-–—]$/g, '').toLowerCase());
+    const hit = t => { const w = L_letters(t).toLowerCase(); return ends.some(e => w.length > e.length && (d.start ? w.startsWith(e) : w.endsWith(e))); };
+    const EWS = d.start ? 'begin' : 'end';
     const targets = toks.map((t, k) => hit(t) ? k : -1).filter(k => k >= 0);
     const found = new Set(), wrong = []; let checks = 0;
-    app.innerHTML = L_exactTag() + head(`Word hunt! Tap every word that ends with ${H.join(', ')}.`) + `<div class="ls-story" id="hunt" style="text-align:left">${toks.map((t, k) => `<span class="w" data-k="${k}">${L_esc(t)}</span>`).join(' ')}</div><div class="message" id="msg"></div><div class="row acts"><button class="btn big primary" id="huntDone">I found them all ✓</button></div>`;
-    say(`Word hunt! Tap every word that ends with ${ends.map(e => e.split('').join(' ')).join(', or ')}.`, 0.92);
+    app.innerHTML = L_exactTag() + head(`Word hunt! Tap every word that ${EWS}s with ${H.join(', ')}.`) + `<div class="ls-story" id="hunt" style="text-align:left">${toks.map((t, k) => `<span class="w" data-k="${k}">${L_esc(t)}</span>`).join(' ')}</div><div class="message" id="msg"></div><div class="row acts"><button class="btn big primary" id="huntDone">I found them all ✓</button></div>`;
+    say(`Word hunt! Tap every word that ${EWS}s with ${ends.map(e => e.split('').join(' ')).join(', or ')}.`, 0.92);
     await new Promise(res => {
       $('hunt').onclick = e => { const el = e.target.closest('[data-k]'); if (!el) return; const k = +el.dataset.k;
         if (targets.includes(k)) { if (found.has(k)) return; found.add(k); el.classList.add('found'); say(L_letters(toks[k]), 1); }
-        else { if (!wrong.includes(toks[k])) wrong.push(L_letters(toks[k])); el.classList.add('nope'); shakeEl(el); setTimeout(() => el.classList.remove('nope'), 700); setMsg(`${L_letters(toks[k])} doesn’t end with ${H.join(', ')}. Look at the last letters.`, 'try'); } };
+        else { if (!wrong.includes(toks[k])) wrong.push(L_letters(toks[k])); el.classList.add('nope'); shakeEl(el); setTimeout(() => el.classList.remove('nope'), 700); setMsg(`${L_letters(toks[k])} doesn’t ${EWS} with ${H.join(', ')}. Look at the ${d.start ? 'first' : 'last'} letters.`, 'try'); } };
       $('huntDone').onclick = () => {
         const left = targets.filter(k => !found.has(k)); checks++;
         if (!left.length) { setMsg('You found them all!', 'good'); fb('You found them all!', 1); return nextUp(1200).then(res); }
-        if (checks < 2) { setMsg(`${left.length} more to find! Read each word to the very end.`, 'try'); fb(`${left.length} more to find!`, 1); return; }
+        if (checks < 2) { setMsg(`${left.length} more to find! ${d.start ? 'Look at how each word begins.' : 'Read each word to the very end.'}`, 'try'); fb(`${left.length} more to find!`, 1); return; }
         left.forEach(k => app.querySelector(`[data-k="${k}"]`).classList.add('missed')); setMsg(`These were hiding: ${left.map(k => L_letters(toks[k])).join(', ')}.`, 'try'); $('huntDone').textContent = 'Next →'; $('huntDone').onclick = res;
       };
     });
     const missed = targets.filter(k => !found.has(k)).map(k => L_letters(toks[k]));
-    mark('Word Hunt', `Words that end with ${H.join(', ')}`, !missed.length && !wrong.length, `${found.size} of ${targets.length}`, targets.map(k => L_letters(toks[k])).join(', '), null, { text: `He found ${found.size} of ${targets.length}.${missed.length ? ` Missed: ${missed.join(', ')}.` : ''}${wrong.length ? ` Wrong taps: ${wrong.join(', ')}.` : ''}` }, [...[...found].map(k => L_letters(toks[k])), ...wrong.map(w => '✗ ' + w)]);
+    mark('Word Hunt', `Words that ${EWS} with ${H.join(', ')}`, !missed.length && !wrong.length, `${found.size} of ${targets.length}`, targets.map(k => L_letters(toks[k])).join(', '), null, { text: `He found ${found.size} of ${targets.length}.${missed.length ? ` Missed: ${missed.join(', ')}.` : ''}${wrong.length ? ` Wrong taps: ${wrong.join(', ')}.` : ''}` }, [...[...found].map(k => L_letters(toks[k])), ...wrong.map(w => '✗ ' + w)]);
     partDone(missed.length ? `Found ${found.size} of ${targets.length}.` : `Found all ${targets.length}!`);
   };
   const sayP = async () => {

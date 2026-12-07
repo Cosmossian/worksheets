@@ -116,6 +116,11 @@ Object.assign(LT, {
         'Which one is a full moon? | half moon | full moon | new moon | full moon // A full moon is big and round. We see all of it.',
         'Which moon is dark, so we can hardly see it? | full moon | new moon | crescent moon | new moon // At the new moon the bright side faces away from us, so it looks dark.'
       ].join('\n') }) },
+      '2026-12-07': { note: 'For the school quiz “7.03 Check-In: Planets (A)” (The book of planets says Venus is the hottest planet. What does the word “hottest” mean? the least hot / warm / the most hot). Question 1 is the school’s question with its own choices (answer: the most hot, because –est means the most); the other two are ours, with the same –est idea.', set: () => ({ heading: 'Planets Check-In Quiz', schoolQ: 'The book of planets says Venus is the hottest planet. What does the word “hottest” mean?', questions: [
+        'The book of planets says Venus is the hottest planet. What does the word “hottest” mean? | the least hot | warm | the most hot | the most hot // When a word ends in –est, it means the MOST. Hottest means the most hot. Venus is hotter than all the other planets!',
+        'Jupiter is the biggest planet. What does “biggest” mean? | the most big | a little big | the least big | the most big // Biggest means the most big. Jupiter is bigger than all the other planets.',
+        'Which word means the most cold? | cold | colder | coldest | coldest // –est means the most. Coldest means the most cold.'
+      ].join('\n') }) },
       '2026-12-02': { note: 'For the school quiz “7.01 Check-In: By the Light of the Moon (A)” (What does the article say a crescent moon looks like?). A fun moon quiz: he first watches the moon shrink from a full moon to a crescent, then answers. A wrong pick shows that fruit next to the moon so he sees it doesn’t match, and he tries again (stars count only the first try). Question 1 is the school’s question; the other two are ours.', set: () => ({ heading: 'Moon Shapes Quiz', moon: true, questions: [
         'What does the article say a crescent moon looks like? | banana | orange | apple | banana // A crescent moon is thin and curved, like a banana.',
         'Which one is a crescent moon? | crescent moon | full moon | half moon | crescent moon // The crescent moon is the thin, curved one.',
