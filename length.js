@@ -118,7 +118,7 @@ LT.lenorder.run = () => {
         if (g.ok) { b.classList.add('good'); $('lnG').onclick = null; setMsg(`Yes! ${x.dir.first[0].toUpperCase() + x.dir.first.slice(1)} first, then smaller and smaller.`.replace('smaller and smaller', x.dir.up ? 'shorter and shorter' : 'taller and taller'), 'good'); fb('Yes!', 1); nextUp(1600).then(res); }
         else { b.classList.add('nope'); shakeEl(b); setMsg(`Look at the first one. Is it the ${x.dir.first}? Then the next, then the last. Try again.`, 'try'); fb('Not that one. Try again.', 1); } }; });
       const gName = g => g.g.map(t => t.name).join(', ');
-      mark(P, `Which group is ${x.dir.first} to ${x.dir.last}?`, picks.length === 1, gName(groups[tp[0].k]), gName(groups.find(g => g.ok)), null,
+      mark(P, `Which group is ${x.dir.first} to ${x.dir.last}?`, picks.length === 1, tp.map(t => gName(groups[t.k]) + (t.ok ? '' : ' ✗')).join(' → '), gName(groups.find(g => g.ok)), null,
         { text: `Which group is in order from ${x.dir.first} to ${x.dir.last}?`, html: LN_picGroups(groups, tp), ln: { kind: 'pick', taps: tp.map(t => ({ w: gName(groups[t.k]), ok: t.ok })) } }, tp.map(t => gName(groups[t.k])));
       return;
     }
@@ -143,8 +143,8 @@ LT.lenorder.run = () => {
     const SZ = x.dir.tall ? ['shortest', 'middle', 'tallest'] : ['shortest', 'middle', 'longest'];
     const nm = k => dup && x.items.length === 3 ? `${SZ[asc.indexOf(k)]} ${x.items[k].name}` : x.items[k].name;   // three trees: say which tree
     const order = [...tp.filter(t => t.ok).map(t => t.k), ...right.filter(k => !tp.some(t => t.ok && t.k === k))];   // the last one is numbered for him
-    mark(P, `Order ${x.items.map(t => t.name).join(', ')} from ${x.dir.first} to ${x.dir.last}`, !wrongs.length, order.map(nm).join(', '), right.map(nm).join(', '), null,
-      { text: `${ask}${x.kind === 'top' ? ' The first one goes on top.' : ''}`, html: LN_pic(x, pos0, tp, nums), ln: { kind: x.kind, taps: tp.map(t => ({ w: nm(t.k), ok: t.ok })) } }, [order.map(nm).join(', ')]);
+    mark(P, `Order ${x.items.map(t => t.name).join(', ')} from ${x.dir.first} to ${x.dir.last}`, !wrongs.length, tp.map(t => nm(t.k) + (t.ok ? '' : ' ✗')).join(' → '), right.map(nm).join(', '), null,
+      { text: `${ask}${x.kind === 'top' ? ' The first one goes on top.' : ''}`, html: LN_pic(x, pos0, tp, nums), ln: { kind: x.kind, taps: tp.map(t => ({ w: nm(t.k), ok: t.ok })) } }, [tp.map(t => nm(t.k) + (t.ok ? '' : ' ✗')).join(' → ')]);
   };
   PARTS = [{ name: P, run: async () => {
     await each(d.probs.length, i => new Promise(async done => { await doOne(d.probs[i], i, d.probs.length); done(); }));
