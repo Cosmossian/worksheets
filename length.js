@@ -52,6 +52,25 @@ function LN_art(it, u, k = 0) {
 }
 const LN_standing = it => /tree|bottle|man|woman|dad|mom|girl|boy|kid|person/.test(it.name);
 
+
+/* Dec 7, 2026 (Dylan: "I want to see it how he sees it and what he answered with"): a picture of his screen for Parent Review and
+   ▶ Replay (shown.html), with each thing where it was on his screen and what he did with it. Inline styles only (spell.html shows it). */
+const LN_ORD = n => n + (['th', 'st', 'nd', 'rd'][((n % 100) - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+function LN_tag(t) { return `<span style="display:inline-block;margin:2px 3px;padding:2px 8px;border-radius:999px;font:700 14px Fredoka,sans-serif;${t.ok ? 'background:#D3F9D8;color:#2B8A3E;border:2px solid #40C057' : 'background:#FFE3E3;color:#C92A2A;border:2px solid #FA5252'}">${LN_ORD(t.n)} tap ${t.ok ? '✓' : '✗'}</span>`; }
+function LN_pic(x, pos, taps, nums) {   // pos = screen order (item indexes); taps = [{k, ok, n}]; nums = number he gave each
+  const tall = x.dir.tall, U = tall ? 16 : 30;
+  const one = k => { const my = taps.filter(t => t.k === k), num = nums[k];
+    const badge = `<span style="display:inline-grid;place-items:center;min-width:38px;height:38px;border:3px solid ${num ? '#2F9E44' : '#3B82F6'};border-radius:8px;font:700 22px Fredoka,sans-serif;color:#2F9E44;background:${num ? '#EBFBEE' : '#fff'}">${num || ''}</span>`;
+    const tags = my.length ? my.map(LN_tag).join('') : '<span style="font:600 13px Andika,sans-serif;color:#868E96">(numbered for him)</span>';
+    return tall ? `<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:96px">${LN_art(x.items[k], U, k)}<div style="font:600 13px Andika,sans-serif;color:#495057">${L_esc(x.items[k].name)}</div>${badge}<div style="text-align:center">${tags}</div></div>`
+      : `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${LN_art(x.items[k], U, k)}${badge}<span style="font:600 13px Andika,sans-serif;color:#495057">${L_esc(x.items[k].name)}</span>${tags}</div>`; };
+  return `<div style="display:flex;${tall ? 'gap:18px;align-items:flex-end;justify-content:center;border-bottom:3px solid #ADB5BD;padding:6px 6px 0' : 'flex-direction:column;gap:10px;border-left:3px dashed #ADB5BD;padding:4px 0'}">${pos.map(one).join('')}</div>`;
+}
+function LN_picGroups(groups, picks) {   // pick: the 3 groups as he saw them, with what he picked
+  return `<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">${groups.map((g, k) => { const my = picks.filter(p => p.k === k);
+    return `<div style="display:flex;align-items:center;gap:10px"><div style="display:flex;align-items:flex-end;gap:10px;padding:6px 12px;border:3px solid ${my.some(p => p.ok) ? '#40C057' : my.length ? '#FA5252' : '#CED4DA'};border-radius:12px">${g.g.map((t, j) => LN_art(t, 9, j)).join('')}</div>${my.map(LN_tag).join('')}${g.ok && !my.length ? '<span style="font:600 13px Andika,sans-serif;color:#2B8A3E">(the right one)</span>' : ''}</div>`; }).join('')}</div>`;
+}
+
 Object.assign(LT, {
   lenorder: {
     name: 'Order by Length', cls: 'math',
@@ -95,16 +114,18 @@ LT.lenorder.run = () => {
       app.innerHTML = L_exactTag() + head(`Which group is in order from ${x.dir.first} to ${x.dir.last}?`) + L_count(i, n, 'Question')
         + `<div class="ln-groups" id="lnG">${groups.map((g, k) => `<button class="ln-grp" data-k="${k}">${g.g.map((t, j) => `<span>${LN_art(t, 13, j)}</span>`).join('')}</button>`).join('')}</div><div class="message" id="msg"></div>`;
       say(`Which group is in order from ${x.dir.first} to ${x.dir.last}? The ${x.dir.first} one comes first.`, 0.9);
-      const picks = []; await new Promise(res => { $('lnG').onclick = e => { const b = e.target.closest('.ln-grp'); if (!b || b.classList.contains('nope')) return; const g = groups[+b.dataset.k]; picks.push(g.ok ? 'right group' : 'wrong group');
+      const picks = [], tp = []; await new Promise(res => { $('lnG').onclick = e => { const b = e.target.closest('.ln-grp'); if (!b || b.classList.contains('nope')) return; const g = groups[+b.dataset.k]; picks.push(g.ok ? 'right group' : 'wrong group'); tp.push({ k: +b.dataset.k, ok: !!g.ok, n: tp.length + 1 });
         if (g.ok) { b.classList.add('good'); $('lnG').onclick = null; setMsg(`Yes! ${x.dir.first[0].toUpperCase() + x.dir.first.slice(1)} first, then smaller and smaller.`.replace('smaller and smaller', x.dir.up ? 'shorter and shorter' : 'taller and taller'), 'good'); fb('Yes!', 1); nextUp(1600).then(res); }
         else { b.classList.add('nope'); shakeEl(b); setMsg(`Look at the first one. Is it the ${x.dir.first}? Then the next, then the last. Try again.`, 'try'); fb('Not that one. Try again.', 1); } }; });
-      mark(P, `Which group is ${x.dir.first} to ${x.dir.last}?`, picks.length === 1, picks[0], 'right group', null, { text: `Which group of ${x.items.map(t => t.name).join(', ')} is in order from ${x.dir.first} to ${x.dir.last}?` }, picks);
+      const gName = g => g.g.map(t => t.name).join(', ');
+      mark(P, `Which group is ${x.dir.first} to ${x.dir.last}?`, picks.length === 1, gName(groups[tp[0].k]), gName(groups.find(g => g.ok)), null,
+        { text: `Which group is in order from ${x.dir.first} to ${x.dir.last}?`, html: LN_picGroups(groups, tp), ln: { kind: 'pick', taps: tp.map(t => ({ w: gName(groups[t.k]), ok: t.ok })) } }, tp.map(t => gName(groups[t.k])));
       return;
     }
     // order / top: tap them in order
     const pos = L_shuf(x.items.map((_, k) => k));
     if (pos.every((k, j) => k === right[j])) pos.reverse();   // don't start already in order
-    const nums = {}; let nx = 0; const wrongs = [];
+    const nums = {}; let nx = 0; const wrongs = [], tp = [], pos0 = [...pos];
     const box = k => `<button class="ln-it${x.dir.tall ? ' tall' : ''}" data-k="${k}"><span class="ln-n">${nums[k] || ''}</span><span class="ln-art">${LN_art(x.items[k], U, k)}</span></button>`;
     const draw = () => { $('lnB').innerHTML = pos.map(box).join(''); };
     app.innerHTML = L_exactTag() + head(ask) + L_count(i, n, 'Problem')
@@ -112,13 +133,18 @@ LT.lenorder.run = () => {
     draw();
     say(`${ask} Tap the ${x.dir.first} one first. ${lineUp}`, 0.9);
     await new Promise(res => { $('lnB').onclick = e => { const b = e.target.closest('.ln-it'); if (!b) return; const k = +b.dataset.k; if (nums[k]) return;
+      tp.push({ k, ok: k === right[nx], n: tp.length + 1 });
       if (k === right[nx]) { nx++; nums[k] = nx; if (x.kind === 'top') { pos.splice(pos.indexOf(k), 1); pos.splice(nx - 1, 0, k); } draw(); fb(String(nx), 1.05);
         if (nx === right.length - 1) { const last = right[nx]; nx++; nums[last] = nx; if (x.kind === 'top') { pos.splice(pos.indexOf(last), 1); pos.push(last); } draw(); }
         if (nx === right.length) { $('lnB').onclick = null; setMsg(`You did it! ${x.dir.first[0].toUpperCase() + x.dir.first.slice(1)} to ${x.dir.last}.`, 'good'); fb(`You did it! ${x.dir.first} to ${x.dir.last}.`, 0.95); nextUp(1800).then(res); }
         else setMsg(`Now which is the ${x.dir.first} of the ones left? It gets number ${nx + 1}.`); }
       else { wrongs.push(x.items[k].name); shakeEl(b); setMsg(`Not that one yet. Which is the ${x.dir.first} of the ones left? ${lineUp}`, 'try'); fb('Look again.', 1); } }; });
-    mark(P, `Order ${x.items.map(t => t.name).join(', ')} from ${x.dir.first} to ${x.dir.last}`, !wrongs.length, wrongs.length ? `${wrongs.join(' and ')} out of order` : 'in order', right.map(k => x.items[k].name).join(', '), null,
-      { text: `${ask} (${x.items.map(t => t.name).join(', ')})${x.kind === 'top' ? ' with the first one on top' : ''}` }, wrongs.length ? wrongs.map(w => '✗ ' + w) : ['in order']);
+    const dup = new Set(x.items.map(t => t.name)).size < x.items.length, asc = x.items.map((_, k) => k).sort((a, b) => x.items[a].len - x.items[b].len);
+    const SZ = x.dir.tall ? ['shortest', 'middle', 'tallest'] : ['shortest', 'middle', 'longest'];
+    const nm = k => dup && x.items.length === 3 ? `${SZ[asc.indexOf(k)]} ${x.items[k].name}` : x.items[k].name;   // three trees: say which tree
+    const order = [...tp.filter(t => t.ok).map(t => t.k), ...right.filter(k => !tp.some(t => t.ok && t.k === k))];   // the last one is numbered for him
+    mark(P, `Order ${x.items.map(t => t.name).join(', ')} from ${x.dir.first} to ${x.dir.last}`, !wrongs.length, order.map(nm).join(', '), right.map(nm).join(', '), null,
+      { text: `${ask}${x.kind === 'top' ? ' The first one goes on top.' : ''}`, html: LN_pic(x, pos0, tp, nums), ln: { kind: x.kind, taps: tp.map(t => ({ w: nm(t.k), ok: t.ok })) } }, [order.map(nm).join(', ')]);
   };
   PARTS = [{ name: P, run: async () => {
     await each(d.probs.length, i => new Promise(async done => { await doOne(d.probs[i], i, d.probs.length); done(); }));

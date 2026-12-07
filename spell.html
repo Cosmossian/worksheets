@@ -3007,6 +3007,11 @@ function answerRow2(r, school) {
   const tries = cg ? `<div class="a2his">He typed each part: ${cg.map(x => `<b>${esc(x.part)}</b> ${x.g.map(l => l.ok ? `<span class="g">${esc(l.c)}</span>` : `<s class="b">${esc(l.c)}</s>`).join('')}`).join(' → ')}</div>`
     : letterKeys ? `<div class="a2his">He typed these letters, in order: <span class="b">${esc(picks[0])}</span></div>`
     : picks.length ? `<div class="a2his"><span class="lbl">${ch ? 'He picked' : 'He typed'}:</span> ${picks.map((p, i) => `<span class="chip ${isRight(p) ? 'g' : 'b'}">${picks.length > 1 ? `<small>${ordN[i] || i + 1}</small>` : ''}${esc(p)} ${isRight(p) ? '✓' : '✗'}</span>`).join('<span class="arr">→</span>')}</div>` : '<div class="a2his"><span class="b">No answer</span></div>';
+  const ln = r.shown && r.shown.ln;   // Dec 7: 📏 Order by Length: his screen as he saw it + every tap
+  if (ln) { const ordN2 = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
+    const lnPic = `<div class="rp-pic" style="margin:8px 0">${cleanPic(r.shown.html || '')}</div><div class="a2his"><span class="lbl">${ln.kind === 'pick' ? 'He picked' : 'He tapped'}, in order:</span> ${(ln.taps || []).map((t, i) => `<span class="chip ${t.ok ? 'g' : 'b'}"><small>${ordN2[i] || i + 1}</small>${esc(t.w)} ${t.ok ? '✓' : '✗'}</span>`).join('<span class="arr">→</span>')}</div>`;
+    const v2 = r.ok ? '<div class="a2v g">✓ Right the first time</div>' : '<div class="a2v b">✗ Not right the first time</div>';
+    return `<div class="ans2 ${r.ok ? 'ok' : 'no'}${school ? ' sch' : ''}"><div class="a2q">${tag}<span class="pt">${esc(r.part)}</span>${at}</div><div class="a2text">${esc(q)}</div>${lnPic}${v2}${!r.ok && r.answer ? `<div class="a2right">Right answer: <b>${esc(r.answer)}</b></div>` : ''}</div>`; }
   const choices = ch ? `<div class="a2ch">Choices: ${ch.map(c => `<span class="${isRight(c) ? 'rc' : picks.some(p => nrm(p) === nrm(c)) ? 'wc' : ''}">${esc(c)}</span>`).join('')}</div>` : '';
   const gotLater = !r.ok && picks.some(isRight);
   const verdict = r.ok ? '<div class="a2v g">✓ Right the first time</div>' : `<div class="a2v b">✗ Wrong the first time${gotLater ? ` · got it on the ${ordN[picks.findIndex(isRight)] || 'next'} try` : ''}</div>`;
@@ -3104,7 +3109,8 @@ function drawReplay() {
   const keysTapped = sh.keys && sh.keys.length ? `<div class="rp-saw">He tapped 🔊 to hear ${sh.keys.length > 1 ? 'these letters' : 'this letter'}: <b>${sh.keys.map(esc).join(', ')}</b></div>` : '';   // Nov 11: his key-strip taps, kept apart from what the page said
   const said = sh.clips && sh.clips.length ? `<div class="rp-saw">His voice:</div><div class="row" style="justify-content:center">${sh.clips.map((k, q) => `<button class="btn" data-rpclip="${esc(k)}">▶ ${sh.clipLbl && sh.clipLbl[q] ? esc(sh.clipLbl[q]) : `Time ${q + 1}`}</button>`).join('')}</div>` : '';
   let pick = '';
-  if (sh.choices) {
+  if (sh.ln) { const o = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th']; pick = `<div class="rp-saw">${sh.ln.kind === 'pick' ? 'What he picked' : 'What he tapped'}, in order:</div><div class="rp-keys" style="flex-direction:column;gap:4px">${(sh.ln.taps || []).map((t, i) => `<div style="color:${t.ok ? '#69DB7C' : '#FF8787'}">${o[i] || i + 1}: ${esc(t.w)} ${t.ok ? '✓' : '✗'}</div>`).join('')}</div>`; }   // Dec 7: 📏 Order by Length
+  else if (sh.choices) {
     const two = sh.choices.length <= 4 && sh.choices.every(c => c.length > 6);
     pick = `<div class="rp-opts${sh.choices.length === 4 && sh.choices.every(c => c.length <= 3) ? ' four' : sh.choices.length <= 2 || two ? ' two' : ''}">${sh.choices.map(c => { const ks = picks.map((p, q) => n(p) === n(c) ? q + 1 : 0).filter(Boolean), k = ks.length ? ks[0] - 1 : -1; const ph = sh.choiceHtml && sh.choiceHtml[c] ? `<div class="rp-optpic">${cleanPic(sh.choiceHtml[c])}</div>` : ''; return `<div class="rp-opt ${st.answer && isRight(c) ? 'right' : k >= 0 ? (st.answer ? 'wrong' : 'chosen') : ''}">${ks.length ? `<i${ks.length > 1 ? ` title="He tapped this ${ks.length} times"` : ''}>${ks.join(' · ')}</i>` : ''}${ph}${esc(c)}</div>`; }).join('')}</div>`;
   } else if (picks.length && /^[a-z]( [a-z])*$/.test(picks[0]) && picks.length === 1 && n(picks[0]).replace(/ /g, '') !== n(st.answer).replace(/ /g, '')) {
