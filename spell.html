@@ -3577,7 +3577,7 @@ function cloudOnStore(k) {
   clearTimeout(cloud.timers[k]);
   cloud.timers[k] = setTimeout(() => {
     let data = store(k);
-    if (k === 'spell-settings' && data) data = { need: data.need, win: data.win, email: data.email === true, pin: data.pin || '', goal: data.goal || 0, linesOff: !!data.linesOff, optOn: data.optOn || {}, optOff: data.optOff || {}, trapN: data.trapN, swOld: !!data.swOld, sillyOff: !!data.sillyOff, hearOn: !!data.hearOn, mouthTips: data.mouthTips || [], swNotes: data.swNotes || {} };   // sensitivity stays on this device; Dec 1: the warm-up switch, and the 🎯 Extra practice switches, which weren't reaching his device
+    if (k === 'spell-settings' && data) data = { need: data.need, win: data.win, email: data.email === true, pin: data.pin || '', goal: data.goal || 0, linesOff: !!data.linesOff, optOn: data.optOn || {}, optOff: data.optOff || {}, trapN: data.trapN, swOld: !!data.swOld, sillyOff: !!data.sillyOff, hearOn: !!data.hearOn, mouthTips: data.mouthTips || [], swNotes: data.swNotes || {}, gym: +data.gym || 0, daysOff: data.daysOff || [], musicOff: !!data.musicOff, voiceOff: !!data.voiceOff, talk: data.talk };   // Dec 7: 🏃 Gym Time, 🏖️ Days off, voice/music switches and talk weren't reaching his device   // sensitivity stays on this device; Dec 1: the warm-up switch, and the 🎯 Extra practice switches, which weren't reaching his device
     cloudRun('state', { key: SYNC[k], data }).then(ok => { if (ok && k === 'spell-daily') syncNote(`Saved for his device ✓ (${timeOf(Date.now())})`); });
   }, 700);
 }
@@ -3604,12 +3604,15 @@ async function cloudPull() {
     const { data: rows, error } = await cloud.sb.from('study_state').select('key,data,updated_at');
     if (error) throw error;
     const byKey = Object.fromEntries((rows || []).map(r => [r.key, r.data]));
+    let fixSettings = false;
     Object.entries(SYNC).forEach(([local, key]) => {
       if (!(key in byKey)) { if (cloud.role === 'grownup' && store(local)) cloudOnStoreForce(local); return; }   // first time: send this device's copy up
-      if (local === 'spell-settings') { const mine = store('spell-settings') || {}; localStorage.setItem(local, JSON.stringify({ ...mine, ...byKey[key], sens: mine.sens || 3 })); }
+      if (local === 'spell-settings') { const mine = store('spell-settings') || {}; localStorage.setItem(local, JSON.stringify({ ...mine, ...byKey[key], sens: mine.sens || 3 }));
+        if (cloud.role === 'grownup' && ['gym', 'daysOff', 'musicOff', 'voiceOff', 'talk'].some(f => f in mine && !(f in (byKey[key] || {})))) fixSettings = true; }   // Dec 7: send up the settings that used to stay on this device
       else localStorage.setItem(local, JSON.stringify(byKey[key]));
     });
     settings = Object.assign({ need: 2, win: 60, sens: 3 }, store('spell-settings') || {}); try { renderGoal(); } catch (e) { }
+    if (fixSettings) cloudOnStoreForce('spell-settings');
     sounds = store('spell-sounds') || {};
     if (window.studyV2Refresh) window.studyV2Refresh();   // v2 (Nov 29): the grown-up may have just switched his iPad between v1 and v2
     if (cloud.role === 'grownup' && !('sightbank' in byKey)) { store('sight-bank', JSON.parse(JSON.stringify(BANK_SEED))); cloudOnStoreForce('sight-bank'); }   // Dylan's word lists (Nov 6)
