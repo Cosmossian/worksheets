@@ -7,6 +7,7 @@
    About 1½ minutes: 🎉 hooray for the subject he just finished, a look back at what he did (his work's titles and words float by),
    two moves (reach for the moon, jump and count to 10 on a ten-frame, march like an astronaut, wiggle, dance-and-freeze), slow
    balloon breaths, then "Up next: …". "I'm ready!" shows at the end; ⏭ Skip my break (with one "are you sure?") lets him skip any time.
+   Dec 8: but not two in a row: after a skipped break the next one has no Skip button (o.noSkip, from spell.html study-bb-skipped).
    Not part of the 🧘 break cooldown. Saved as study_log kind 'help', what 'brainbreak' (the Today page shows it).
    Our own drawings and words. */
 (function () {
@@ -85,6 +86,7 @@
     .bb-next { display:flex; align-items:center; gap:16px; padding:16px 26px; border-radius:20px; background:#F8FAFC; color:#17201A; border:5px solid #17201A; box-shadow:6px 6px 0 #FBBF24; font:700 clamp(28px,4.6vw,46px) Fredoka,sans-serif; animation:bbIn .6s cubic-bezier(.3,1.6,.5,1) both; }
     #bbGo { margin:18px 0 max(26px, env(safe-area-inset-bottom)); font:700 clamp(26px,4vw,38px) Fredoka,sans-serif; padding:18px 44px; border-radius:22px; border:5px solid #17201A; background:#34D399; color:#17201A; box-shadow:6px 6px 0 #17201A; cursor:pointer; animation:bbIn .5s cubic-bezier(.3,1.6,.5,1) both; }
     #bbGo[hidden] { display:none; }
+    .bb-noskip { position:absolute; left:50%; transform:translateX(-50%); top:78px; max-width:90vw; text-align:center; font:600 15px Fredoka,sans-serif; color:#CBD5E1; background:rgba(15,23,42,.7); border:2px solid #475569; border-radius:12px; padding:8px 12px; }
     #bbSkip { position:absolute; right:14px; bottom:max(14px, env(safe-area-inset-bottom)); font:700 18px Fredoka,sans-serif; color:#E2E8F0; background:#1F2E4F; border:3px solid #475569; border-radius:14px; padding:10px 16px; cursor:pointer; }
     #bbAsk { position:absolute; inset:0; background:rgba(11,18,38,.82); display:grid; place-items:center; z-index:2; } #bbAsk[hidden] { display:none; }
     .bb-askbox { background:#F8FAFC; color:#17201A; border:5px solid #17201A; border-radius:22px; box-shadow:6px 6px 0 #FBBF24; padding:24px 26px; max-width:min(560px,90vw); display:flex; flex-direction:column; gap:12px; text-align:center; animation:bbIn .4s cubic-bezier(.3,1.6,.5,1) both; }
@@ -182,6 +184,8 @@
     $('bbSkip').onclick = () => { $('bbAsk').hidden = false; talk('Skip your brain break? A break helps your brain get ready. It is okay to skip if you feel ready now.'); };
     $('bbKeep').onclick = () => { $('bbAsk').hidden = true; talk('Great! Let’s keep going.'); };
     $('bbYes').onclick = () => finish('skipped');
+    // Dec 8 (Dylan: "if he skips one he can't skip the next one"): o.noSkip = he skipped the last break, so no Skip button this time
+    if (o.noSkip) { $('bbSkip').hidden = true; $('bbSkip').onclick = null; const nb = document.createElement('div'); nb.className = 'bb-noskip'; nb.textContent = 'You skipped your last break, so this one can’t be skipped. 🧠'; w.appendChild(nb); }
 
     /* Dec 3 (Dylan: the countdown went "5 4 3 1"): a number said right after another could cut it off and the iPad dropped it. Each number
        now waits until it has been said (at most 1.6 s), then keeps the beat (at least ms between numbers). */
