@@ -192,6 +192,7 @@ const KINDS = { story: { em: '📖', name: 'a story' }, article: { em: '📰', n
 
 let R = lsGet(LS) || { goal: 100, setAt: 0, log: {} };
 let sb = null, me = '', role = null, saving = false;
+const TESTDAY_ON = () => { try { return sessionStorage.getItem('study-testday') === '1'; } catch (e) { return false; } };   // spell.html's 🧪 Test day (same tab)
 window.LISTEN_ON = () => role === 'kid';
 const lost = e => !!(e && e.quiz && !e.quiz.ok);   // Dec 8: failed the 📚 book quiz (do.html readingQuizDone) = no star
 const stars = () => Object.entries(R.log || {}).filter(([, e]) => e && !e.del && !e.again && !lost(e)).map(([id, e]) => ({ id, ...e })).sort((a, b) => a.t - b.t);
@@ -275,7 +276,8 @@ function weekHtml(el, line, kid) {
    his screen only shows the chart, the week and a list of what he read (with "read again" ones that got no star). Grown-ups add. */
 /* Dec 8, 2026: a 📚 book quiz he hasn't taken (bookquiz.js) comes first: the stars stay closed until he takes it */
 function renderGate() {
-  const q = typeof BQ_pending === 'function' ? BQ_pending(R)[0] : null, g = $('kGate');
+  let tdone = {}; try { tdone = TESTDAY_ON() ? JSON.parse(sessionStorage.getItem('study-bookquiz-test') || '{}') : {}; } catch (e) { }
+  const q = typeof BQ_pending === 'function' ? BQ_pending(R).filter(x => !tdone[x.key])[0] : null, g = $('kGate');
   [...$('kid').children].forEach(el => { if (el !== g) el.hidden = !!q; }); g.hidden = !q;
   if (!q) return false;
   const yday = addDays(todayS(), -1) === q.day ? 'yesterday' : `on ${toDate(q.day).toLocaleDateString(undefined, { weekday: 'long' })}`;
@@ -353,7 +355,7 @@ function showMsg(h, p) { $('msgH').textContent = h; $('msgP').innerHTML = p; sho
 if (EMBED) new ResizeObserver(() => { try { parent.postMessage({ studyH: document.documentElement.scrollHeight }, location.origin); } catch (e) { } }).observe(document.body);
 (async () => {
   if (!window.supabase || !window.supabase.createClient) {
-    try { role = localStorage.getItem('study-role') === 'grownup' ? 'grownup' : 'kid'; } catch (e) { role = 'kid'; }
+    try { role = localStorage.getItem('study-role') === 'grownup' && !TESTDAY_ON() ? 'grownup' : 'kid'; } catch (e) { role = 'kid'; }
     showOnly(role === 'kid' ? 'kid' : 'parent'); render(); status('Offline: stars are kept on this iPad and saved when the internet is back.', true); return;
   }
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { storageKey: 'study-auth', persistSession: true, autoRefreshToken: true } });
@@ -365,6 +367,7 @@ if (EMBED) new ResizeObserver(() => { try { parent.postMessage({ studyH: documen
   catch (e) { return showMsg('Couldn’t open Reading Stars', `The Study didn’t answer (${esc(e.message || e)}). Reload to try again.`); }
   if (!role) { location.replace('spell.html'); return; }
   try { localStorage.setItem('study-role', role); } catch (e) { }
+  if (TESTDAY_ON()) role = 'kid';   // Dec 8: a grown-up's 🧪 Test day sees his screen (book quiz gate and all); nothing is saved
   document.body.classList.toggle('kid', role === 'kid');
   if (role === 'kid') { $('backBtn').dataset.href = 'spell.html'; $('backBtn').textContent = 'My Agenda'; }
   try { await pull(); } catch (e) { status(`Couldn’t load the latest stars (${e.message || e}).`, true); }

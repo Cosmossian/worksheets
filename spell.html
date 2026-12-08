@@ -3469,7 +3469,7 @@ async function endTestDay() {
   keys.forEach(k => { if (!TEST_SKIP(k) && !(k in snap)) localStorage.removeItem(k); });
   Object.entries(snap).forEach(([k, v]) => { try { localStorage.setItem(k, v); } catch (e) { } });
   const fromParent = sessionStorage.getItem('study-testday-parent') || cloud.role === 'grownup';
-  ['study-testday', 'study-testday-snap', 'study-testday-date', 'study-testday-parent'].forEach(k => sessionStorage.removeItem(k));
+  ['study-testday', 'study-testday-snap', 'study-testday-date', 'study-testday-parent', 'study-bookquiz-test'].forEach(k => sessionStorage.removeItem(k));
   daily = null; renderTestBar();
   if (!window.TEST_CLOCK) await cloudPull();   // with the clock moved, skip it (this device's copy was just put back anyway)
   const back = sessionStorage.getItem('study-testday-back'); sessionStorage.removeItem('study-testday-back');

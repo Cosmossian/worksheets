@@ -2193,6 +2193,7 @@ function readingQuizDone(rec) {
   note.innerHTML = ok ? `⭐ You passed! You keep your star for “${esc(b.title)}”.` : `You got ${rec.right} of ${rec.of}. No star for “${esc(b.title)}” this time. Next time, read carefully so you can earn your star!`;
   const g = app.querySelector('.grade') || app.querySelector('.part-title'); if (g) g.after(note);
   setTimeout(() => say(ok ? `You passed! You keep your star for ${b.title}.` : `No star for ${b.title} this time. Next time, read carefully so you can earn your star.`, 0.95), 5500);
+  if (TESTDAY && b.key) { try { const m = JSON.parse(sessionStorage.getItem('study-bookquiz-test') || '{}'); m[b.key] = ok ? 'pass' : 'fail'; sessionStorage.setItem('study-bookquiz-test', JSON.stringify(m)); } catch (e) { } }   // Test day: the gate opens for the rest of the test, nothing saved
   if (TRY || TESTDAY) return;
   if (b.key) { try { const m = JSON.parse(localStorage.getItem('study-bookquiz-done') || '{}') || {}; m[b.key] = Date.now(); localStorage.setItem('study-bookquiz-done', JSON.stringify(m)); } catch (e) { } }   // the gate in My Reading Stars stays open even before it syncs
   const r = { title: b.title, day: b.day || '', ok, right: rec.right, of: rec.of, at: Date.now() };
