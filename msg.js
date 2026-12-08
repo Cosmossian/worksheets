@@ -7,7 +7,12 @@
      messages every 8 seconds while the page is open. A new one stops everything like an airplane announcement: two-tone ding, full
      screen "✈️ A message from Dad", the message read out loud, sounds and talking on the page stopped, Gym Time paused
      (window event 'study-hold'). He taps "👍 OK, got it!" to go back; that saves seen (time) so the Today page shows "Seen 10:47".
-   - Messages older than 6 hours never pop up. Shown ones are also remembered on the iPad (study-msg-seen) so one can't pop up twice. */
+   - Messages older than 6 hours never pop up. Shown ones are also remembered on the iPad (study-msg-seen) so one can't pop up twice.
+   Dec 8, 2026 (Dylan: "a pause button… incase he's on an assignment and its lunch time… on my side… so that way it doesn't flag a bug if
+   he doesn't do anything for 5 minutes"): study state "pause" = { on, at, until (ms or 0 = until turned off), why, by } set on the
+   Today page. While it's on, every page of his is covered by "⏸️ Paused" (no button; taps can't reach the work), talking and sounds
+   stop, Gym Time pauses (study-hold), and window.STUDY_PAUSED keeps the 5-minute stuck timer (study-ui.js) from counting.
+   Checked with the messages every 8 s. A grown-up can hold the 🔒 corner button 3 s to clear it on this iPad only (no internet). */
 (function () {
   if (window.__studyMsg) return; window.__studyMsg = 1;
   const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -30,8 +35,9 @@
       [[988, 0], [784, 0.45]].forEach(([f, d]) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, now + d); g.gain.exponentialRampToValueAtTime(0.35, now + d + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, now + d + 1.1); o.connect(g); g.connect(c.destination); o.start(now + d); o.stop(now + d + 1.2); });
       setTimeout(() => { try { c.close(); } catch (e) { } }, 2500); } catch (e) { }
   }
+  const noEmoji = t => String(t || '').replace(/\p{Extended_Pictographic}|\u{FE0F}|\u{200D}/gu, '').replace(/\s+/g, ' ').trim();   // Dec 8: don't read "star" for ⭐
   function speak(text) {
-    try { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 0.9; u.lang = 'en-US'; u.__msg = true; speechSynthesis.speak(u); } catch (e) { }
+    try { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(noEmoji(text)); u.rate = 0.9; u.lang = 'en-US'; u.__msg = true; speechSynthesis.speak(u); } catch (e) { }
   }
   const css = () => { if (document.getElementById('msgCss')) return; const st = document.createElement('style'); st.id = 'msgCss'; st.textContent = `
     #studyMsg { position:fixed; inset:0; z-index:2147483000; display:grid; place-items:center; background:rgba(5,10,25,.92); padding:20px; font-family:Fredoka,system-ui,sans-serif; }
@@ -43,6 +49,11 @@
     #studyMsg .mbt { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
     #studyMsg button { font:700 24px Fredoka,sans-serif; padding:14px 26px; border-radius:18px; border:4px solid #0F172A; cursor:pointer; touch-action:manipulation; }
     #studyMsg .ok { background:#22C55E; color:#052E16; } #studyMsg .again { background:#E2E8F0; color:#0F172A; font-size:20px; }
+    #studyPause { position:fixed; inset:0; z-index:2147482000; display:grid; place-items:center; background:radial-gradient(circle at 50% 35%, #1E3A6E, #070B18 75%); color:#F8FAFC; font-family:Fredoka,system-ui,sans-serif; padding:20px; }
+    #studyPause .pb { text-align:center; max-width:680px; } #studyPause .pi { font-size:110px; line-height:1; animation:msgPlane 3s ease-in-out infinite; }
+    #studyPause h2 { font:700 clamp(34px,5vw,52px) Fredoka,sans-serif; margin:14px 0 6px; } #studyPause .pw { font:700 clamp(26px,3.6vw,36px) Andika,Fredoka,sans-serif; color:#FDE68A; margin:6px 0; white-space:pre-wrap; }
+    #studyPause .pt { font:600 20px Fredoka,sans-serif; color:#CBD5E1; }
+    #studyPause .phold { position:fixed; right:10px; bottom:10px; font-size:14px; background:transparent; border:1px solid #334155; color:#64748B; border-radius:10px; padding:6px 10px; opacity:.6; }
     @keyframes msgIn { from { transform:scale(.6); opacity:0; } to { transform:none; opacity:1; } }
     @keyframes msgPlane { 0%,100% { transform:translateX(-6px) rotate(-6deg); } 50% { transform:translateX(6px) rotate(6deg); } }`; document.head.appendChild(st); };
 
@@ -63,19 +74,53 @@
       try { speechSynthesis.cancel(); } catch (e) { }
       w.remove(); open = false; markHere(m.id);
       try { window.STUDY_MUSIC && STUDY_MUSIC.duck && STUDY_MUSIC.duck(false); } catch (e) { }
-      try { window.dispatchEvent(new CustomEvent('study-hold', { detail: { on: false } })); } catch (e) { }
+      if (!window.STUDY_PAUSED) try { window.dispatchEvent(new CustomEvent('study-hold', { detail: { on: false } })); } catch (e) { }
       try { const c = client(); if (c) await c.from('study_log').upsert({ key: 'msg:' + m.id, kind: 'msg', t: new Date(m.t).toISOString(), data: { ...m, seen: Date.now(), seenOn: document.title } }); } catch (e) { }
       setTimeout(check, 500);   // another one waiting?
     };
   }
 
+  /* Dec 8 (Dylan: "can I hear what it will sound like before i send it to him"): the Today page plays the same ding and words here */
+  window.STUDY_MSG_PREVIEW = m => { const said = m.bot ? m.text : `A message from ${(m.from || 'your grown-up').trim()}. ${m.text}`; ding(); setTimeout(() => speak(said), 1300); };
+  /* ---------- ⏸️ paused by a grown-up ---------- */
+  let pauseShown = null, localOff = 0;
+  function pauseOn(P) {
+    window.STUDY_PAUSED = true; if (pauseShown && pauseShown.at === P.at) return;
+    pauseOff(true); window.STUDY_PAUSED = true; css(); pauseShown = P;
+    try { speechSynthesis.cancel(); } catch (e) { }
+    [...document.querySelectorAll('audio, video')].forEach(el => { try { if (!el.paused) el.pause(); } catch (e) { } });
+    try { window.STUDY_MUSIC && STUDY_MUSIC.duck && STUDY_MUSIC.duck(true); } catch (e) { }
+    try { window.dispatchEvent(new CustomEvent('study-hold', { detail: { on: true } })); } catch (e) { }
+    const w = document.createElement('div'); w.id = 'studyPause'; w.setAttribute('data-free', '');
+    const why = String(P.why || '').trim();
+    w.innerHTML = `<div class="pb"><div class="pi">⏸️</div><h2>Your work is paused</h2>${why ? `<p class="pw">${esc(why)}</p>` : ''}<p class="pt">Everything is saved. It will start again right where you left off.</p></div><button type="button" class="phold" data-free>🔒</button>`;
+    document.body.appendChild(w);
+    setTimeout(() => speak(`Your work is paused. ${why} Everything is saved. It will start again right where you left off.`), 300);
+    const hb = w.querySelector('.phold'); hb.onpointerdown = e => { e.preventDefault(); hb._t = setTimeout(() => { localOff = P.at; pauseOff(); }, 3000); };
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => hb.addEventListener(ev, () => clearTimeout(hb._t)));
+  }
+  function pauseOff(quiet) {
+    const w = document.getElementById('studyPause'); if (!w && !pauseShown) { window.STUDY_PAUSED = false; return; }
+    if (w) w.remove(); const was = pauseShown; pauseShown = null; window.STUDY_PAUSED = false;
+    if (quiet) return;
+    try { window.STUDY_MUSIC && STUDY_MUSIC.duck && STUDY_MUSIC.duck(false); } catch (e) { }
+    try { window.dispatchEvent(new CustomEvent('study-hold', { detail: { on: false } })); } catch (e) { }
+    if (was) speak('Welcome back! Let’s keep going.');
+  }
+  async function pauseCheck(c) {
+    try { const { data, error } = await c.from('study_state').select('data').eq('key', 'pause').maybeSingle(); if (error) return;
+      const P = data && data.data, live = P && P.on && (!P.until || Date.now() < P.until) && P.at !== localOff;
+      if (live) pauseOn(P); else pauseOff();
+    } catch (e) { }
+  }
   async function check() {
-    if (busy || open || document.hidden) return; busy = true;
+    if (busy || document.hidden) return; if (open) return; busy = true;
     try {
       const c = client(); if (!c) return;
       if (kid === null) { const { data } = await c.auth.getSession(); const em = data && data.session && data.session.user && data.session.user.email || ''; if (!em) return; kid = /@kids\./i.test(em); }
       if (!kid) return;
       try { if (sessionStorage.getItem('study-testday')) return; } catch (e) { }
+      await pauseCheck(c);
       const since = new Date(Date.now() - 6 * 3600e3).toISOString();
       const { data, error } = await c.from('study_log').select('data').eq('kind', 'msg').gte('t', since).order('t'); if (error) return;
       const here = seenHere(), m = (data || []).map(r => r.data).find(x => x && x.id && x.text && !x.seen && !here.includes(x.id));

@@ -105,11 +105,18 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
   </div>
   <p class="err" id="loadErr" hidden></p>
   <div class="tiles" id="tiles"></div>
+  <section class="card msgcard" id="pauseCard"><h3>⏸️ Pause his work</h3><div class="mbox">
+    <p class="hint">For lunch or anything else. Every screen on his iPad is covered with “Your work is paused” within a few seconds, and nothing counts as stuck. When you resume, he picks up right where he left off.</p>
+    <div id="pauseNow"></div>
+    <div class="mrow" id="pauseForm"><span class="chips" id="pauseChips"></span></div>
+    <div class="mrow" id="pauseForm2"><input id="pauseWhy" maxlength="80" placeholder="What he sees (optional), like “🍽️ Lunch time!”" style="flex:1;min-width:200px;font:600 16px Andika,sans-serif;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit">
+      <select id="pauseFor" style="font:inherit;padding:6px;border-radius:8px;background:transparent;color:inherit;border:1px solid var(--line)"><option value="0">until I resume</option><option value="30">for 30 min</option><option value="45">for 45 min</option><option value="60">for 1 hour</option></select>
+      <button type="button" class="btn primary" id="pauseBtn">⏸️ Pause now</button></div></div></section>
   <section class="card msgcard" id="msgCard"><h3>📣 Talk to his iPad</h3><div class="mbox">
-    <p class="hint">Whatever screen he’s on, his iPad stops, dings, shows your message big and reads it out loud. He taps “OK, got it!” to go back, and you see when he saw it.</p>
+    <p class="hint">Whatever screen he’s on, his iPad stops, dings, shows your message big and reads it out loud to him. 🔊 Hear it first plays it here (with this device’s voice; his iPad’s voice may sound a little different). He taps “OK, got it!” to go back, and you see when he saw it.</p>
     <div class="mrow"><label><input type="radio" name="msgAs" value="bot" checked> 🤖 As The Study (no name: it looks like the iPad noticed)</label><label><input type="radio" name="msgAs" value="me"> From <input id="msgFrom" maxlength="20" value="Dad"></label></div>
     <div class="mrow"><span class="chips" id="msgChips"></span></div>
-    <div class="mrow"><textarea id="msgText" rows="2" maxlength="300" placeholder="Type a message for him…"></textarea><button type="button" class="btn primary" id="msgSend">📣 Send</button></div>
+    <div class="mrow"><textarea id="msgText" rows="2" maxlength="300" placeholder="Type a message for him…"></textarea><button type="button" class="btn" id="msgHear">🔊 Hear it first</button><button type="button" class="btn primary" id="msgSend">📣 Send</button></div>
     <div id="msgList"></div></div></section>
   <section class="card" id="openCard" hidden><h3>⏰ 4:00 close</h3><div id="openBox"></div></section>
   <div class="cols">
@@ -128,7 +135,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     </div>
   </div>
 </main>
-<script src="study-ui.js?v=16"></script>
+<script src="study-ui.js?v=18"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -229,6 +236,7 @@ function draw(logs, agenda, S) {
         <div class="acts"><button type="button" class="btn" data-href="spell.html#review">👀 See his screen &amp; listen (Parent Review)</button><button type="button" class="btn${r.fixed ? '' : ' primary'}" data-fix="${esc(r.id)}">${r.fixed ? '✓ Marked fixed' : 'Mark fixed'}</button></div></div><span class="st ${r.fixed ? 'ok' : 'bad'}">${r.fixed ? 'Fixed' : 'Bug'}</span></div>`;
     if (x.kind === 'help' && r.what === 'break-no') return `<div class="row help"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>⏳ Asked for a break too soon</b><p>${esc([r.title, r.part].filter(Boolean).join(' · ') || 'On his start screen')}${r.nextAt ? ` · next break allowed at ${timeOf(r.nextAt)}` : ''}</p></div><span class="st">Not yet</span></div>`;   // Dec 1: 2-hour break cooldown
     if (x.kind === 'bookpic') return `<div class="row help"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>📸 He read a book</b><p>${r.done ? (r.title ? `Added: “${esc(r.title)}”` : 'Handled') : 'Picture sent · <a href="reading.html">add his star</a>'}</p>${r.img ? `<img src="${r.img}" alt="Book picture" style="max-width:120px;max-height:150px;border-radius:8px;margin-top:6px">` : ''}</div><span class="st">Book</span></div>`;   // Dec 8: 📸 I read a book! (reading.html)
+    if (x.kind === 'help' && r.what === 'gpause') return `<div class="row help"><span class="tm">${timeOf(r.from)}</span><div class="bd"><b>⏸️ You paused his work</b><p>${timeOf(r.from)} – ${timeOf(r.to)} · ${Math.max(1, Math.round((r.to - r.from) / 60000))} min${r.why ? ` · “${esc(r.why)}”` : ''}</p></div><span class="st">Paused</span></div>`;   // Dec 8
     if (x.kind === 'help' && r.what === 'brainbreak') return `<div class="row help"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>🧠 Brain break</b><p>${esc(r.title || r.label || '')}${r.secs ? ` · ${Math.max(1, Math.round(r.secs / 60))} min` : ''}${r.skipped ? ' · he skipped it' : ''}${r.noSkip ? ' · no Skip button (he skipped the one before)' : ''}</p></div><span class="st">Break</span></div>`;   // Dec 3: between subjects
     if (x.kind === 'help') { const brk = r.what === 'break';
       return `<div class="row help"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${brk ? `🧘 Took a stretch break${r.approved ? ' (a grown-up allowed it)' : ''}` : `🙋 “${esc(r.label)}”`}</b><p>${esc([r.title, r.part].filter(Boolean).join(' · ') || 'On his start screen')}${brk && r.secs ? ` · ${Math.max(1, Math.round(r.secs / 60))} min` : ''}</p></div><span class="st warn">${brk ? 'Break' : 'Asked for you'}</span></div>`; }
@@ -241,7 +249,7 @@ function draw(logs, agenda, S) {
   const pts = (((S.points || {}).log) || []), ptsDay = pts.filter(e => e.day === day).reduce((a, e) => a + (e.pts || 0), 0), ptsMonth = pts.filter(e => String(e.day).slice(0, 7) === day.slice(0, 7)).reduce((a, e) => a + (e.pts || 0), 0);
   const tile = (k, v, cls = '') => `<div class="tile"><small>${k}</small><b${cls ? ` style="color:var(--${cls})"` : ''}>${v}</b></div>`;
   $('tiles').innerHTML = '<div class="tile" id="rushTile"><small>🏃 Rushing</small><b>…</b></div>' + tile('Done', items.length ? `${doneN} of ${items.length}` : '—') + tile('Points', `${ptsDay >= 0 ? '+' : ''}${ptsDay} <small style="display:inline;font-size:15px">· ${ptsMonth} this month</small>`) +
-    tile('Bug reports', bugs.filter(b => !b.fixed).length, bugs.some(b => !b.fixed) ? 'bad' : '') + tile('Asked for help', help.filter(h => !['break', 'break-no', 'brainbreak'].includes(h.what)).length, help.some(h => !['break', 'break-no', 'brainbreak'].includes(h.what)) ? 'try' : '') + tile('Breaks', [...hb.values()].filter(h => h.what === 'break').length);
+    tile('Bug reports', bugs.filter(b => !b.fixed).length, bugs.some(b => !b.fixed) ? 'bad' : '') + tile('Asked for help', help.filter(h => !['break', 'break-no', 'brainbreak', 'gpause'].includes(h.what)).length, help.some(h => !['break', 'break-no', 'brainbreak', 'gpause'].includes(h.what)) ? 'try' : '') + tile('Breaks', [...hb.values()].filter(h => h.what === 'break').length);
 }
 document.addEventListener('click', async e => {
   const f = e.target.closest('[data-fix]'); if (!f) return;
@@ -429,6 +437,32 @@ function addPlanned() {
 }
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.studyAutoSchool != null) { const f = document.getElementById('autoSchoolFrame'); if (f) f.remove(); } });
 $('refresh').onclick = () => { loadDay(); addPlanned(); };
+/* Dec 8, 2026 (Dylan: "a pause button… incase he's on an assignment and its lunch time… on my side (parent side) to pause his work so that
+   way it doesn't flag a bug"): study state "pause" = { on, at, until, why, by }. msg.js on his pages covers the screen while it's on.
+   Resuming logs study_log kind 'help' what 'gpause' (from, to, why) for the timeline. */
+const PAUSE_QUICK = ['🍽️ Lunch time!', '🚽 Bathroom break', '🚗 We have to go somewhere', '⏸️ Take a little break'];
+let pauseState = null;
+$('pauseChips').innerHTML = PAUSE_QUICK.map((q, i) => `<button type="button" data-pq="${i}">${esc(q)}</button>`).join('');
+$('pauseChips').onclick = e => { const b = e.target.closest('[data-pq]'); if (b) $('pauseWhy').value = PAUSE_QUICK[+b.dataset.pq]; };
+function pauseRender() {
+  const P = pauseState, live = P && P.on && (!P.until || Date.now() < P.until);
+  $('pauseForm').hidden = $('pauseForm2').hidden = !!live;
+  $('pauseNow').innerHTML = live ? `<div class="mrow"><b style="color:#FBBF24;font-size:18px">⏸️ Paused since ${timeOf(P.at)}${P.until ? ` · starts again by itself at ${timeOf(P.until)}` : ''}${P.why ? ` · “${esc(P.why)}”` : ''}</b><button type="button" class="btn primary" id="resumeBtn">▶ Resume his work</button></div>` : '';
+  if (live) $('resumeBtn').onclick = () => pauseSet(false);
+}
+async function pauseLoad() { try { const { data } = await client().from('study_state').select('data').eq('key', 'pause').maybeSingle(); pauseState = data && data.data || null; pauseRender(); } catch (e) { } }
+async function pauseSet(on) {
+  const now = Date.now(), prev = pauseState;
+  const P = on ? { on: true, at: now, until: +$('pauseFor').value ? now + (+$('pauseFor').value) * 60000 : 0, why: $('pauseWhy').value.trim(), by: 'grownup' } : { ...(prev || {}), on: false, off: now };
+  try { const r = await client().from('study_state').upsert({ key: 'pause', data: P, updated_at: new Date().toISOString() }); if (r.error) throw r.error; pauseState = P; pauseRender();
+    if (!on && prev && prev.on) { const to = prev.until && prev.until < now ? prev.until : now, id = 'gp' + prev.at.toString(36);
+      client().from('study_log').upsert({ key: 'help:' + id, kind: 'help', t: new Date(prev.at).toISOString(), data: { id, t: prev.at, what: 'gpause', from: prev.at, to, why: prev.why || '' } }).then(() => loadDay(), () => 0); }
+    if (on) $('pauseWhy').value = '';
+  } catch (e) { alert(`Couldn’t ${on ? 'pause' : 'resume'} (${e.message || e}). Try again.`); }
+}
+$('pauseBtn').onclick = () => pauseSet(true);
+setInterval(() => { if (!document.hidden) pauseLoad(); }, 15000);
+
 /* Dec 8, 2026 (Dylan: "make his ipad talk to him from afar… pauses his work like an airplane and send the message that I type"):
    📣 Talk to his iPad. Saved as study_log kind 'msg' (msg.js on his pages pops it up within ~8 s and saves seen). */
 const MSG_QUICK = ['You stopped working. Go back to your work now.', 'Gym Time is not done. Keep moving!', 'Sit down and finish your work, please.', 'Great job! Keep going! ⭐'];
@@ -450,6 +484,8 @@ $('msgSend').onclick = async () => {
   catch (e) { alert(`Couldn’t send (${e.message || e}). Try again.`); }
   $('msgSend').disabled = false; $('msgSend').textContent = '📣 Send'; msgLoad();
 };
+$('msgHear').onclick = () => { const text = $('msgText').value.trim(); if (!text) return $('msgText').focus(); const bot = (document.querySelector('[name=msgAs]:checked') || {}).value !== 'me';
+  if (window.STUDY_MSG_PREVIEW) STUDY_MSG_PREVIEW({ text, bot, from: $('msgFrom').value.trim() || 'Dad' }); };
 $('msgText').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('msgSend').click(); } };
 setInterval(() => { if (!document.hidden) msgLoad(); }, 8000);
 (async () => {
@@ -458,7 +494,7 @@ setInterval(() => { if (!document.hidden) msgLoad(); }, 8000);
   if (who === 'kid') { location.replace('spell.html'); return; }
   if (!who) { location.replace('spell.html?next=' + encodeURIComponent('today.html')); return; }
   document.body.classList.remove('authwait');
-  loadDay(); loadVoices(); addPlanned(); msgLoad();
+  loadDay(); loadVoices(); addPlanned(); msgLoad(); pauseLoad();
   setInterval(() => { if (!document.hidden && day === ymd(Date.now())) loadDay(); }, 60000);
 })();
 </script>
