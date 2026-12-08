@@ -4131,8 +4131,7 @@ function renderKidHome() {
   const opt = autoOptional();
   // ⭐ Just for fun (Dec 1): 📚 Did I read on my own? (every day) and just-for-fun worksheets like the ⭐ Puppet Show
   const rd = readingInfo(), funI = fun.map(a => ({ id: a.id, title: a.title, href: href(a), done: doneFor(a) }));
-  // Dec 8: 📚 book quizzes (data.book: pass to keep that Reading Stars star) sit next to My Reading Stars, not under "Optional from school"
-  const bookI = optSchool.filter(a => a.data.book).map(a => ({ id: a.id, title: a.title, href: href(a), done: doneFor(a) }));
+  const bookI = [];   // Dec 8 (Dylan: "he'll just ignore it"): book quizzes open inside My Reading Stars instead (bookquiz.js); old rows stay hidden
   const optI = optSchool.filter(a => !a.data.book).map(a => ({ id: a.id, title: a.title.replace(/^📄\s*School[^·]*·\s*/, ''), href: href(a), done: doneFor(a) }));
   const bookSmall = a => a.done ? 'Done! Ask a grown-up to see your stars.' : 'Pass the quiz to keep your star!';
   const optHtml = optI.length ? `<h3 class="kid-h">📄 Optional from school <small>(only if you want to)</small></h3>` + optI.map(a => `<button type="button" class="kbtn opt${a.done ? ' done' : ''}" data-href="${esc(a.href)}"><span>${a.done ? '✓ ' : ''}${esc(a.title)}</span><small>${a.done ? 'Done! You can do it again.' : 'Optional: only if you want to'}</small></button>`).join('') : '';

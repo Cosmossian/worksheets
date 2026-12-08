@@ -625,7 +625,7 @@ const seedOf = words => words.join('').split('').reduce((a, c) => a + c.charCode
 const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A', '#6366F1', '#D97706'];
 </script>
 <script src="handcheck.js?v=3"></script>
-<script src="lessons.js?v=57"></script>
+<script src="lessons.js?v=58"></script>
 <script src="learnw.js?v=5"></script>
 <script src="science.js?v=14"></script>
 <script src="rain.js?v=1"></script>
@@ -635,6 +635,7 @@ const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A'
 <script src="make10.js?v=7"></script>
 <script src="length.js?v=3"></script>
 <script src="venn.js?v=1"></script>
+<script src="bookquiz.js?v=1"></script>
 <script>
 /* ============ Talking, keys, little helpers (same as the Fix-Up page) ============ */
 const canTalk = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -1098,6 +1099,7 @@ async function loadAssignment() {
   if (!a && /^(master|mtest)-auto-/.test(id)) { const fr = store('study-friday-auto'); a = ((fr && fr.list) || []).find(x => x.id === id); }   // Fridays (spell.html autoFriday)
   if (!a && /^(coins|clock)-auto-/.test(id)) { const dk = store('study-dk-auto'); a = ((dk && dk.list) || []).find(x => x.id === id); }   // 🪙 Money / 🕒 Telling Time, every school day (spell.html autoSkills)
   if (!a && id.startsWith('opt-') && typeof L_optFind === 'function') { const f = L_optFind(id); if (f) a = { id, tool: f.item.tool, title: f.item.title, day: f.day, optional: true, auto: true, data: LT[f.item.tool].data(f.item.set()) }; }   // 🎯 Extra practice (optional), Nov 30 (spell.html autoOptional; lessons.js L_OPT_PACKS)
+  if (!a && id.startsWith('book-') && typeof BQ_assignment === 'function') a = BQ_assignment(id.slice(5));   // 📚 book quiz (bookquiz.js, Dec 8)
   if (!a && id.startsWith('lines-auto-')) { const ln = store('study-lines-auto'); if (ln && ln.id === id) a = ln; }   // ✍️ Stay on the Lines warm-up, Mon–Fri (spell.html autoLines, Dec 1)
   if (!a && id.startsWith('relearn-auto-')) { const rl = store('study-relearn-auto'); if (rl && rl.id === id) a = rl; }   // 🧠 Learn It Again (spell.html autoRelearn)   // 🛠️ Extra help that put itself on his day (spell.html autoFixit)
   if (!a) {
@@ -2149,7 +2151,7 @@ function showResults() {
   let stars = '';
   if (extra.stars) { const ws = [...new Set(items.filter(x => x.word).map(x => x.word))]; stars = `<div class="part-title"><h2 style="font-size:22px">My Word Master Stars</h2></div><div class="starrow">${ws.map(w => `<div>${STAR(items.filter(x => x.word === w).every(x => x.ok) ? '#FACC15' : 'transparent')}${esc(displayWord(w))}</div>`).join('')}</div>`; }
   const fixHref = `fixup.html?w=${encodeURIComponent(missed.map(m => `${m.word}:${m.typed}`).join('|'))}&from=${encodeURIComponent(A.title)}`;
-  const doneHref = HOME;
+  const doneHref = String(A.id || '').startsWith('book-') && !TRY ? 'reading.html' : HOME;   // Dec 8: after a 📚 book quiz, back to his Reading Stars
   app.innerHTML = `<div class="part-title"><h2>You finished ${esc(A.title)}!</h2><p>${A.tool === 'steps' ? 'Every step is done.' : A.tool === 'eagles' && extra.count != null ? `You had ${extra.count} eagle${extra.count === 1 ? '' : 's'}.` : ''}</p></div>
     ${extra.stopped4 ? '<p class="note" style="text-align:center;font-size:20px">⏰ It’s after 4:00, so you’re all done for today!</p>' : ''}
     ${!g && n ? `<div class="grade"><span class="pct">${right} of ${n}<small>right the first time</small></span></div>` : ''}${g ? `<div class="grade"><span class="letter" style="background:${g.color}">${g.letter}</span><span class="pct">${g.pct}%<small>${right} of ${n} right the first time</small></span></div><p class="grade-msg">${esc(g.msg)}</p>` : A.tool === 'steps' ? `<div>${STAR('#FACC15')}${STAR('#FACC15')}${STAR('#FACC15')}</div>` : ''}
@@ -2192,6 +2194,7 @@ function readingQuizDone(rec) {
   const g = app.querySelector('.grade') || app.querySelector('.part-title'); if (g) g.after(note);
   setTimeout(() => say(ok ? `You passed! You keep your star for ${b.title}.` : `No star for ${b.title} this time. Next time, read carefully so you can earn your star.`, 0.95), 5500);
   if (TRY || TESTDAY) return;
+  if (b.key) { try { const m = JSON.parse(localStorage.getItem('study-bookquiz-done') || '{}') || {}; m[b.key] = Date.now(); localStorage.setItem('study-bookquiz-done', JSON.stringify(m)); } catch (e) { } }   // the gate in My Reading Stars stays open even before it syncs
   const r = { title: b.title, day: b.day || '', ok, right: rec.right, of: rec.of, at: Date.now() };
   readingQuizSend(r).catch(() => { const box = store('study-reading-quiz-outbox') || []; box.push(r); store('study-reading-quiz-outbox', box.slice(-10)); });
 }

@@ -1,0 +1,32 @@
+/* The Study: 📚 book quizzes for Reading Stars. Added Dec 8, 2026.
+   Dylan: "before he can log the book it asks him is he ready for a quiz on the book from yesterday. Not add it as another optional
+   thing cause he'll just ignore it" / "If he passes he keeps his star, if he doesn't then he doesn't get the star".
+   Loaded by reading.html and do.html (after science.js).
+   - reading.html (his login): when a book here has a Reading Stars entry with no quiz result yet, My Reading Stars opens on
+     "Are you ready for a quiz on …?" instead of his stars. Yes → do.html?a=book-<key>. Not yet → back to his day (the stars stay
+     closed until he takes it).
+   - do.html builds the quiz from here (id book-<key>, science.js quiz tool) and readingQuizDone writes the result onto the entry:
+     right ≥ pass keeps the star, less takes it away. First finished try only.
+   To add a book: one more entry below (title as typed on Reading Stars, the day it was read, pass, questions in the quiz format:
+   question | choice | choice | answer // why). */
+const BOOK_QUIZZES = [
+  { key: 'pete-mars', title: 'Pete the Cat’s Mars Mission', day: '2026-12-07', pass: 2, questions: [
+    'Who is stuck on Mars? | Marty | Grumpy Toad | Callie | Marty // Pete’s friend Marty is stuck on Mars, so Pete blasts off to rescue him!',
+    'One wheel is still missing from Marty’s spaceship. How does Pete fix it? | He uses the wheel from his scooter. | He buys a new wheel at the store. | He makes a wheel out of a rock. | He uses the wheel from his scooter. // Pete shares the wheel from his own scooter. What a good friend!',
+    'What do Pete and Marty do when the mission is done? | They eat a snack. | They go to sleep. | They play soccer. | They eat a snack. // When the ship is fixed, Pete and Marty celebrate with a snack.'
+  ] }
+];
+const BQ_norm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
+function BQ_entry(R, q) {   // the Reading Stars entry for this book (same day first)
+  const L = Object.entries((R && R.log) || {}).filter(([, e]) => e && !e.del && !e.again && e.title && BQ_norm(e.title) === BQ_norm(q.title));
+  L.sort((a, b) => (a[1].d === q.day ? 0 : 1) - (b[1].d === q.day ? 0 : 1));
+  return L[0] || null;
+}
+const BQ_doneHere = () => { try { return JSON.parse(localStorage.getItem('study-bookquiz-done') || '{}') || {}; } catch (e) { return {}; } };
+/* quizzes he still has to take: the book has a star and no result yet (and wasn't just finished on this iPad) */
+function BQ_pending(R) { const done = BQ_doneHere(); return BOOK_QUIZZES.filter(q => { const e = BQ_entry(R, q); return e && !e[1].quiz && !done[q.key]; }); }
+function BQ_assignment(key) {   // do.html
+  const q = BOOK_QUIZZES.find(x => x.key === key); if (!q || typeof LT === 'undefined' || !LT.quiz) return null;
+  return { id: 'book-' + q.key, tool: 'quiz', title: `📚 Book quiz: “${q.title}”`, auto: true,
+    data: LT.quiz.data({ heading: `Book Quiz: ${q.title}`, questions: q.questions.join('\n'), book: { title: q.title, day: q.day, key: q.key }, pass: q.pass }) };
+}
