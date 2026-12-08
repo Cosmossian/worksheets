@@ -53,8 +53,8 @@
        (today.html SUBJECTS / subjectOf), each with its own % right the first time; 📚 book quizzes count as ELA (reading) */
     const SUBJ = (typeof SUBJECTS !== 'undefined' ? SUBJECTS : []), subj = r => /^📚 Book quiz/.test(r.title || '') ? 'ELA' : (typeof subjectOf === 'function' ? subjectOf('sheet', r.tool) : 'More');
     const groups = new Map();
-    work.forEach(r => { const n = subj(r); if (!groups.has(n)) groups.set(n, []); groups.get(n).push({ title: cleanTitle(r.title), school: isSchool(r), right: +r.right || 0, of: +r.of || 0, grade: r.grade }); });
-    if (chk) { if (!groups.has('Phonics')) groups.set('Phonics', []); groups.get('Phonics').push({ title: '📝 Sight word check', right: chkRes.filter(z => z.ok).length, of: chkRes.length }); }
+    work.forEach(r => { const n = subj(r); if (!groups.has(n)) groups.set(n, []); groups.get(n).push({ title: cleanTitle(r.title), school: isSchool(r), right: +r.right || 0, of: +r.of || 0, grade: r.grade, aid: r.aid || r.id }); });
+    if (chk) { if (!groups.has('Phonics')) groups.set('Phonics', []); groups.get('Phonics').push({ title: '📝 Sight word check', right: chkRes.filter(z => z.ok).length, of: chkRes.length, aid: '__check' }); }
     const L = p => p >= 90 ? 'A' : p >= 80 ? 'B' : p >= 70 ? 'C' : p >= 60 ? 'D' : 'F';
     const order = [...SUBJ.map(x => x[0]), 'More'];
     const subjects = [...groups.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([n, its]) => { const r0 = its.reduce((a, x) => a + x.right, 0), o0 = its.reduce((a, x) => a + x.of, 0), pct = o0 ? Math.round(100 * r0 / o0) : null;
@@ -65,9 +65,10 @@
     [...sheetsAll, ...fixups.map(f => ({ ...f, tool: 'fixup' })), ...checks.map(c => ({ ...c, tool: 'check', title: '📝 Sight word check' }))].forEach(r => {
       if ((r.t || r._t) < RS) return; const T = (r.taps || []).filter(x => !x.blocked); if (!T.length) return;
       const n = r.tool === 'fixup' || r.tool === 'check' ? 'Phonics' : r.tool === 'gym' ? '' : subj(r), o = T.filter(x => x.over).length;
-      rush.all[0] += o; rush.all[1] += T.length; if (n) { rush[n] = rush[n] || [0, 0]; rush[n][0] += o; rush[n][1] += T.length; } });
+      rush.all[0] += o; rush.all[1] += T.length; if (n) { rush[n] = rush[n] || [0, 0]; rush[n][0] += o; rush[n][1] += T.length; }
+      const ak = 'a:' + (r.tool === 'check' ? '__check' : (r.aid || r.cid || r.id)); rush[ak] = rush[ak] || [0, 0]; rush[ak][0] += o; rush[ak][1] += T.length; });   // Dec 8: each assignment too
     const rp = v => v && v[1] ? Math.round(100 * v[0] / v[1]) : null;
-    subjects.forEach(g => { g.rush = rp(rush[g.name]); g.rushN = rush[g.name] || [0, 0]; });
+    subjects.forEach(g => { g.rush = rp(rush[g.name]); g.rushN = rush[g.name] || [0, 0]; g.items.forEach(x => { x.rush = rp(rush['a:' + x.aid]); x.rushN = rush['a:' + x.aid] || [0, 0]; }); });
     return { rush: rp(rush.all), rushN: rush.all, subjects, day: D.day, name, items: items.length, done, work, gym, gymLine, avg, rightAll, ofAll, chk, chkRes, bb, breaks, asks, rd, missed, redos, letter: avg == null ? '' : avg >= 90 ? 'A' : avg >= 80 ? 'B' : avg >= 70 ? 'C' : avg >= 60 ? 'D' : 'F' };
   }
 
@@ -83,7 +84,7 @@
     if (X.bb.length) L.push(`🧠 Brain breaks: ${X.bb.length}${X.bb.some(b => b.skipped) ? ` (skipped ${X.bb.filter(b => b.skipped).length})` : ''}`);
     if (X.asks.length) L.push(`🙋 Asked for help ${X.asks.length} time${X.asks.length > 1 ? 's' : ''}`);
     const gr = x => x.grade && x.grade.letter ? `${x.grade.letter} (${x.grade.pct}%)` : x.of ? `${x.right} of ${x.of}${x.of ? ` (${Math.round(100 * x.right / x.of)}%)` : ''}` : 'done';
-    if (X.subjects.length) { L.push('', 'Grades by class:'); X.subjects.forEach(g => { L.push(`${g.icon} ${g.name}: ${g.pct == null ? 'done' : `${g.letter} (${g.pct}%)`}${g.rush != null ? ` · rushed ${g.rush}%` : ''}`); g.items.forEach(x => L.push(`   • ${x.school ? '📄 ' : ''}${plain(x.title)}: ${gr(x)}`)); }); }
+    if (X.subjects.length) { L.push('', 'Grades by class:'); X.subjects.forEach(g => { L.push(`${g.icon} ${g.name}: ${g.pct == null ? 'done' : `${g.letter} (${g.pct}%)`}${g.rush != null ? ` · rushed ${g.rush}%` : ''}`); g.items.forEach(x => L.push(`   • ${x.school ? '📄 ' : ''}${plain(x.title)}: ${gr(x)}${x.rush != null ? ` · rushed ${x.rush}% (${x.rushN[0]} of ${x.rushN[1]} taps)` : ''}`)); }); }
     L.push('');
     if (X.missed.length) { L.push('❌ What he missed (first try):'); X.missed.forEach(m => { L.push(`${plain(m.title)}${m.school ? ' (school)' : ''}:`); m.list.forEach(x => L.push(x.note ? `  – ${x.q} · ${x.note}` : x.spell ? `  – ${x.q}: he spelled “${x.his}”` : `  – ${x.q}${x.his ? ` He put: ${nodot(x.his)}.` : ''}${x.ans ? ` Answer: ${nodot(x.ans)}.` : ''}`)); }); }
     else if (X.work.length || X.chk) L.push('🌟 Nothing missed. Everything right the first time!');
@@ -123,8 +124,9 @@
           chip(yy, sb.pct == null ? '✓' : `${sb.letter} ${sb.pct}%`, col(sb.pct), true);
           if (sb.rush != null) { g.font = F(700, 32); const cw = g.measureText(sb.pct == null ? '✓' : `${sb.letter} ${sb.pct}%`).width + 28; g.font = F(600, 24); const t2 = `🏃 rushed ${sb.rush}%`, w2 = g.measureText(t2).width; g.fillStyle = rcol(sb.rush); g.fillText(t2, W - P - cw - w2 - 18, yy + 37); } });
         sb.items.forEach(x => { const pct = x.grade && x.grade.pct != null ? x.grade.pct : x.of ? Math.round(100 * x.right / x.of) : null, txt = x.grade && x.grade.letter ? `${x.grade.letter} ${x.grade.pct}%` : x.of ? `${x.right}/${x.of}` : '✓';
-          const lines = wrap(`${x.school ? '📄 ' : ''}${x.title}`, P, W - P * 2 - 230, F(500, 28));
-          add(Math.max(52, lines.length * 36 + 14), yy => { g.fillStyle = '#1E293B'; g.font = F(500, 28); lines.forEach((l, k) => g.fillText(l, P + 36, yy + 34 + k * 36)); chip(yy, txt, col(pct)); }); });
+          const lines = wrap(`${x.school ? '📄 ' : ''}${x.title}`, P, W - P * 2 - 330, F(500, 28));
+          add(Math.max(52, lines.length * 36 + 14), yy => { g.fillStyle = '#1E293B'; g.font = F(500, 28); lines.forEach((l, k) => g.fillText(l, P + 36, yy + 34 + k * 36)); chip(yy, txt, col(pct));
+            if (x.rush != null) { g.font = F(700, 28); const cw = g.measureText(txt).width + 28; g.font = F(600, 22); const t2 = `🏃 ${x.rush}%`, w2 = g.measureText(t2).width; g.fillStyle = rcol(x.rush); g.fillText(t2, W - P - cw - w2 - 16, yy + 33); } }); });
         y += 10; });
       y += 6;
     }
