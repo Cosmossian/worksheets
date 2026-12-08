@@ -213,6 +213,8 @@
     const pauses = [], startedAt = Date.now(); let pauseAt = 0, pauseWhat = '';
     const pauseEnd = () => { if (!pauseAt) return; pauses.push({ at: pauseAt, secs: Math.round((Date.now() - pauseAt) / 1000), during: pauseWhat }); pauseAt = 0; };
     $('gPause').addEventListener('click', () => { if (!paused) { pauseAt = Date.now(); pauseWhat = ($('gName').textContent || '').replace(/^\S+\s/, ''); } else pauseEnd(); }, true);
+    // Dec 8: a 📣 message from a grown-up (msg.js) pauses Gym Time while it's on screen (not counted as his pause)
+    let held = false; window.addEventListener('study-hold', e => { const on = !!(e.detail && e.detail.on); if (on && !paused) { held = true; paused = true; } else if (!on && held) { held = false; paused = false; } });
     $('gPause').onclick = () => { paused = !paused; $('gPause').textContent = paused ? '▶ Keep going' : '⏸ Pause'; if (paused) { hush(); window.STUDY_MUSIC && STUDY_MUSIC.duck(true); $('gTip').textContent = 'Paused. Get a drink of water if you need one! 💧'; } else window.STUDY_MUSIC && STUDY_MUSIC.duck(false); };
     const hb = $('gHold'); hb.onpointerdown = e => { e.preventDefault(); hb.classList.add('holding'); hb._t = setTimeout(() => { ended = 'early'; }, 2000); };
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => hb.addEventListener(ev, () => { clearTimeout(hb._t); hb.classList.remove('holding'); }));
