@@ -390,8 +390,8 @@ function shrink(file, max = 1000) {
     im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('That picture didn’t open.')); }; im.src = url; });
 }
 const kidName = () => { try { return ((JSON.parse(localStorage.getItem('study-profile') || '{}') || {}).name || '').trim(); } catch (e) { return ''; } };
-async function picSend(rec) {   // save + email; throws if neither worked
-  let saved = false, mailed = !!rec.mailed;
+async function picSend(rec) {   // save (Dec 8, 11:43, Dylan: "i don't need emailed about my child reading a book, just… a notice": no email; the Today page shows a notice)
+  let saved = false, mailed = true;
   if (sb) { try { const r = await sb.from('study_log').upsert({ key: 'bookpic:' + rec.id, kind: 'bookpic', t: new Date(rec.t).toISOString(), data: rec }); saved = !r.error; } catch (e) { } }
   if (!mailed) { const nm = kidName() || 'He';
     const payload = JSON.stringify({ subject: `📚 ${nm} read a book!`, rows: [['What', `${nm} took a picture of a book he read (attached).`], ['When', new Date(rec.t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })], ['Add his star', 'https://thatonedrawer.com/worksheets/reading.html']],

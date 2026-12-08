@@ -86,6 +86,8 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
 .msgcard #msgFrom { width: 90px; font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; }
 .msgcard .chips button { font: 600 13px Fredoka, sans-serif; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
 .msgcard .mi { display: flex; gap: 10px; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; } .msgcard .mi .s { white-space: nowrap; font-weight: 700; } .msgcard .mi .s.ok { color: #34D399; } .msgcard .mi .s.wait { color: #FBBF24; }
+.picnote { display: block; margin: 0 0 12px; padding: 14px 18px; border-radius: 14px; background: #3B2A05; border: 2px solid #FBBF24; color: #FDE68A; font: 700 18px Fredoka, sans-serif; text-decoration: none; animation: picpulse 2s ease-in-out infinite; } .picnote small { display: block; font: 600 14px Andika, sans-serif; color: #FCD34D; }
+@keyframes picpulse { 50% { box-shadow: 0 0 0 6px rgba(251,191,36,.25); } }
 </style>
 </head>
 <body class="authwait">
@@ -105,6 +107,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     <button type="button" class="btn" id="refresh">↻ Refresh</button>
   </div>
   <p class="err" id="loadErr" hidden></p>
+  <a class="picnote" id="picNote" href="reading.html" hidden></a>
   <div class="tiles" id="tiles"></div>
   <section class="card msgcard" id="pauseCard"><h3>⏸️ Pause his work</h3><div class="mbox">
     <p class="hint">For lunch or anything else. Every screen on his iPad is covered with “Your work is paused” within a few seconds, and nothing counts as stuck. When you resume, he picks up right where he left off.</p>
@@ -453,6 +456,14 @@ function addPlanned() {
 }
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.studyAutoSchool != null) { const f = document.getElementById('autoSchoolFrame'); if (f) f.remove(); } });
 $('refresh').onclick = () => { loadDay(); addPlanned(); };
+/* Dec 8, 2026 (Dylan: "i don't need emailed about my child reading a book, just maybe a pop up on the parent portal or a notice… so i go
+   to check it"): a yellow notice at the top while a book picture he sent hasn't been handled (Add ⭐ / Done on Reading Stars) */
+async function picNote() {
+  try { const { data } = await client().from('study_log').select('t,done:data->>done').eq('kind', 'bookpic').gte('t', new Date(Date.now() - 45 * 864e5).toISOString());
+    const n = (data || []).filter(r => !r.done).length;
+    $('picNote').hidden = !n; if (n) $('picNote').innerHTML = `📸 He sent ${n === 1 ? 'a picture of a book he read' : `${n} pictures of books he read`}. Tap to add his star →<small>On Reading Stars: type the book’s name and tap Add ⭐ (or Done if it doesn’t get one).</small>`; } catch (e) { }
+}
+setInterval(() => { if (!document.hidden) picNote(); }, 30000);
 /* Dec 8, 2026 (Dylan: "if it took my answers for the book quiz i would like that removed"): 🗑️ on a 📚 book quiz row deletes that result
    and clears the quiz on its Reading Stars star (the star counts again, and his iPad asks the quiz again: u = now beats his
    study-bookquiz-done mark in bookquiz.js). */
@@ -594,7 +605,7 @@ setInterval(() => { if (!document.hidden) msgLoad(); }, 8000);
   if (who === 'kid') { location.replace('spell.html'); return; }
   if (!who) { location.replace('spell.html?next=' + encodeURIComponent('today.html')); return; }
   document.body.classList.remove('authwait');
-  loadDay(); loadVoices(); addPlanned(); msgLoad(); pauseLoad();
+  loadDay(); loadVoices(); addPlanned(); msgLoad(); pauseLoad(); picNote();
   setInterval(() => { if (!document.hidden && day === ymd(Date.now())) loadDay(); }, 60000);
 })();
 </script>
