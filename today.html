@@ -233,7 +233,7 @@ function draw(logs, agenda, S) {
       return g.pauses.length ? `<p class="gympause">${span}⏸ Paused ${g.pauses.length} time${g.pauses.length > 1 ? 's' : ''} · ${dur(g.pauseSecs || 0)} in all: ${g.pauses.map(p => `${timeOf(p.at)} for ${dur(p.secs)}${p.during ? ` (during ${esc(p.during)})` : ''}`).join('; ')}</p>` : `<p>${span}No pauses</p>`; };
     /* Dec 8, 2026 (Dylan: "can we add this on the today thing so I can see it? If he got a 33% that means he didn't get a star right?"):
        a 📚 book quiz row says what happened to that Reading Stars star */
-    const bookLine = r => { if (!/^book-/.test(r.aid || '')) return ''; const RL = (S.reading && S.reading.log) || {}, k = s2 => String(s2 || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
+    const bookLine = r => { if (!/^book-/.test(r.aid || '') && !/^📚 Book quiz/.test(r.title || '')) return ''; const RL = (S.reading && S.reading.log) || {}, k = s2 => String(s2 || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
       const title = String(r.title || '').replace(/^.*?“|”.*$/g, ''), e = Object.values(RL).filter(x => x && !x.del && x.title && k(x.title) === k(title) && x.quiz).sort((a, b) => (b.quiz.at || 0) - (a.quiz.at || 0))[0];
       const who = r.by ? (/@kids\./.test(r.by) ? '<p>👦 Answered on his login</p>' : `<p>🧑 Answered on a grown-up login (${esc(r.by)})</p>`) : '';
       const rmBtn = who + `<p><button type="button" class="btn" data-rmbq="${esc(r.id)}" data-bqt="${esc(title)}" data-bqat="${r.t || 0}">🗑️ Remove this result (it was me / a test)</button></p>`;
@@ -462,7 +462,14 @@ document.addEventListener('click', async e => {
     const { data, error } = await c.from('study_state').select('data').eq('key', 'reading').maybeSingle(); if (error) throw error;
     const R = data && data.data;
     if (R && R.log) { const cand = Object.entries(R.log).filter(([, x]) => x && x.quiz && x.title && k(x.title) === k(b.dataset.bqt)).sort((p, q) => Math.abs((p[1].quiz.at || 0) - at) - Math.abs((q[1].quiz.at || 0) - at))[0];
-      if (cand && (!at || Math.abs((cand[1].quiz.at || 0) - at) < 15 * 60000)) { const x = { ...cand[1] }; delete x.quiz; x.u = Date.now(); R.log[cand[0]] = x;
+      if (cand && (!at || Math.abs((cand[1].quiz.at || 0) - at) < 15 * 60000)) { const x = { ...cand[1] }; delete x.quiz; x.u = Date.now();
+        // Dec 8 (Dylan: "he just took the quiz and got them all right so lets remove the first quiz the one I took"): if another try at
+        // this book quiz is still saved (his), that one becomes the star's result
+        const { data: rest } = await c.from('study_log').select('t,data').eq('kind', 'sheet').gte('t', new Date(Date.now() - 14 * 864e5).toISOString()).order('t');
+        const mine = (rest || []).map(r2 => ({ ...r2.data, _t: new Date(r2.t).getTime() })).filter(r2 => /^book-/.test(r2.aid || '') || /^📚 Book quiz/.test(r2.title || '')).filter(r2 => k(String(r2.title || '').replace(/^.*?“|”.*$/g, '')) === k(b.dataset.bqt) && r2.id !== b.dataset.rmbq && r2._t > (x.t || 0));
+        const other = mine.find(r2 => !/@(?!kids\.)/.test(r2.by || '@kids.')) || null;
+        if (other) x.quiz = { ok: other.right >= 2, right: other.right, of: other.of, at: other._t };
+        R.log[cand[0]] = x;
         const up = await c.from('study_state').upsert({ key: 'reading', data: R, updated_at: new Date().toISOString() }); if (up.error) throw up.error; } }
     loadDay();
   } catch (err) { alert(`Couldn’t remove it (${err.message || err}).`); b.disabled = false; b.textContent = '🗑️ Remove this result (it was me / a test)'; }
