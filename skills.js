@@ -470,7 +470,7 @@ function CK_run(kind) {
         sayQ(`What coin is this? Is it a ${q.opts.join(', or a ')}?`);
         const os = q.opts.map(c => ({ v: c, label: c }));
         const r = await CK_choose(os, q.c, { mode, why: o => `A ${o.v} is ${C(o.v).desc}. Look again, and compare it to the penny!` });
-        return finish(r, `What coin is this? (${q.side} up)`, q.c, { text: `What coin is this? (a ${q.c}, ${q.side} up)`, html: CK_coin(q.c, q.side, 150), choices: q.opts });
+        return finish(r, `What coin is this? (${q.side} up)`, q.c, { text: `What coin is this? (a ${q.c}, ${q.side} up)`, html: `<div style="display:flex;gap:12px;align-items:center">${CK_coin(q.c, q.side, 150)}${refPenny(150)}</div>`, choices: q.opts });
       }
       case 'cfind': case 'cfact': case 'cbyval': {
         const prompt = q.t === 'cfind' ? `Tap the <b>${q.c}</b>.` : q.t === 'cfact' ? L_esc(q.q) : `Tap the coin that is worth <b>${CK_cents(C(q.c).cents)}</b>.`;
@@ -485,11 +485,12 @@ function CK_run(kind) {
         return finish(r, q.t === 'cfind' ? `Find the ${q.c}` : q.t === 'cfact' ? q.q : `Which coin is worth ${CK_cents(C(q.c).cents)}?`, ans, { text: spoken, choices: os.map(o => o.label), choiceHtml: choiceHtml(os) });
       }
       case 'cvalue': {
-        app.innerHTML = qHead(part, 'How much is this coin worth?') + count + hearBtn + `<div class="ck-stage">${CK_coin(q.c, q.side, 210)}</div><div id="io"></div>`;
+        // Dec 8 (Dylan: "without the other coins to show for reference this one isn't fair since a quarter and a dime look the same"): the same penny for size as "What coin is this?"
+        app.innerHTML = qHead(part, 'How much is this coin worth?') + count + hearBtn + `<div class="ck-stage">${CK_coin(q.c, q.side, 210)}${refPenny(210)}</div><div id="io"></div>`;
         sayQ('How much is this coin worth?');
         const os = CK_ORDER.map(c => ({ v: c, label: CK_cents(C(c).cents), say: CK_centsSay(C(c).cents) }));
         const r = await CK_choose(os, q.c, { mode, sayOpt: true, why: () => `This is a ${q.c}. Remember: penny 1, nickel 5, dime 10, quarter 25.` });
-        return finish(r, `How much is a ${q.c} worth? (${q.side} up)`, CK_cents(C(q.c).cents), { text: `How much is this coin worth? (a ${q.c})`, html: CK_coin(q.c, q.side, 150), choices: os.map(o => o.label) });
+        return finish(r, `How much is a ${q.c} worth? (${q.side} up)`, CK_cents(C(q.c).cents), { text: `How much is this coin worth? (a ${q.c})`, html: `<div style="display:flex;gap:12px;align-items:center">${CK_coin(q.c, q.side, 150)}${refPenny(150)}</div>`, choices: os.map(o => o.label) });
       }
       case 'cmore': {
         const [a, b] = q.set, hi = C(a.c).cents > C(b.c).cents ? a.c : b.c, lo = hi === a.c ? b.c : a.c, ans = q.less ? lo : hi;
