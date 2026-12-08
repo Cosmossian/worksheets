@@ -49,7 +49,17 @@
     });
     if (chk) { const bad = chkRes.filter(z => !z.ok); if (bad.length) missed.push({ title: 'Sight word check', list: bad.map(z => ({ q: z.word, his: z.typed || '(nothing)', ans: z.word, spell: true })) }); }
     fixups.forEach(f => { const ws = (f.words || []).map(w => w.w || w).filter(Boolean); if (f.grade && f.grade.pct < 100 && ws.length) missed.push({ title: 'Spelling Fix-Up', list: [{ q: `Practiced: ${ws.join(', ')}`, his: '', ans: '', note: `${f.grade.letter} (${f.grade.pct}%)` }] }); });
-    return { day: D.day, name, items: items.length, done, work, gym, gymLine, avg, rightAll, ofAll, chk, chkRes, bb, breaks, asks, rd, missed, redos, letter: avg == null ? '' : avg >= 90 ? 'A' : avg >= 80 ? 'B' : avg >= 70 ? 'C' : avg >= 60 ? 'D' : 'F' };
+    /* Dec 8 (Dylan: "break his grades down. Overall grade yes but also per assignment / class"): his work grouped by class
+       (today.html SUBJECTS / subjectOf), each with its own % right the first time; 📚 book quizzes count as ELA (reading) */
+    const SUBJ = (typeof SUBJECTS !== 'undefined' ? SUBJECTS : []), subj = r => /^📚 Book quiz/.test(r.title || '') ? 'ELA' : (typeof subjectOf === 'function' ? subjectOf('sheet', r.tool) : 'More');
+    const groups = new Map();
+    work.forEach(r => { const n = subj(r); if (!groups.has(n)) groups.set(n, []); groups.get(n).push({ title: cleanTitle(r.title), school: isSchool(r), right: +r.right || 0, of: +r.of || 0, grade: r.grade }); });
+    if (chk) { if (!groups.has('Phonics')) groups.set('Phonics', []); groups.get('Phonics').push({ title: '📝 Sight word check', right: chkRes.filter(z => z.ok).length, of: chkRes.length }); }
+    const L = p => p >= 90 ? 'A' : p >= 80 ? 'B' : p >= 70 ? 'C' : p >= 60 ? 'D' : 'F';
+    const order = [...SUBJ.map(x => x[0]), 'More'];
+    const subjects = [...groups.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([n, its]) => { const r0 = its.reduce((a, x) => a + x.right, 0), o0 = its.reduce((a, x) => a + x.of, 0), pct = o0 ? Math.round(100 * r0 / o0) : null;
+      return { name: n, icon: (SUBJ.find(x => x[0] === n) || [, '📁'])[1], right: r0, of: o0, pct, letter: pct == null ? '' : L(pct), items: its }; });
+    return { subjects, day: D.day, name, items: items.length, done, work, gym, gymLine, avg, rightAll, ofAll, chk, chkRes, bb, breaks, asks, rd, missed, redos, letter: avg == null ? '' : avg >= 90 ? 'A' : avg >= 80 ? 'B' : avg >= 70 ? 'C' : avg >= 60 ? 'D' : 'F' };
   }
 
   function text(X) {
@@ -62,7 +72,8 @@
     if (X.rd.length) L.push(`⭐ Read on his own: ${X.rd.map(e => `“${e.title || 'a story'}”${e.again ? ' (again)' : ''}`).join(', ')}`);
     if (X.bb.length) L.push(`🧠 Brain breaks: ${X.bb.length}${X.bb.some(b => b.skipped) ? ` (skipped ${X.bb.filter(b => b.skipped).length})` : ''}`);
     if (X.asks.length) L.push(`🙋 Asked for help ${X.asks.length} time${X.asks.length > 1 ? 's' : ''}`);
-    if (X.work.length) { L.push('', 'Work:'); X.work.forEach(r => L.push(`• ${isSchool(r) ? '📄 ' : ''}${plain(cleanTitle(r.title))}: ${r.grade && r.grade.letter ? `${r.grade.letter} (${r.grade.pct}%)` : r.of ? `${r.right} of ${r.of}` : 'done'}`)); }
+    const gr = x => x.grade && x.grade.letter ? `${x.grade.letter} (${x.grade.pct}%)` : x.of ? `${x.right} of ${x.of}${x.of ? ` (${Math.round(100 * x.right / x.of)}%)` : ''}` : 'done';
+    if (X.subjects.length) { L.push('', 'Grades by class:'); X.subjects.forEach(g => { L.push(`${g.icon} ${g.name}: ${g.pct == null ? 'done' : `${g.letter} (${g.pct}%)`}`); g.items.forEach(x => L.push(`   • ${x.school ? '📄 ' : ''}${plain(x.title)}: ${gr(x)}`)); }); }
     L.push('');
     if (X.missed.length) { L.push('❌ What he missed (first try):'); X.missed.forEach(m => { L.push(`${plain(m.title)}${m.school ? ' (school)' : ''}:`); m.list.forEach(x => L.push(x.note ? `  – ${x.q} · ${x.note}` : x.spell ? `  – ${x.q}: he spelled “${x.his}”` : `  – ${x.q}${x.his ? ` He put: ${nodot(x.his)}.` : ''}${x.ans ? ` Answer: ${nodot(x.ans)}.` : ''}`)); }); }
     else if (X.work.length || X.chk) L.push('🌟 Nothing missed. Everything right the first time!');
@@ -91,13 +102,18 @@
       g.font = F(500, 40); g.fillText(t[0], x + 22, yy + 56); g.fillStyle = t[3]; g.font = F(700, 46); g.fillText(t[1], x + 78, yy + 62); g.fillStyle = '#475569'; g.font = F(500, 26); g.fillText(t[2], x + 24, yy + 116); }));
     y += 10;
     const head = (t, col = '#0F172A') => add(66, yy => { g.fillStyle = col; g.font = F(700, 36); g.fillText(t, P, yy + 44); });
-    if (X.work.length) {
-      head('📝 His work');
-      X.work.forEach(r => { const gr = r.grade && r.grade.letter ? `${r.grade.letter} ${r.grade.pct}%` : r.of ? `${r.right}/${r.of}` : '✓', col = r.grade && r.grade.pct != null ? (r.grade.pct >= 80 ? '#16A34A' : r.grade.pct >= 60 ? '#D97706' : '#DC2626') : r.of && r.right < r.of ? '#D97706' : '#16A34A';
-        const lines = wrap(`${isSchool(r) ? '📄 ' : ''}${cleanTitle(r.title)}`, P, W - P * 2 - 200, F(500, 30));
-        add(Math.max(54, lines.length * 38 + 16), yy => { g.fillStyle = '#1E293B'; g.font = F(500, 30); lines.forEach((l, k) => g.fillText(l, P + 4, yy + 34 + k * 38));
-          g.font = F(700, 30); const tw2 = g.measureText(gr).width + 28; g.fillStyle = col; g.beginPath(); g.roundRect(W - P - tw2, yy + 4, tw2, 44, 22); g.fill(); g.fillStyle = '#fff'; g.fillText(gr, W - P - tw2 + 14, yy + 37); }); });
-      y += 10;
+    if (X.subjects.length) {
+      head('📝 Grades by class');
+      const col = p => p == null ? '#16A34A' : p >= 80 ? '#16A34A' : p >= 60 ? '#D97706' : '#DC2626';
+      const chip = (yy, txt, c, big) => { g.font = F(700, big ? 32 : 28); const tw2 = g.measureText(txt).width + 28; g.fillStyle = c; g.beginPath(); g.roundRect(W - P - tw2, yy + 4, tw2, big ? 48 : 42, 22); g.fill(); g.fillStyle = '#fff'; g.fillText(txt, W - P - tw2 + 14, yy + (big ? 39 : 35)); };
+      X.subjects.forEach(sb => {
+        add(62, yy => { g.fillStyle = '#EEF2FF'; g.beginPath(); g.roundRect(P - 10, yy, W - P * 2 + 20, 56, 14); g.fill(); g.fillStyle = '#1E1B4B'; g.font = F(700, 32); g.fillText(`${sb.icon} ${sb.name}`, P + 6, yy + 39);
+          chip(yy, sb.pct == null ? '✓' : `${sb.letter} ${sb.pct}%`, col(sb.pct), true); });
+        sb.items.forEach(x => { const pct = x.grade && x.grade.pct != null ? x.grade.pct : x.of ? Math.round(100 * x.right / x.of) : null, txt = x.grade && x.grade.letter ? `${x.grade.letter} ${x.grade.pct}%` : x.of ? `${x.right}/${x.of}` : '✓';
+          const lines = wrap(`${x.school ? '📄 ' : ''}${x.title}`, P, W - P * 2 - 230, F(500, 28));
+          add(Math.max(52, lines.length * 36 + 14), yy => { g.fillStyle = '#1E293B'; g.font = F(500, 28); lines.forEach((l, k) => g.fillText(l, P + 36, yy + 34 + k * 36)); chip(yy, txt, col(pct)); }); });
+        y += 10; });
+      y += 6;
     }
     if (X.missed.length) {
       head('❌ What he missed (first try)', '#B91C1C');
