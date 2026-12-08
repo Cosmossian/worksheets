@@ -453,12 +453,25 @@ const gvNorm = t => String(t || '').toLowerCase().replace(/[“”]/g, '"').repl
 const gvPlain = t => String(t || '').replace(/\p{Extended_Pictographic}|\u{FE0F}|\u{200D}/gu, '').replace(/\s+/g, ' ').trim();
 function gvRecorded(t) { if (!GV.idx) return false; const k = gvNorm(t); if (GV.idx[k]) return true; const parts = String(t).split(/(?<=[.!?])\s+/).filter(x => x.trim()); return parts.length > 1 && parts.every(x => GV.idx[gvNorm(x)]); }
 const gvSay = t => { $('gvStatus').textContent = t; };
-function gvLoad() {
-  if (!GV.p) { gvSay('🎙️ Getting the good voice ready… (the first time it downloads the voice, about 90 MB)');
-    GV.p = import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js').then(m => m.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'wasm',
-      progress_callback: x => { if (x && x.status === 'progress' && /onnx/.test(x.file || '') && x.progress != null) gvSay(`🎙️ Getting the good voice ready… ${Math.round(x.progress)}%`); } }))
-      .then(t => { gvSay('🎙️ Good voice ready.'); return t; }).catch(e => { GV.p = null; gvSay(`🎙️ The good voice couldn’t load here (${e && e.message || e}). Messages will use the iPad’s voice.`); throw e; }); }
-  return GV.p;
+/* Dec 8, 11:15 (Dylan: "i clicked hear it first and now the site is lagging"): kokoro-js ran on the page itself and froze it while it
+   loaded and talked. It now runs in a background worker (gv-worker.js), so the page keeps working; only the finished sound comes back. */
+let GVW = null, gvSeq = 0; const gvJobs = new Map();
+function gvWorker() {
+  if (GVW) return GVW;
+  GVW = new Worker('gv-worker.js?v=1', { type: 'module' });
+  GVW.onmessage = e => { const d = e.data || {};
+    if (d.type === 'progress') return gvSay(`🎙️ Getting the good voice ready… ${d.pct}%`);
+    if (d.type === 'ready') return gvSay('🎙️ Good voice ready.');
+    const j = gvJobs.get(d.id); if (!j) return; gvJobs.delete(d.id);
+    if (d.type === 'audio') j.res(d); else j.rej(new Error(d.error || 'it didn’t work'));
+  };
+  GVW.onerror = e => { gvSay(`🎙️ The good voice couldn’t load here (${e.message || 'error'}). Messages will use the iPad’s voice.`); gvJobs.forEach(j => j.rej(new Error('the voice couldn’t load'))); gvJobs.clear(); try { GVW.terminate(); } catch (x) { } GVW = null; };
+  return GVW;
+}
+function gvLoad() { return Promise.resolve(); }
+function gvGenerate(text) {
+  const w = gvWorker(), id = ++gvSeq; gvSay('🎙️ Making the good voice… (the first time it downloads the voice, about 90 MB)');
+  return new Promise((res, rej) => { gvJobs.set(id, { res, rej }); w.postMessage({ id, text }); });
 }
 function gvWav(f32, rate) {   // 16-bit mono WAV → data URL
   const n = f32.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
@@ -470,8 +483,7 @@ const gvCache = new Map();
 async function gvMake(text) {   // data URL, or null when the text is already recorded
   text = gvPlain(text); if (!text || gvRecorded(text)) return null;
   if (gvCache.has(text)) return gvCache.get(text);
-  const tts = await gvLoad(); gvSay('🎙️ Making the good voice…');
-  const a = await tts.generate(text, { voice: 'af_heart', speed: 0.95 }), url = await gvWav(a.audio, a.sampling_rate);
+  const a = await gvGenerate(text), url = await gvWav(a.audio, a.rate);
   gvCache.set(text, url); gvSay('🎙️ Good voice ready.'); return url;
 }
 const gvTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('took too long')), ms))]);
@@ -480,7 +492,6 @@ async function gvSave(id, text) {   // makes + saves the sound; returns its key,
     const key = 'msgaudio:' + id, r = await client().from('study_log').upsert({ key, kind: 'msgaudio', t: new Date().toISOString(), data: { audio: url } }); if (r.error) throw r.error; return key; }
   catch (e) { gvSay(`🎙️ Sent with the iPad’s voice (the good voice didn’t work: ${e && e.message || e}).`); return ''; }
 }
-$('msgText').addEventListener('focus', () => { gvLoad().catch(() => 0); }, { once: true });   // start loading while he types
 
 /* Dec 8, 2026 (Dylan: "a pause button… incase he's on an assignment and its lunch time… on my side (parent side) to pause his work so that
    way it doesn't flag a bug"): study state "pause" = { on, at, until, why, by }. msg.js on his pages covers the screen while it's on.
