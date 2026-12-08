@@ -446,7 +446,7 @@ $('daySum').onclick = () => window.DAYSUM_OPEN && DAYSUM_OPEN();
    Kokoro (af_heart), the same voice as the recordings in voice/. A line that's already recorded plays from voice/ on his iPad. Anything
    else is made here, on this device, with kokoro-js (runs in the browser; the first time it downloads the voice, about 90 MB, then the
    browser keeps it), saved as study_log kind 'msgaudio' (key msgaudio:<id>), and his iPad plays that. If it can't be made, the message
-   still goes, in the iPad's voice. */
+   still goes, in the iPad's voice. OFF since 11:12 Dec 8 (it froze Dylan's browser): gvMake returns null. */
 const GV = { p: null, idx: null };
 fetch('voice/index.json?v=1').then(r => r.ok ? r.json() : null).then(j => { GV.idx = j; }).catch(() => { });
 const gvNorm = t => String(t || '').toLowerCase().replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...').replace(/\s+/g, ' ').trim();
@@ -481,6 +481,7 @@ function gvWav(f32, rate) {   // 16-bit mono WAV → data URL
 }
 const gvCache = new Map();
 async function gvMake(text) {   // data URL, or null when the text is already recorded
+  return null;   // Dec 8, 11:12 (Dylan: "if the good voice is going to mess it up lets undo that change cause it just crashed again"): making the voice on this device is OFF. Recorded lines still play in the good voice on his iPad; anything else uses the iPad's voice.
   text = gvPlain(text); if (!text || gvRecorded(text)) return null;
   if (gvCache.has(text)) return gvCache.get(text);
   const a = await gvGenerate(text), url = await gvWav(a.audio, a.rate);
