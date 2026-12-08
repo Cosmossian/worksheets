@@ -172,17 +172,21 @@ async function loadDay() {
   $('dayTitle').textContent = day === ymd(Date.now()) ? `Today · ${from.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}` : from.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   $('nextDay').disabled = day >= ymd(Date.now());
   try {
-    const [{ data: logs, error }, { data: dayRow }, { data: state }, { data: monthRows }] = await Promise.all([
+    let [{ data: logs, error }, { data: dayRow }, { data: state }, { data: monthRows }] = await Promise.all([
       client().from('study_log').select('key,kind,t,data').in('kind', ['sheet', 'fixup', 'check', 'bug', 'help', 'bookpic']).gte('t', from.toISOString()).lt('t', to.toISOString()).order('t'),
       client().from('study_log').select('data').eq('key', 'day:' + day).maybeSingle(),
-      client().from('study_state').select('key,data').in('key', ['points', 'ui', 'sightbank', 'sheets', 'fixoff', 'open4', 'profile', 'reading']),
+      client().from('study_state').select('key,data').in('key', ['points', 'ui', 'sightbank', 'sheets', 'fixoff', 'open4', 'profile', 'reading', 'rmsheets']),
       // Dec 5: this month's results (just the parts the grades need) for the month column
-      client().from('study_log').select('kind,t,tool:data->>tool,aid:data->>aid,cid:data->>cid,title:data->>title,grade:data->grade,right:data->right,of:data->of,school:data->school,testing:data->testing,results:data->results,taps:data->taps').in('kind', ['sheet', 'fixup', 'check']).gte('t', new Date(from.getFullYear(), from.getMonth(), 1).toISOString()).lt('t', to.toISOString())
+      client().from('study_log').select('kind,t,id:data->>id,tool:data->>tool,aid:data->>aid,cid:data->>cid,title:data->>title,grade:data->grade,right:data->right,of:data->of,school:data->school,testing:data->testing,results:data->results,taps:data->taps').in('kind', ['sheet', 'fixup', 'check']).gte('t', new Date(from.getFullYear(), from.getMonth(), 1).toISOString()).lt('t', to.toISOString())
     ]);
     if (error) throw error;
     const S = Object.fromEntries((state || []).map(r => [r.key, r.data]));
     uiState = S.ui || {}; renderVersion();
     OFF = S.fixoff || {}; OPEN4 = S.open4 || null; SHEETS = (S.sheets && S.sheets.list) || [];
+    /* Dec 8, 2026 (Dylan: "it was removed but [still] there for the book quiz" in the Day summary): 🗑️ Remove also remembers the result's
+       id (study state rmsheets), so a removed result stays gone everywhere even if a device saves it again later (offline retry). */
+    const RM = new Set((S.rmsheets && S.rmsheets.ids) || []);
+    logs = (logs || []).filter(r => !(r.kind === 'sheet' && r.data && RM.has(r.data.id))); monthRows = (monthRows || []).filter(r => !(r.kind === 'sheet' && RM.has(r.id)));
     window.DAYSUM_DATA = { day, logs: logs || [], agenda: (dayRow && dayRow.data) || null, S, off: OFF };   // Dec 8: 📤 Day summary (daysum.js)
     draw(logs || [], (dayRow && dayRow.data) || null, S);
     try { drawExtras(logs || [], (dayRow && dayRow.data) || null, monthRows || []); } catch (x) { console.warn('extras', x); }
@@ -473,11 +477,13 @@ document.addEventListener('click', async e => {
   b.disabled = true; b.textContent = 'Removing…';
   try {
     const c = client(), at = +b.dataset.bqat || 0, k = s2 => String(s2 || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
+    { const { data: rs } = await c.from('study_state').select('data').eq('key', 'rmsheets').maybeSingle(); const ids = [...new Set([...((rs && rs.data && rs.data.ids) || []), b.dataset.rmbq])].slice(-300);
+      const u = await c.from('study_state').upsert({ key: 'rmsheets', data: { ids }, updated_at: new Date().toISOString() }); if (u.error) throw u.error; }
     const d1 = await c.from('study_log').delete().eq('key', 'sheet:' + b.dataset.rmbq).select('key'); if (d1.error) throw d1.error;
     if (!d1.data || !d1.data.length) {   // Dec 8: a delete the database didn't do (not found / not allowed) used to look like it worked
       const any = await c.from('study_log').select('key,data').eq('kind', 'sheet').eq('data->>id', b.dataset.rmbq).limit(1);
-      const k2 = any.data && any.data[0] && any.data[0].key; if (!k2) throw new Error('that result wasn’t found');
-      const d2 = await c.from('study_log').delete().eq('key', k2).select('key'); if (d2.error) throw d2.error; if (!d2.data || !d2.data.length) throw new Error('the Study didn’t let it be deleted');
+      const k2 = any.data && any.data[0] && any.data[0].key; if (k2) {
+      const d2 = await c.from('study_log').delete().eq('key', k2).select('key'); if (d2.error) throw d2.error; if (!d2.data || !d2.data.length) throw new Error('the Study didn’t let it be deleted'); }
     }
     const { data, error } = await c.from('study_state').select('data').eq('key', 'reading').maybeSingle(); if (error) throw error;
     const R = data && data.data;
