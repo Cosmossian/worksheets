@@ -2332,6 +2332,19 @@ async function autoSchoolHere() {
     if (p.day !== today || skip.has(`plan:${p.key}`) || had) return;
     try { const sn = L_plannedSnap(p); if (sn.ok) add({ tool: p.tool, title: sn.title, day: p.day, data: sn.data, ...(p.quiz ? {} : { extra: true }), planned: p.key }); } catch (e) { }   // Dec 3: a planned quiz (p.quiz) goes in the Quiz step, not Extra help
   });
+  /* Dec 8, 2026 (Dylan: "if he got a star from the previous day, lets just go ahead and assign it to his day work instead of the
+     optional. That way we force him to complete it"): a 📚 book quiz (bookquiz.js) for a Reading Stars star from an earlier day that
+     has no quiz result yet goes on today's list as a quiz (📝 Quiz step, required). Keyed planned "bookq:<key>:<star id>", once. */
+  try {
+    if (typeof BOOK_QUIZZES !== 'undefined' && (!window.STUDY_SCHOOLDAY || STUDY_SCHOOLDAY(today))) {
+      const { data: rd } = await sb.from('study_state').select('data').eq('key', 'reading').maybeSingle();
+      const R = rd && rd.data;
+      if (R && R.log) BOOK_QUIZZES.forEach(q => { const e = BQ_entry(R, q); if (!e || !(e[1].d < today)) return;
+        const pk = `bookq:${q.key}:${e[0]}`; if (skip.has(`plan:${pk}`) || list.some(a => a.planned === pk)) return;
+        const A0 = BQ_assignment(q.key); if (!A0) return;
+        add({ tool: 'quiz', title: A0.title, day: today, data: { ...A0.data, star: e[0] }, planned: pk }); });
+    }
+  } catch (e) { console.warn('book quiz', e); }
   if (!added) return 0;
   const r = await sb.from('study_state').upsert({ key: 'sheets', data: { ...cur, list: list.slice(-150) }, updated_at: new Date().toISOString() });
   return r.error ? 0 : added;

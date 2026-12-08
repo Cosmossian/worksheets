@@ -3959,7 +3959,7 @@ function autoRelearn(ds, assigned) {
   if (assigned.some(a => a.tool === 'relearn')) return null;
   const log = withToday('sheet-log', store('sheet-log') || []).filter(r => ymd(r.t) === ds), fixes = log.filter(r => r.tool === 'relearn'), miss = new Map();
   const qsOf = aid => ((((store('study-sheets') || {}).list || []).find(a => a.id === aid) || {}).data || {}).qs || [];
-  log.filter(r => r.tool === 'quiz').sort((a, b) => a.t - b.t).forEach(r => (r.items || []).forEach(it => {
+  log.filter(r => r.tool === 'quiz' && !/^📚 Book quiz/.test(r.title || '') && !/^book-/.test(r.aid || '')).sort((a, b) => a.t - b.t).forEach(r => (r.items || []).forEach(it => {   // Dec 8: not 📚 book quizzes (re-reading the book is the fix)
     if (it.part !== 'Quiz' || it.ok || !it.answer) return;
     const sh = it.shown || {}, src = qsOf(r.aid).find(x => x.q === it.label) || {}, choices = sh.choices || src.choices || [];
     miss.set(it.label, { q: it.label, choices, answer: it.answer, why: sh.why || src.why || '', his: it.typed || '', t: r.t });
