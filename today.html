@@ -101,6 +101,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     <span class="sp"></span>
     <button type="button" class="btn" id="tryDay" title="Do his whole day exactly as he sees it, step by step. Nothing is saved." style="background:#0E2A28;border-color:#0F9F8F">▶ Try full day</button>
     <a class="btn" style="text-decoration:none" href="brainbreak.html" title="See the break he gets between subjects">🧠 Brain break</a>
+    <button type="button" class="btn" id="daySum" title="A picture and a text of his day for his mom" style="background:#3B0764;border-color:#9333EA">📤 Day summary</button>
     <button type="button" class="btn" id="refresh">↻ Refresh</button>
   </div>
   <p class="err" id="loadErr" hidden></p>
@@ -136,6 +137,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
   </div>
 </main>
 <script src="study-ui.js?v=18"></script>
+<script src="daysum.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -169,7 +171,7 @@ async function loadDay() {
     const [{ data: logs, error }, { data: dayRow }, { data: state }, { data: monthRows }] = await Promise.all([
       client().from('study_log').select('key,kind,t,data').in('kind', ['sheet', 'fixup', 'check', 'bug', 'help', 'bookpic']).gte('t', from.toISOString()).lt('t', to.toISOString()).order('t'),
       client().from('study_log').select('data').eq('key', 'day:' + day).maybeSingle(),
-      client().from('study_state').select('key,data').in('key', ['points', 'ui', 'sightbank', 'sheets', 'fixoff', 'open4']),
+      client().from('study_state').select('key,data').in('key', ['points', 'ui', 'sightbank', 'sheets', 'fixoff', 'open4', 'profile', 'reading']),
       // Dec 5: this month's results (just the parts the grades need) for the month column
       client().from('study_log').select('kind,t,tool:data->>tool,aid:data->>aid,cid:data->>cid,title:data->>title,grade:data->grade,right:data->right,of:data->of,school:data->school,testing:data->testing,results:data->results,taps:data->taps').in('kind', ['sheet', 'fixup', 'check']).gte('t', new Date(from.getFullYear(), from.getMonth(), 1).toISOString()).lt('t', to.toISOString())
     ]);
@@ -177,6 +179,7 @@ async function loadDay() {
     const S = Object.fromEntries((state || []).map(r => [r.key, r.data]));
     uiState = S.ui || {}; renderVersion();
     OFF = S.fixoff || {}; OPEN4 = S.open4 || null; SHEETS = (S.sheets && S.sheets.list) || [];
+    window.DAYSUM_DATA = { day, logs: logs || [], agenda: (dayRow && dayRow.data) || null, S, off: OFF };   // Dec 8: 📤 Day summary (daysum.js)
     draw(logs || [], (dayRow && dayRow.data) || null, S);
     try { drawExtras(logs || [], (dayRow && dayRow.data) || null, monthRows || []); } catch (x) { console.warn('extras', x); }
   } catch (e) { $('loadErr').hidden = false; $('loadErr').textContent = 'Couldn’t reach the Study database right now. Try ↻ Refresh.'; console.warn(e); }
@@ -437,6 +440,7 @@ function addPlanned() {
 }
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.studyAutoSchool != null) { const f = document.getElementById('autoSchoolFrame'); if (f) f.remove(); } });
 $('refresh').onclick = () => { loadDay(); addPlanned(); };
+$('daySum').onclick = () => window.DAYSUM_OPEN && DAYSUM_OPEN();
 /* Dec 8, 2026 (Dylan: "a pause button… incase he's on an assignment and its lunch time… on my side (parent side) to pause his work so that
    way it doesn't flag a bug"): study state "pause" = { on, at, until, why, by }. msg.js on his pages covers the screen while it's on.
    Resuming logs study_log kind 'help' what 'gpause' (from, to, why) for the timeline. */

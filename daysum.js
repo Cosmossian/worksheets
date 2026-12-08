@@ -1,0 +1,143 @@
+/* The Study: 📤 Day summary for Mom (Dec 8, 2026). Loaded by today.html.
+   Dylan: "I want a daily summary button added to give info about his day to his mom. A picture / info graphic or something. I'll copy the
+   message over to a text. I want it to show his daily stats. I want it to include anything he got 'wrong' / 'missed'."
+   Built from what the Today page already loaded for the day it shows (window.DAYSUM_DATA = { day, logs, agenda, S, off }).
+   Makes a picture (canvas, 1080 px wide PNG) and a plain-text version. Buttons: 📤 Share (iPhone share sheet → Messages, picture + text),
+   🖼️ Copy picture, 📋 Copy text, ⬇️ Save picture.
+   "Wrong" = anything not right on his FIRST try (that's how grades work), from the first time he did each assignment; Look & Say and
+   other practice/lesson parts that aren't graded are left out. */
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tm = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+  const cleanTitle = t => String(t || 'Worksheet').replace(/^📄\s*School\s*[\d/]*\s*·\s*/, '').trim();
+  const isSchool = r => !!(r.school || /^📄\s*School/.test(r.title || ''));
+  const nodot = s => String(s || '').replace(/[.\s]+$/, '');
+  const plain = s => String(s || '').replace(/\p{Extended_Pictographic}|\u{FE0F}|\u{200D}/gu, '').replace(/\s+/g, ' ').trim();
+
+  function build() {
+    const D = window.DAYSUM_DATA; if (!D) return null;
+    const by = k => D.logs.filter(r => r.kind === k).map(r => ({ ...r.data, _t: new Date(r.t).getTime() }));
+    const S = D.S || {}, name = ((S.profile && S.profile.name) || 'He').trim();
+    const sheetsAll = by('sheet').filter(r => !r.testing).sort((a, b) => a._t - b._t);
+    const firsts = []; const seen = new Set();
+    sheetsAll.forEach(r => { const k = r.aid || r.id; if (seen.has(k)) return; seen.add(k); firsts.push(r); });
+    const redos = sheetsAll.length - firsts.length;
+    const gym = firsts.filter(r => r.tool === 'gym'), work = firsts.filter(r => r.tool !== 'gym');
+    const fixups = by('fixup'), checks = by('check').filter(r => !r.testing), help = by('help').filter(h => !h.testing);
+    const hb = new Map(); help.forEach(h => hb.set(h.id, h)); const H = [...hb.values()];
+    const items = ((D.agenda && D.agenda.items) || []).filter(it => !(D.off || {})[it.id]);
+    const doneIds = new Set([...sheetsAll.map(r => r.aid), ...fixups.map(f => f.cid)]);
+    const done = items.filter(it => it.tool === 'check' ? checks.length : doneIds.has(it.id)).length;
+    const rightAll = work.reduce((a, r) => a + (+r.right || 0), 0), ofAll = work.reduce((a, r) => a + (+r.of || 0), 0);
+    const avg = ofAll ? Math.round(100 * rightAll / ofAll) : null;   // every graded answer of the day, right the first time
+    const chk = checks.at(-1), chkRes = chk ? (chk.results || []) : [];
+    const bb = H.filter(h => h.what === 'brainbreak'), breaks = H.filter(h => h.what === 'break'), asks = H.filter(h => !['break', 'break-no', 'brainbreak', 'gpause'].includes(h.what));
+    const rd = Object.values((S.reading && S.reading.log) || {}).filter(e => e && !e.del && e.d === D.day);
+    const gymLine = gym.map(r => { const g = (r.extra && r.extra.gym) || {}; return `${g.min || ''} min${g.early ? ' (ended early)' : ''}${Array.isArray(g.pauses) ? (g.pauses.length ? ` · paused ${g.pauses.length}× (${Math.round((g.pauseSecs || 0) / 60)} min)` : ' · no pauses') : ''}`; });
+    /* what he missed: first try, graded items only */
+    const missed = [];
+    work.forEach(r => {
+      const bad = (r.items || []).filter(x => x && !x.ok && !x.free && !/practice|lesson|learn it|watch/i.test(String(x.part || '')));
+      if (!bad.length) return;
+      missed.push({ title: cleanTitle(r.title), school: isSchool(r), list: bad.map(x => {
+        const q = cut(plain((x.shown && x.shown.text) || x.label || x.word || ''), 80);
+        const first = (Array.isArray(x.picks) && x.picks.length ? x.picks[0] : String(x.typed || '').split(' → ')[0]).replace(/\s*✗\s*$/, '');
+        return { q, his: cut(plain(first), 40), ans: cut(plain(x.answer || ''), 40), school: !!x.school };
+      }) });
+    });
+    if (chk) { const bad = chkRes.filter(z => !z.ok); if (bad.length) missed.push({ title: 'Sight word check', list: bad.map(z => ({ q: z.word, his: z.typed || '(nothing)', ans: z.word, spell: true })) }); }
+    fixups.forEach(f => { const ws = (f.words || []).map(w => w.w || w).filter(Boolean); if (f.grade && f.grade.pct < 100 && ws.length) missed.push({ title: 'Spelling Fix-Up', list: [{ q: `Practiced: ${ws.join(', ')}`, his: '', ans: '', note: `${f.grade.letter} (${f.grade.pct}%)` }] }); });
+    return { day: D.day, name, items: items.length, done, work, gym, gymLine, avg, rightAll, ofAll, chk, chkRes, bb, breaks, asks, rd, missed, redos, letter: avg == null ? '' : avg >= 90 ? 'A' : avg >= 80 ? 'B' : avg >= 70 ? 'C' : avg >= 60 ? 'D' : 'F' };
+  }
+
+  function text(X) {
+    const dt = new Date(X.day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+    const L = [`📚 ${X.name}'s school day · ${dt}`, ''];
+    if (X.items) L.push(`✅ Done: ${X.done} of ${X.items} on his list`);
+    if (X.avg != null) L.push(`📊 ${X.avg}% right the first time (${X.rightAll} of ${X.ofAll} answers) · ${X.letter}`);
+    if (X.chk) L.push(`🔤 Sight words: ${X.chkRes.filter(z => z.ok).length} of ${X.chkRes.length}`);
+    X.gymLine.forEach(g => L.push(`🏃 Gym: ${g}`));
+    if (X.rd.length) L.push(`⭐ Read on his own: ${X.rd.map(e => `“${e.title || 'a story'}”${e.again ? ' (again)' : ''}`).join(', ')}`);
+    if (X.bb.length) L.push(`🧠 Brain breaks: ${X.bb.length}${X.bb.some(b => b.skipped) ? ` (skipped ${X.bb.filter(b => b.skipped).length})` : ''}`);
+    if (X.asks.length) L.push(`🙋 Asked for help ${X.asks.length} time${X.asks.length > 1 ? 's' : ''}`);
+    if (X.work.length) { L.push('', 'Work:'); X.work.forEach(r => L.push(`• ${isSchool(r) ? '📄 ' : ''}${plain(cleanTitle(r.title))}: ${r.grade && r.grade.letter ? `${r.grade.letter} (${r.grade.pct}%)` : r.of ? `${r.right} of ${r.of}` : 'done'}`)); }
+    L.push('');
+    if (X.missed.length) { L.push('❌ What he missed (first try):'); X.missed.forEach(m => { L.push(`${plain(m.title)}${m.school ? ' (school)' : ''}:`); m.list.forEach(x => L.push(x.note ? `  – ${x.q} · ${x.note}` : x.spell ? `  – ${x.q}: he spelled “${x.his}”` : `  – ${x.q}${x.his ? ` He put: ${nodot(x.his)}.` : ''}${x.ans ? ` Answer: ${nodot(x.ans)}.` : ''}`)); }); }
+    else if (X.work.length || X.chk) L.push('🌟 Nothing missed. Everything right the first time!');
+    return L.join('\n');
+  }
+
+  function picture(X) {
+    const W = 1080, P = 56, c = document.createElement('canvas'), g = c.getContext('2d');
+    const F = (w, s) => `${w} ${s}px Fredoka, "Avenir Next", system-ui, sans-serif`;
+    const wrap = (t, x, maxW, font) => { g.font = font; const words = String(t).split(' '), lines = []; let ln = ''; words.forEach(w => { const tt = ln ? ln + ' ' + w : w; if (g.measureText(tt).width > maxW && ln) { lines.push(ln); ln = w; } else ln = tt; }); if (ln) lines.push(ln); return lines; };
+    const ops = []; let y = 0; const add = (h, fn) => { const yy = y; ops.push(() => fn(yy)); y += h; };
+    const dt = new Date(X.day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    add(190, yy => { const gr = g.createLinearGradient(0, yy, W, yy + 190); gr.addColorStop(0, '#2563EB'); gr.addColorStop(1, '#7C3AED'); g.fillStyle = gr; g.fillRect(0, yy, W, 190);
+      g.fillStyle = '#fff'; g.font = F(700, 56); g.fillText(`📚 ${X.name}'s day`, P, yy + 88); g.font = F(500, 32); g.fillStyle = '#E0E7FF'; g.fillText(dt, P, yy + 140); });
+    y += 30;
+    const tiles = [];
+    if (X.items) tiles.push(['✅', `${X.done}/${X.items}`, 'work done', X.done >= X.items ? '#16A34A' : '#D97706']);
+    if (X.avg != null) tiles.push(['📊', `${X.avg}% · ${X.letter}`, 'right 1st try', X.avg >= 80 ? '#16A34A' : X.avg >= 60 ? '#D97706' : '#DC2626']);
+    if (X.chk) { const ok = X.chkRes.filter(z => z.ok).length; tiles.push(['🔤', `${ok}/${X.chkRes.length}`, 'sight words', ok === X.chkRes.length ? '#16A34A' : '#D97706']); }
+    if (X.gym.length) { const g0 = (X.gym[0].extra && X.gym[0].extra.gym) || {}; tiles.push(['🏃', `${g0.min || ''} min`, g0.pauses && g0.pauses.length ? `gym · paused ${g0.pauses.length}×` : 'gym', '#0891B2']); }
+    if (X.rd.length) tiles.push(['⭐', String(X.rd.filter(e => !e.again).length), 'reading stars', '#CA8A04']);
+    if (X.bb.length) tiles.push(['🧠', String(X.bb.length), X.bb.some(b => b.skipped) ? `breaks · ${X.bb.filter(b => b.skipped).length} skipped` : 'brain breaks', '#9333EA']);
+    const cols = 3, tw = (W - P * 2 - 24 * (cols - 1)) / cols, th = 150;
+    for (let i = 0; i < tiles.length; i += cols) add(th + 24, yy => tiles.slice(i, i + cols).forEach((t, j) => { const x = P + j * (tw + 24);
+      g.fillStyle = '#F8FAFC'; g.strokeStyle = '#E2E8F0'; g.lineWidth = 3; g.beginPath(); g.roundRect(x, yy, tw, th, 22); g.fill(); g.stroke();
+      g.font = F(500, 40); g.fillText(t[0], x + 22, yy + 56); g.fillStyle = t[3]; g.font = F(700, 46); g.fillText(t[1], x + 78, yy + 62); g.fillStyle = '#475569'; g.font = F(500, 26); g.fillText(t[2], x + 24, yy + 116); }));
+    y += 10;
+    const head = (t, col = '#0F172A') => add(66, yy => { g.fillStyle = col; g.font = F(700, 36); g.fillText(t, P, yy + 44); });
+    if (X.work.length) {
+      head('📝 His work');
+      X.work.forEach(r => { const gr = r.grade && r.grade.letter ? `${r.grade.letter} ${r.grade.pct}%` : r.of ? `${r.right}/${r.of}` : '✓', col = r.grade && r.grade.pct != null ? (r.grade.pct >= 80 ? '#16A34A' : r.grade.pct >= 60 ? '#D97706' : '#DC2626') : r.of && r.right < r.of ? '#D97706' : '#16A34A';
+        const lines = wrap(`${isSchool(r) ? '📄 ' : ''}${cleanTitle(r.title)}`, P, W - P * 2 - 200, F(500, 30));
+        add(Math.max(54, lines.length * 38 + 16), yy => { g.fillStyle = '#1E293B'; g.font = F(500, 30); lines.forEach((l, k) => g.fillText(l, P + 4, yy + 34 + k * 38));
+          g.font = F(700, 30); const tw2 = g.measureText(gr).width + 28; g.fillStyle = col; g.beginPath(); g.roundRect(W - P - tw2, yy + 4, tw2, 44, 22); g.fill(); g.fillStyle = '#fff'; g.fillText(gr, W - P - tw2 + 14, yy + 37); }); });
+      y += 10;
+    }
+    if (X.missed.length) {
+      head('❌ What he missed (first try)', '#B91C1C');
+      X.missed.forEach(m => {
+        add(48, yy => { g.fillStyle = '#7F1D1D'; g.font = F(700, 28); g.fillText(`${m.school ? '📄 ' : ''}${m.title}`, P, yy + 34); });
+        m.list.forEach(x => { const s = x.note ? `${x.q} · ${x.note}` : x.spell ? `${x.q}: he spelled “${x.his}”` : `${x.q}`;
+          const sub = x.note || x.spell ? '' : [x.his ? `He put: ${nodot(x.his)}` : '', x.ans ? `Answer: ${nodot(x.ans)}` : ''].filter(Boolean).join('   ·   ');
+          const l1 = wrap('• ' + s, P, W - P * 2 - 20, F(500, 27)), l2 = sub ? wrap(sub, P, W - P * 2 - 50, F(600, 25)) : [];
+          add(l1.length * 34 + l2.length * 32 + 14, yy => { g.fillStyle = '#334155'; g.font = F(500, 27); l1.forEach((l, k) => g.fillText(l, P + 10, yy + 28 + k * 34));
+            g.font = F(600, 25); l2.forEach((l, k) => { g.fillStyle = '#B45309'; g.fillText(l, P + 40, yy + 28 + l1.length * 34 + k * 32); }); }); });
+        y += 8; });
+    } else if (X.work.length || X.chk) { head('🌟 Nothing missed: all right the first time!', '#15803D'); }
+    y += 20; add(60, yy => { g.fillStyle = '#94A3B8'; g.font = F(500, 22); g.fillText('From The Study · thatonedrawer.com', P, yy + 30); });
+    c.width = W; c.height = Math.max(600, y); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, c.height); g.textBaseline = 'alphabetic';
+    ops.forEach(f => f()); return c;
+  }
+
+  async function open() {
+    const X = build(); if (!X) return alert('His day hasn’t loaded yet. Try again in a second.');
+    const c = picture(X), txt = text(X), url = c.toDataURL('image/png');
+    const blob = await new Promise(r => c.toBlob(r, 'image/png')), fname = `${X.name.replace(/[^\w]+/g, '')}-day-${X.day}.png`;
+    document.getElementById('dsWrap')?.remove();
+    const w = document.createElement('div'); w.id = 'dsWrap';
+    w.innerHTML = `<div class="ds-box"><div class="ds-top"><b>📤 Day summary for Mom</b><button type="button" class="btn" id="dsClose">✕ Close</button></div>
+      <div class="ds-btns"><button type="button" class="btn primary" id="dsShare">📤 Share (Messages…)</button><button type="button" class="btn" id="dsCopyPic">🖼️ Copy picture</button><button type="button" class="btn" id="dsCopyTxt">📋 Copy text</button><a class="btn" id="dsSave" download="${esc(fname)}" href="${url}" style="text-decoration:none">⬇️ Save picture</a></div>
+      <p class="ds-msg" id="dsMsg"></p><img src="${url}" alt="Day summary picture"><textarea readonly rows="10">${esc(txt)}</textarea></div>`;
+    document.body.appendChild(w);
+    const msg = t => { $('dsMsg').textContent = t; };
+    $('dsClose').onclick = () => w.remove();
+    $('dsCopyTxt').onclick = async () => { try { await navigator.clipboard.writeText(txt); msg('Text copied. Paste it in your text to her.'); } catch (e) { w.querySelector('textarea').select(); msg('Select-all is on: tap Copy.'); } };
+    $('dsCopyPic').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); msg('Picture copied. Paste it in your text to her.'); } catch (e) { msg('This browser can’t copy pictures. Use Share or Save picture.'); } };
+    $('dsShare').onclick = async () => { const file = new File([blob], fname, { type: 'image/png' });
+      try { if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text: txt }); else if (navigator.share) await navigator.share({ text: txt }); else msg('Sharing isn’t available here. Use Copy text / Save picture.'); } catch (e) { if (e && e.name !== 'AbortError') msg('Couldn’t share. Use Copy text / Save picture.'); } };
+  }
+  window.DAYSUM_OPEN = open; window.DAYSUM_BUILD = build; window.DAYSUM_TEXT = text; window.DAYSUM_PICTURE = picture;
+  const st = document.createElement('style'); st.textContent = `
+    #dsWrap { position:fixed; inset:0; z-index:5000; background:rgba(2,6,23,.75); display:grid; place-items:start center; overflow:auto; padding:20px 10px; }
+    #dsWrap .ds-box { width:min(760px,96vw); background:var(--surface,#0F172A); border:1px solid var(--line,#334155); border-radius:18px; padding:14px 16px; }
+    #dsWrap .ds-top { display:flex; justify-content:space-between; align-items:center; font-size:20px; margin-bottom:10px; }
+    #dsWrap .ds-btns { display:flex; gap:8px; flex-wrap:wrap; } #dsWrap img { width:100%; border-radius:12px; margin:10px 0; display:block; }
+    #dsWrap textarea { width:100%; box-sizing:border-box; font:14px/1.4 system-ui,sans-serif; background:transparent; color:inherit; border:1px solid var(--line,#334155); border-radius:10px; padding:8px; }
+    #dsWrap .ds-msg { min-height:1.2em; margin:8px 0 0; color:#34D399; font-weight:600; }`; document.head.appendChild(st);
+})();
