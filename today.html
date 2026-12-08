@@ -85,7 +85,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
 .msgcard .mrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; } .msgcard textarea { flex: 1; min-width: 220px; font: 600 17px Andika, sans-serif; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg, #0B1220); color: inherit; }
 .msgcard #msgFrom { width: 90px; font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; }
 .msgcard .chips button { font: 600 13px Fredoka, sans-serif; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
-.msgcard .mi { display: flex; gap: 10px; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; } .msgcard .mi .s { white-space: nowrap; font-weight: 700; } .msgcard .mi .s.ok { color: #34D399; } .msgcard .mi .s.wait { color: #FBBF24; }
+.msgcard .mi { display: flex; gap: 10px; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; } .msgcard .mi .s { white-space: nowrap; font-weight: 700; } .msgcard .mi .s.ok { color: #34D399; } .msgcard .mi .s.wait { color: #FBBF24; } .msgcard .mi .undo { margin-left: 8px; padding: 3px 10px; font-size: 13px; }
 .picnote { display: block; margin: 0 0 12px; padding: 14px 18px; border-radius: 14px; background: #3B2A05; border: 2px solid #FBBF24; color: #FDE68A; font: 700 18px Fredoka, sans-serif; text-decoration: none; animation: picpulse 2s ease-in-out infinite; } .picnote small { display: block; font: 600 14px Andika, sans-serif; color: #FCD34D; }
 @keyframes picpulse { 50% { box-shadow: 0 0 0 6px rgba(251,191,36,.25); } }
 </style>
@@ -586,8 +586,19 @@ $('msgChips').onclick = e => { const b = e.target.closest('[data-q]'); if (b) { 
 async function msgLoad() {
   try { const { data } = await client().from('study_log').select('data').eq('kind', 'msg').gte('t', new Date(Date.now() - 12 * 3600e3).toISOString()).order('t', { ascending: false }).limit(8);
     const L = (data || []).map(r => r.data).filter(Boolean);
-    $('msgList').innerHTML = L.map(m => `<div class="mi"><span>${timeOf(m.t)} · ${m.bot ? '🤖 ' : ''}“${esc(m.text)}”</span><span class="s ${m.seen ? 'ok' : 'wait'}">${m.seen ? `✓ Seen ${timeOf(m.seen)}` : (Date.now() - m.t > 6 * 3600e3 ? 'Not seen (too old now)' : '⏳ Not seen yet')}</span></div>`).join(''); } catch (e) { }
+    $('msgList').innerHTML = L.map(m => { const live = !m.seen && Date.now() - m.t <= 6 * 3600e3;
+      return `<div class="mi"><span>${timeOf(m.t)} · ${m.bot ? '🤖 ' : ''}“${esc(m.text)}”</span><span class="s ${m.seen ? 'ok' : 'wait'}">${m.seen ? `✓ Seen ${timeOf(m.seen)}` : (live ? '⏳ Not seen yet' : 'Not seen (too old now)')}${live ? ` <button type="button" class="btn undo" data-undo="${esc(m.id)}" data-ak="${esc(m.audioKey || '')}">↩️ Undo</button>` : ''}</span></div>`; }).join(''); } catch (e) { }
 }
+/* Dec 8, 2026 (Dylan: "if its not seen yet, can we have an undo button so it doesn't send if we change our mind"):
+   ↩️ Undo on a message he hasn't seen deletes it (and its sound). If it's already up on his iPad, msg.js closes it quietly within ~8 s. */
+$('msgList').onclick = async e => { const b = e.target.closest('[data-undo]'); if (!b) return; const id = b.dataset.undo, ak = b.dataset.ak;
+  b.disabled = true; b.textContent = 'Undoing…';
+  try { const c = client(), { data: cur } = await c.from('study_log').select('data').eq('key', 'msg:' + id).maybeSingle();
+    if (cur && cur.data && cur.data.seen) { alert(`Too late: he saw it at ${timeOf(cur.data.seen)}.`); return msgLoad(); }
+    const r = await c.from('study_log').delete().eq('key', 'msg:' + id).select('key'); if (r.error) throw r.error;
+    if (ak) c.from('study_log').delete().eq('key', ak).then(() => 0, () => 0);
+  } catch (err) { alert(`Couldn’t undo (${err.message || err}). Try again.`); }
+  msgLoad(); };
 $('msgSend').onclick = async () => {
   const text = $('msgText').value.trim(); if (!text) return $('msgText').focus();
   const bot = (document.querySelector('[name=msgAs]:checked') || {}).value !== 'me', t = Date.now(), m = { id: t.toString(36), t, text, ...(bot ? { bot: true } : { from: $('msgFrom').value.trim() || 'Dad' }) };

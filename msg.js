@@ -18,7 +18,7 @@
   const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
   const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndwZ2Nsd21zc25taWlkdm5la21sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM1NzE4NDUsImV4cCI6MjEwOTE0Nzg0NX0.o19X9l7zS1bk34DpR3id0gt6mAB42ZZb6olRr8ohzTc';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let sb = null, kid = null, open = false, busy = false;
+  let sb = null, kid = null, open = false, busy = false, cur = null;
   function client() {
     if (sb) return sb;
     try { if (typeof sbClient === 'function') { const c = sbClient(); if (c) return (sb = c); } } catch (e) { }
@@ -58,7 +58,7 @@
     @keyframes msgPlane { 0%,100% { transform:translateX(-6px) rotate(-6deg); } 50% { transform:translateX(6px) rotate(6deg); } }`; document.head.appendChild(st); };
 
   function show(m) {
-    open = true; css();
+    open = true; cur = m; css();
     const paused = [...document.querySelectorAll('audio, video')].filter(el => !el.paused); paused.forEach(el => { try { el.pause(); } catch (e) { } });
     try { window.STUDY_MUSIC && STUDY_MUSIC.duck && STUDY_MUSIC.duck(true); } catch (e) { }
     try { window.dispatchEvent(new CustomEvent('study-hold', { detail: { on: true } })); } catch (e) { }
@@ -73,7 +73,7 @@
     w.querySelector('.again').onclick = () => playOr(aUrl, aUrl ? said : m.text);
     w.querySelector('.ok').onclick = async () => {
       try { speechSynthesis.cancel(); } catch (e) { } stopAudio();
-      w.remove(); open = false; markHere(m.id);
+      w.remove(); open = false; cur = null; markHere(m.id);
       try { window.STUDY_MUSIC && STUDY_MUSIC.duck && STUDY_MUSIC.duck(false); } catch (e) { }
       if (!window.STUDY_PAUSED) try { window.dispatchEvent(new CustomEvent('study-hold', { detail: { on: false } })); } catch (e) { }
       try { const c = client(); if (c) await c.from('study_log').upsert({ key: 'msg:' + m.id, kind: 'msg', t: new Date(m.t).toISOString(), data: { ...m, seen: Date.now(), seenOn: document.title } }); } catch (e) { }
@@ -122,8 +122,18 @@
       if (live) pauseOn(P); else pauseOff();
     } catch (e) { }
   }
+  /* Dec 8, 2026 (Dylan: "an undo button so it doesn't send if we change our mind"): the Today page's ↩️ Undo deletes the message.
+     If it's already up on his screen, close it quietly (no seen saved) once it's gone. */
+  async function undoneCheck() {
+    if (busy || !cur) return; busy = true; const m = cur;
+    try { const c = client(); if (!c) return; const { data, error } = await c.from('study_log').select('key').eq('key', 'msg:' + m.id).maybeSingle(); if (error || data || cur !== m) return;
+      const w = document.getElementById('studyMsg'); try { speechSynthesis.cancel(); } catch (e) { } stopAudio(); if (w) w.remove(); open = false; cur = null; markHere(m.id);
+      try { window.STUDY_MUSIC && STUDY_MUSIC.duck && STUDY_MUSIC.duck(false); } catch (e) { }
+      if (!window.STUDY_PAUSED) try { window.dispatchEvent(new CustomEvent('study-hold', { detail: { on: false } })); } catch (e) { }
+    } catch (e) { } finally { busy = false; }
+  }
   async function check() {
-    if (busy || document.hidden) return; if (open) return; busy = true;
+    if (busy || document.hidden) return; if (open) return undoneCheck(); busy = true;
     try {
       const c = client(); if (!c) return;
       if (kid === null) { const { data } = await c.auth.getSession(); const em = data && data.session && data.session.user && data.session.user.email || ''; if (!em) return; kid = /@kids\./i.test(em); }
