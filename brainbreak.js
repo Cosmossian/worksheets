@@ -7,6 +7,7 @@
    About 1½ minutes: 🎉 hooray for the subject he just finished, a look back at what he did (his work's titles and words float by),
    two moves (reach for the moon, jump and count to 10 on a ten-frame, march like an astronaut, wiggle, dance-and-freeze), slow
    balloon breaths, then "Up next: …". "I'm ready!" shows at the end; ⏭ Skip my break (with one "are you sure?") lets him skip any time.
+   Dec 8: interactive mini games (8) in about half the breaks (see GAMES).
    Dec 8: but not two in a row: after a skipped break the next one has no Skip button (o.noSkip, from spell.html study-bb-skipped).
    Not part of the 🧘 break cooldown. Saved as study_log kind 'help', what 'brainbreak' (the Today page shows it).
    Our own drawings and words. */
@@ -112,6 +113,30 @@
     .bb-bub.pop { animation:none; transform:scale(1.5); opacity:0; transition:all .25s; } @keyframes bbBub { to { transform:translateY(calc(-1 * (min(46vh,380px) + 120px))); } }
     .bb-guess { position:absolute; top:0; left:0; right:0; display:flex; gap:16px; justify-content:center; } .bb-guess button { font-size:54px; padding:8px 18px; border-radius:18px; border:4px solid #17201A; background:#F8FAFC; box-shadow:4px 4px 0 #17201A; cursor:pointer; }
     .bb-guess button.ok { background:#34D399; } .bb-guess button.no { opacity:.35; }
+    .bb-mole, .bb-cup, .bb-cbal, .bb-card, .bb-pad { margin:0; } .bb-mole, .bb-cup, .bb-cbal { box-shadow:none; }
+    .bb-holes { display:grid; grid-template-columns:repeat(3,clamp(96px,16vw,150px)); gap:clamp(14px,3vw,34px); margin:auto; }
+    .bb-hole { position:relative; height:clamp(96px,15vw,140px); overflow:hidden; }
+    .bb-hole::after { content:''; position:absolute; left:0; right:0; bottom:0; height:30%; border-radius:50%; background:#3B2416; border:4px solid #17201A; pointer-events:none; z-index:1; }
+    .bb-mole { position:absolute; left:50%; bottom:12%; transform:translate(-50%,170%); font-size:clamp(56px,9vw,84px); line-height:1; background:none; border:0; padding:0; cursor:pointer; transition:transform .18s ease-out; touch-action:none; }
+    .bb-mole.up { transform:translate(-50%,0); } .bb-mole.hit { transform:translate(-50%,10%) scale(1.15); }
+    .bb-catch { position:relative; width:100%; height:100%; overflow:hidden; touch-action:none; border-radius:18px; background:rgba(255,255,255,.04); }
+    .bb-basket { position:absolute; bottom:4px; transform:translateX(-50%); font-size:clamp(64px,10vw,90px); line-height:1; pointer-events:none; transition:left .06s linear; }
+    .bb-fall { position:absolute; top:0; font-size:clamp(40px,6vw,54px); line-height:1; pointer-events:none; }
+    .bb-plus { position:absolute; bottom:90px; transform:translateX(-50%); font:700 30px Fredoka,sans-serif; color:#FBBF24; animation:bbPlus .8s ease-out forwards; pointer-events:none; } @keyframes bbPlus { to { transform:translate(-50%,-50px); opacity:0; } }
+    .bb-cards { display:grid; grid-template-columns:repeat(4,clamp(76px,13vw,120px)); gap:clamp(10px,2.2vw,20px); margin:auto; }
+    .bb-card { aspect-ratio:.8; border-radius:16px; border:4px solid #17201A; background:#3C7DD9 repeating-linear-gradient(45deg,transparent 0 10px,rgba(255,255,255,.14) 10px 20px); box-shadow:4px 4px 0 #17201A; font-size:clamp(40px,6.5vw,60px); cursor:pointer; padding:0; transition:background .2s, transform .2s; }
+    .bb-card span { opacity:0; transition:opacity .15s; } .bb-card.up { background:#F8FAFC; transform:scale(1.05); } .bb-card.up span { opacity:1; } .bb-card.ok { background:#BBF7D0; transform:none; }
+    .bb-cbal { position:absolute; bottom:-110px; width:clamp(64px,9vw,90px); aspect-ratio:.82; border-radius:50% 50% 46% 46%; border:3px solid rgba(0,0,0,.3); animation:bbBub linear forwards; cursor:pointer; touch-action:none; padding:0; }
+    .bb-cbal.pop { animation:none; transform:scale(1.5); opacity:0; transition:all .25s; } .bb-cbal.oops { animation-play-state:paused; outline:4px dashed #F8FAFC; }
+    .bb-want { display:inline-block; padding:0 14px; border-radius:14px; border:4px solid #17201A; color:#17201A; }
+    .bb-pads { display:grid; grid-template-columns:repeat(2,clamp(110px,17vw,160px)); gap:clamp(14px,2.6vw,24px); margin:auto; }
+    .bb-pad { aspect-ratio:1; border-radius:28px; border:5px solid #17201A; box-shadow:5px 5px 0 #17201A; cursor:pointer; opacity:.45; transition:opacity .12s, transform .12s; font-size:clamp(40px,6vw,56px); touch-action:none; }
+    .bb-pad.lit { opacity:1; transform:scale(1.07); filter:brightness(1.25) drop-shadow(0 0 18px #FDE68A); } .bb-pads.go .bb-pad { opacity:.8; }
+    .bb-cups { position:relative; width:min(600px,90vw); height:100%; margin:auto; }
+    .bb-cup { position:absolute; bottom:24px; transform:translateX(-50%); width:clamp(90px,15vw,140px); height:clamp(116px,19vw,170px); background:none; border:0; padding:0; cursor:pointer; transition:left .5s ease-in-out; }
+    .bb-cupstar { position:absolute; left:50%; bottom:6px; transform:translateX(-50%); font-size:clamp(44px,7vw,64px); line-height:1; opacity:0; } .bb-cup.has .bb-cupstar { opacity:1; }
+    .bb-cupc { position:absolute; inset:0; clip-path:polygon(14% 0,86% 0,100% 100%,0 100%); background:linear-gradient(to bottom,#B91C1C 0 8%,#EF4444 8% 66%,#FECACA 66% 76%,#EF4444 76%); transition:transform .35s ease; }
+    .bb-cup.lift .bb-cupc { transform:translateY(-78%); }
     @media (prefers-reduced-motion: reduce) { #bbWrap * { animation-duration:3s !important; } }
     `; document.head.appendChild(st);
   }
@@ -135,7 +160,16 @@
      and about 1 break in 3 adds a little game as a treat. */
   const MOVES = ['reach', 'jump', 'march', 'wiggle', 'freeze', 'hop', 'flamingo', 'frog', 'rocket', 'robot', 'simon', 'mirror', 'swim', 'airdraw', 'shake5', 'tree'];
   const CALMS = ['balloon', 'flower', 'snake', 'star', 'turtle'];
-  const GAMES = ['bubbles', 'guess'];
+  /* Dec 8 (Dylan: "For some of his brain breaks can we do some interactive mini games for him too"): 6 more games (8 in all), and about
+     1 break in 2 now has one. A break with a game does 1 move instead of 2, so it stays about 1½–2 minutes. */
+  const GAMES = ['bubbles', 'guess', 'mole', 'catch', 'memory', 'colorpop', 'lights', 'cups'];
+  const GAME_SECS = { bubbles: 22, guess: 22, mole: 26, catch: 28, memory: 35, colorpop: 30, lights: 35, cups: 40 };
+  const GAME_NAMES = { bubbles: 'Bubble pop', guess: 'Guess the animal', mole: 'Bonk the mole', catch: 'Catch the stars', memory: 'Match the pairs', colorpop: 'Color pop', lights: 'Follow the lights', cups: 'Find the star' };
+  window.STUDY_BB_GAMES = GAMES.slice(); window.STUDY_BB_GAME_NAMES = GAME_NAMES;
+  let AC = null;   // little sounds for taps (the iPad allows them after the "Let's go" tap)
+  const beep = (f, ms = 220, vol = .16) => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + ms / 1000); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + ms / 1000 + .02); } catch (e) { } };
+  const shuffle = a => a.map(x => [x, Math.random()]).sort((p, q) => p[1] - q[1]).map(x => x[0]);
   const THEMES = { space: ['#1E3A6E', '#0B1226'], ocean: ['#0E5A7A', '#062236'], jungle: ['#1F5F3A', '#0A2015'], sunset: ['#7C3A5E', '#1E1030'], snow: ['#3B5B85', '#141F33'] };
   const THEME_PROP = { ocean: '🐠', jungle: '🌴', sunset: '🌅', snow: '❄️' };
   function hist() { try { return JSON.parse(localStorage.getItem('study-bb-hist') || '[]'); } catch (e) { return []; } }
@@ -149,13 +183,14 @@
     css(); const my = ++gen; hush();
     const done = o.done || { name: 'your work', icon: '⭐', items: [] }, next = o.next || null, moon = !!o.moon, n = +o.n || 0;
     const H = hist();
-    const plan = o.moves || pick(MOVES, 2, H);
+    const game = o.game !== undefined ? o.game : (Math.random() < 0.5 ? pick(GAMES, 1, H)[0] : null);
+    const plan = o.moves || pick(MOVES, game ? 1 : 2, H);
     const calm = o.calm || pick(CALMS, 1, H)[0];
-    const game = o.game !== undefined ? o.game : (Math.random() < 0.34 ? pick(GAMES, 1, H)[0] : null);
+    let gameNote = '';
     const theme = moon ? 'space' : (o.theme || pick(Object.keys(THEMES), 1, H)[0]);
     if (!o.preview) try { localStorage.setItem('study-bb-hist', JSON.stringify([...H, ...plan, calm, ...(game ? [game] : []), theme].slice(-40))); } catch (e) { }
     const letter = ((done.items || []).map(a => a && a.data && a.data.letter).find(Boolean) || '').toLowerCase();
-    const total = 9 + 14 + plan.length * 18 + (game ? 22 : 0) + 25 + 8;   // seconds, for the bar
+    const total = 9 + 14 + plan.length * 18 + (game ? GAME_SECS[game] || 25 : 0) + 25 + 8;   // seconds, for the bar
     const w = document.createElement('div'); w.id = 'bbWrap'; w.setAttribute('role', 'dialog'); w.setAttribute('data-free', '');   // Dec 4: taps always work in a break (listen.js) w.setAttribute('aria-label', 'Brain break');
     w.innerHTML = `<div class="bb-top">🧠 Brain Break!</div><div class="bb-time"><i id="bbBar"></i></div>
       <div id="bbStage"><div id="bbSay"></div><div id="bbSub"></div><div id="bbBox" class="bb-scene"></div></div>
@@ -175,7 +210,7 @@
     let finished = false;
     const finish = (how) => {
       if (finished) return; finished = true; gen++; clearInterval(tick); hush(); w.remove(); try { window.STUDY_MUSIC && STUDY_MUSIC.stop(); } catch (e) { }
-      try { o.onEnd && o.onEnd({ secs: Math.round((Date.now() - t0) / 1000), how }); } catch (e) { }
+      try { o.onEnd && o.onEnd({ secs: Math.round((Date.now() - t0) / 1000), how, ...(game ? { game, gameNote } : {}) }); } catch (e) { }
     };
     $('bbGo').onclick = () => finish('ready');
     // Dec 3 (Dylan: "give him the option to skip it if he wants"): he can skip, after one "are you sure?"
@@ -338,7 +373,7 @@
         const A = $('bbBA'), add = () => { if (!alive()) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'bb-bub'; b.style.left = `${5 + Math.random() * 82}%`; b.style.animationDuration = `${4 + Math.random() * 3}s`;
           b.onpointerdown = e => { e.preventDefault(); popped++; set('Bubble pop! 🫧', `${popped} popped!`); b.classList.add('pop'); setTimeout(() => b.remove(), 250); }; A.appendChild(b); setTimeout(() => b.remove(), 7200); };
         for (let k = 0; k < 24 && alive(); k++) { add(); await wait(650); }
-        await wait(1500); if (!alive()) return; set(`You popped ${popped}! 🎉`, ''); burst(); await talk(`You popped ${popped} bubbles!`);
+        await wait(1500); if (!alive()) return; gameNote = `popped ${popped} bubbles`; set(`You popped ${popped}! 🎉`, ''); burst(); await talk(`You popped ${popped} bubbles!`);
       },
       guess: async () => {
         set('Guess the animal! 🤔', 'Watch Pip, then tap the animal.'); await talk('Treat time! Guess the animal. Watch me, then tap the animal.');
@@ -348,6 +383,116 @@
           set('What animal am I? 🤔', ''); talk('What animal am I?');
           await new Promise(res => box().querySelectorAll('.bb-guess button').forEach(b => b.onclick = async () => { if (b.dataset.e === emo) { b.classList.add('ok'); set(`Yes! ${name}! ${emo}`, ''); burst(); await talk(`Yes! I'm ${name}!`); await wait(600); res(); } else { b.classList.add('no'); talk('Not that one. Try again!'); } }));
         }
+        gameNote = 'guessed both animals';
+      },
+      /* ---- Dec 8: six more games ---- */
+      // Bonk the mole: moles pop out of 6 holes for about 20 s; tap them before they hide (they get a little quicker as he goes)
+      mole: async () => {
+        set('Bonk the mole! 🐹', 'Tap the moles when they pop up!'); await talk('Treat time! Bonk the moles when they pop up!'); if (!alive()) return;
+        box().innerHTML = `<div class="bb-holes">${'<div class="bb-hole"><button type="button" class="bb-mole">🐹</button></div>'.repeat(6)}</div>`;
+        let hits = 0; const ms = [...box().querySelectorAll('.bb-mole')];
+        ms.forEach(m => m.onpointerdown = e => { e.preventDefault(); if (!m.classList.contains('up') || m.classList.contains('hit')) return;
+          hits++; beep(520 + hits * 20, 160); m.classList.add('hit'); m.textContent = '😵'; set('Bonk the mole! 🐹', `${hits} bonked!`);
+          setTimeout(() => { m.classList.remove('up', 'hit'); m.textContent = '🐹'; }, 380); });
+        const end = Date.now() + 20000; let lastI = -1;
+        while (Date.now() < end && alive()) { let i; do { i = Math.floor(Math.random() * 6); } while (i === lastI); lastI = i;
+          const m = ms[i]; m.classList.add('up'); await wait(Math.max(750, 1400 - hits * 45)); if (!m.classList.contains('hit')) m.classList.remove('up'); await wait(200 + Math.random() * 350); }
+        if (!alive()) return; gameNote = `bonked ${hits} moles`; set(`You bonked ${hits}! 🎉`, ''); burst(); await talk(`You bonked ${hits} moles!`);
+      },
+      // Catch the stars: he slides the basket (finger or pencil) to catch stars falling for about 20 s
+      catch: async () => {
+        set('Catch the stars! ⭐', 'Slide the basket with your finger.'); await talk('Treat time! Slide the basket to catch the falling stars!'); if (!alive()) return;
+        box().innerHTML = '<div class="bb-catch" id="bbCt2"><span class="bb-basket" id="bbBk">🧺</span></div>';
+        const A = $('bbCt2'), bk = $('bbBk'); let x = .5, got = 0;
+        const place = () => { bk.style.left = (x * 100) + '%'; }; place();
+        const follow = e => { const r = A.getBoundingClientRect(); x = Math.min(.94, Math.max(.06, (e.clientX - r.left) / r.width)); place(); };
+        A.onpointerdown = e => { e.preventDefault(); try { A.setPointerCapture(e.pointerId); } catch (er) { } follow(e); }; A.onpointermove = follow;
+        const items = [], end = Date.now() + 20000; let last = performance.now(), spawn = 300;
+        await new Promise(res => { const step = now => { if (!alive()) return res(); const dt = Math.min(50, now - last); last = now; spawn -= dt;
+          if (Date.now() < end && spawn <= 0) { spawn = 850 + Math.random() * 550; const s = document.createElement('span'); s.className = 'bb-fall'; const sx = .08 + Math.random() * .84;
+            s.textContent = Math.random() < .2 ? '🌟' : '⭐'; s.style.left = sx * 100 + '%'; A.appendChild(s); items.push({ s, x: sx, y: -50, v: .11 + Math.random() * .05 + got * .004 }); }
+          const h = A.clientHeight;
+          for (let k = items.length - 1; k >= 0; k--) { const it = items[k]; it.y += it.v * dt; it.s.style.transform = `translate(-50%,${it.y}px)`;
+            if (it.y > h - 135 && it.y < h - 40 && Math.abs(it.x - x) < .1) { got++; beep(660 + (got % 5) * 90, 180); it.s.remove(); items.splice(k, 1); set('Catch the stars! ⭐', `${got} caught!`);
+              const p = document.createElement('span'); p.className = 'bb-plus'; p.textContent = '+1'; p.style.left = x * 100 + '%'; A.appendChild(p); setTimeout(() => p.remove(), 800); }
+            else if (it.y > h) { it.s.remove(); items.splice(k, 1); } }
+          if (Date.now() >= end && !items.length) return res(); requestAnimationFrame(step); }; requestAnimationFrame(step); });
+        if (!alive()) return; gameNote = `caught ${got} stars`; set(`You caught ${got}! 🎉`, ''); burst(); await talk(`You caught ${got} stars!`);
+      },
+      // Match the pairs: 8 cards (4 pairs of animals), tap two at a time
+      memory: async () => {
+        set('Match the pairs! 🃏', 'Tap two cards to flip them.'); await talk('Treat time! Find the matching pairs. Tap two cards.'); if (!alive()) return;
+        const E = shuffle(['🐶', '🐱', '🐸', '🦊', '🐼', '🐵', '🦁', '🐷', '🐰', '🐻']).slice(0, 4), deck = shuffle([...E, ...E]);
+        box().innerHTML = `<div class="bb-cards">${deck.map(e => `<button type="button" class="bb-card"><span>${e}</span></button>`).join('')}</div>`;
+        let open = [], matched = 0, tries = 0, busy = false;
+        await new Promise(res => { const to = setTimeout(res, 60000);
+          box().querySelectorAll('.bb-card').forEach(c => c.onclick = async () => { if (busy || !alive() || c.classList.contains('up')) return;
+            c.classList.add('up'); beep(440, 90, .1); open.push(c); if (open.length < 2) return; tries++; busy = true; const [a, b] = open; open = [];
+            if (a.textContent === b.textContent) { matched++; a.classList.add('ok'); b.classList.add('ok'); beep(784, 260); set('Match the pairs! 🃏', `${matched} of 4 pairs!`); busy = false;
+              if (matched === 4) { clearTimeout(to); res(); } else talk('A match!'); }
+            else { await wait(950); a.classList.remove('up'); b.classList.remove('up'); busy = false; } }); });
+        if (!alive()) return; gameNote = matched === 4 ? `matched all 4 pairs in ${tries} tries` : `matched ${matched} of 4 pairs`;
+        set(matched === 4 ? 'You matched them all! 🎉' : `You matched ${matched}! 🎉`, ''); burst(); await talk(matched === 4 ? 'You matched them all!' : `You matched ${matched} pairs!`);
+      },
+      // Color pop: balloons float up; pop only the color Pip says (it switches halfway, so he has to listen)
+      colorpop: async () => {
+        const C = shuffle([['red', '#EF4444'], ['blue', '#3B82F6'], ['yellow', '#FACC15'], ['green', '#22C55E']]).slice(0, 3);
+        let want = C[0], good = 0, oops = 0;
+        const head = () => { $('bbSay').innerHTML = `Pop only <span class="bb-want" style="background:${want[1]}">${want[0]}</span>! 🎈`; };
+        set('', 'Listen for the color.'); head(); await talk(`Treat time! Pop only the ${want[0]} balloons!`); if (!alive()) return;
+        box().innerHTML = '<div class="bb-bub-area" id="bbCP"></div>'; const A = $('bbCP');
+        const add = () => { if (!alive()) return; const c = Math.random() < .45 ? want : C[Math.floor(Math.random() * 3)]; const b = document.createElement('button'); b.type = 'button'; b.className = 'bb-cbal';
+          b.style.left = `${5 + Math.random() * 82}%`; b.style.background = `radial-gradient(circle at 32% 28%, rgba(255,255,255,.7), ${c[1]} 45%)`; b.style.animationDuration = `${4.5 + Math.random() * 2.5}s`;
+          b.onpointerdown = e => { e.preventDefault(); if (b.classList.contains('pop')) return;
+            if (c[0] === want[0]) { good++; beep(600 + (good % 6) * 60, 140); b.classList.add('pop'); setTimeout(() => b.remove(), 250); $('bbSub').textContent = `${good} popped!`; }
+            else { oops++; beep(200, 200, .12); b.classList.add('oops'); $('bbSub').textContent = `Oops, that one is ${c[0]}!`; setTimeout(() => b.classList.remove('oops'), 600); } };
+          A.appendChild(b); setTimeout(() => b.remove(), 7200); };
+        for (let k = 0; k < 13 && alive(); k++) { add(); await wait(650); }
+        if (!alive()) return; want = C[1]; head(); $('bbSub').textContent = 'Switch!'; talk(`Switch! Now pop only the ${want[0]} balloons!`);
+        for (let k = 0; k < 13 && alive(); k++) { add(); await wait(650); }
+        await wait(1800); if (!alive()) return; gameNote = `popped ${good} right${oops ? `, ${oops} wrong color` : ''}`;
+        set(`You popped ${good}! 🎉`, oops ? '' : 'Every one was the right color!'); burst(); await talk(`You popped ${good} balloons!`);
+      },
+      // Follow the lights: 4 colored pads light up in a pattern (2, then 3, 4, 5); he taps them back in the same order
+      lights: async () => {
+        set('Follow the lights! 💡', 'Watch, then tap the same ones.'); await talk('Treat time! Watch the lights, then tap them in the same order.'); if (!alive()) return;
+        const P = [['#EF4444', 262], ['#3B82F6', 330], ['#FACC15', 392], ['#22C55E', 523]];
+        box().innerHTML = `<div class="bb-pads" id="bbPd">${P.map(p => `<button type="button" class="bb-pad" style="background:${p[0]}"></button>`).join('')}</div>`;
+        const pads = [...box().querySelectorAll('.bb-pad')], flash = k => { const p = pads[k]; p.classList.add('lit'); beep(P[k][1], 330, .2); setTimeout(() => p.classList.remove('lit'), 360); };
+        let best = 0, misses = 0, len = 2;
+        while (len <= 5 && misses < 2 && alive()) {
+          const seq = Array.from({ length: len }, () => Math.floor(Math.random() * 4));
+          $('bbPd').classList.remove('go'); set('Watch… 👀', `${len} lights`); await wait(800);
+          for (const k of seq) { if (!alive()) return; flash(k); await wait(Math.max(480, 720 - len * 40)); }
+          if (!alive()) return; $('bbPd').classList.add('go'); set('Your turn! 👆', `${len} lights`);
+          const ok = await new Promise(res => { let i = 0; const to = setTimeout(() => res(false), 7000 + len * 2000);
+            pads.forEach((p, k) => p.onpointerdown = e => { e.preventDefault(); flash(k); if (k === seq[i]) { i++; if (i === seq.length) { clearTimeout(to); res(true); } } else { clearTimeout(to); res(false); } }); });
+          pads.forEach(p => p.onpointerdown = null); if (!alive()) return;
+          if (ok) { best = len; len++; set('Yes! 🎉', ''); talk('Yes!'); await wait(1100); }
+          else { misses++; set(misses < 2 ? 'Oops! Let’s try another one. 🙂' : 'Nice try! 🙂', ''); await talk(misses < 2 ? 'Oops! Let’s try another one.' : 'Nice try!'); }
+        }
+        if (!alive()) return; gameNote = best ? `remembered ${best} lights in a row` : 'tried the lights';
+        set(best ? `You remembered ${best} in a row! 🎉` : 'Good trying! ⭐', ''); burst(); await talk(best ? `You remembered ${best} lights in a row!` : 'Good trying!');
+      },
+      // Find the star: a star hides under one of 3 cups, the cups mix up, he taps the cup (3 rounds, faster each time)
+      cups: async () => {
+        set('Find the star! ⭐', 'Watch the cups!'); await talk('Treat time! Watch the star hide under a cup, then find it!'); if (!alive()) return;
+        box().innerHTML = `<div class="bb-cups">${[0, 1, 2].map(() => '<button type="button" class="bb-cup"><span class="bb-cupstar">⭐</span><span class="bb-cupc"></span></button>').join('')}</div>`;
+        const cups = [...box().querySelectorAll('.bb-cup')], slot = [0, 1, 2], pos = () => cups.forEach((c, i) => { c.style.left = `${16.66 + slot[i] * 33.33}%`; }); pos();
+        let found = 0;
+        for (let r = 0; r < 3 && alive(); r++) {
+          const star = Math.floor(Math.random() * 3); cups.forEach((c, i) => c.classList.toggle('has', i === star));
+          cups[star].classList.add('lift'); set('The star is here! ⭐', `Round ${r + 1} of 3`); await wait(1700); if (!alive()) return; cups[star].classList.remove('lift'); await wait(600);
+          const sp = [650, 480, 360][r], swaps = 3 + r * 2; cups.forEach(c => { c.style.transitionDuration = sp + 'ms'; }); set('Watch… 👀', `Round ${r + 1} of 3`);
+          for (let s = 0; s < swaps && alive(); s++) { const a = Math.floor(Math.random() * 3), b = (a + 1 + Math.floor(Math.random() * 2)) % 3, ia = slot.indexOf(a), ib = slot.indexOf(b); slot[ia] = b; slot[ib] = a; pos(); beep(300 + s * 20, 80, .06); await wait(sp + 90); }
+          if (!alive()) return; set('Where is the star? 🤔', 'Tap a cup!'); talk('Where is the star?');
+          const got = await new Promise(res => { const to = setTimeout(() => res(-1), 15000); cups.forEach((c, i) => c.onclick = () => { clearTimeout(to); res(i); }); });
+          cups.forEach(c => { c.onclick = null; }); if (!alive()) return;
+          cups[star].classList.add('lift'); if (got >= 0) cups[got].classList.add('lift');
+          if (got === star) { found++; beep(784, 260); set('You found it! ⭐', `Round ${r + 1} of 3`); burst(); await talk('You found it!'); } else { set('There it is! ⭐', `Round ${r + 1} of 3`); await talk('There it is!'); }
+          await wait(1000); cups.forEach(c => c.classList.remove('lift')); await wait(500);
+        }
+        if (!alive()) return; gameNote = `found the star ${found} of 3 times`; set(`You found it ${found} of 3 times! 🎉`, ''); burst(); await talk(`You found the star ${found} times!`);
       }
     };
     /* Dec 4 (Dylan: music that goes with the theme): music.js plays a tune in the break's look (calm music for the calm-down). It starts
@@ -358,6 +503,7 @@
       $('bbGo').textContent = '▶ Let’s go!'; $('bbGo').hidden = false; talk(`Brain break time! You finished ${done.name}! Tap let's go!`);
       await new Promise(r => { $('bbGo').onclick = r; }); $('bbGo').hidden = true; $('bbGo').textContent = 'I’m ready! →'; $('bbGo').onclick = () => finish('ready');
       if (!alive()) return; hush(); mus(theme);
+      if (o.gameOnly && game) { scene(''); await (GAME[game] || GAME.bubbles)(); if (!alive()) return; $('bbGo').hidden = false; clearInterval(tick); const gb = $('bbBar'); if (gb) gb.style.width = '100%'; return; }   // brainbreak.html: try one game
       // 1. hooray
       scene('big jump'); burst();
       set(`You finished ${done.name}! ${done.icon || '🎉'}`, 'Time for a brain break.');
@@ -378,7 +524,7 @@
       for (const m of plan) { if (!alive()) return; await (MOVE[m] || MOVE.reach)(); await wait(600); }
       if (!alive()) return;
       // 3b. sometimes a little game (a treat)
-      if (game && alive()) { await (GAME[game])(); await wait(500); }
+      if (game && alive()) { await (GAME[game] || GAME.bubbles)(); await wait(500); }
       if (!alive()) return;
       // 4. calm down before the next subject
       mus('calm'); await (CALM[calm] || CALM.balloon)();

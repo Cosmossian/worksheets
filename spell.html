@@ -607,7 +607,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <script src="study-ui.js?v=19"></script>
 <script src="v2.js?v=11"></script>
 <script src="music.js?v=1"></script>
-<script src="brainbreak.js?v=7"></script>
+<script src="brainbreak.js?v=8"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
 <header class="app-header">
   <h1 id="appTitle">Spelling Helper</h1>
@@ -4242,7 +4242,7 @@ function brainBreakCheck(segs, moon) {
   const noSkip = !!store('study-bb-skipped');
   studyBrainBreak({ done: prev, next: { name: next.name, icon: next.icon }, moon, n, noSkip, onEnd: r => {
     if (r.how === 'skipped') store('study-bb-skipped', { t: Date.now() }); else localStorage.removeItem('study-bb-skipped');
-    const data = { id, t, what: 'brainbreak', label: `Brain break after ${prev.name}`, title: `After ${prev.name} → ${next.name}`, secs: r.secs, skipped: r.how === 'skipped', ...(noSkip ? { noSkip: true } : {}) };
+    const data = { id, t, what: 'brainbreak', label: `Brain break after ${prev.name}`, title: `After ${prev.name} → ${next.name}`, secs: r.secs, skipped: r.how === 'skipped', ...(noSkip ? { noSkip: true } : {}), ...(r.game ? { game: r.game, gameNote: r.gameNote || '' } : {}) };
     try { if (cloud.sb && cloud.user) cloud.sb.from('study_log').upsert({ key: 'help:' + id, kind: 'help', t: new Date(t).toISOString(), data }).then(() => 0, () => 0); } catch (e) { }
     renderKidHome();
   } });
