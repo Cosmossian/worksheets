@@ -59,7 +59,16 @@
     const order = [...SUBJ.map(x => x[0]), 'More'];
     const subjects = [...groups.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([n, its]) => { const r0 = its.reduce((a, x) => a + x.right, 0), o0 = its.reduce((a, x) => a + x.of, 0), pct = o0 ? Math.round(100 * r0 / o0) : null;
       return { name: n, icon: (SUBJ.find(x => x[0] === n) || [, '📁'])[1], right: r0, of: o0, pct, letter: pct == null ? '' : L(pct), items: its }; });
-    return { subjects, day: D.day, name, items: items.length, done, work, gym, gymLine, avg, rightAll, ofAll, chk, chkRes, bb, breaks, asks, rd, missed, redos, letter: avg == null ? '' : avg >= 90 ? 'A' : avg >= 80 ? 'B' : avg >= 70 ? 'C' : avg >= 60 ? 'D' : 'F' };
+    /* Dec 8 (Dylan: "can we put how much he rushed as well… at the top and in the break down"): taps he made before the page finished
+       talking (same count as the Today page's 🏃 Rushing: every saved try today, taps marked over, not blocked) */
+    const RS = typeof RUSH_START !== 'undefined' ? RUSH_START : 0, rush = { all: [0, 0] };
+    [...sheetsAll, ...fixups.map(f => ({ ...f, tool: 'fixup' })), ...checks.map(c => ({ ...c, tool: 'check', title: '📝 Sight word check' }))].forEach(r => {
+      if ((r.t || r._t) < RS) return; const T = (r.taps || []).filter(x => !x.blocked); if (!T.length) return;
+      const n = r.tool === 'fixup' || r.tool === 'check' ? 'Phonics' : r.tool === 'gym' ? '' : subj(r), o = T.filter(x => x.over).length;
+      rush.all[0] += o; rush.all[1] += T.length; if (n) { rush[n] = rush[n] || [0, 0]; rush[n][0] += o; rush[n][1] += T.length; } });
+    const rp = v => v && v[1] ? Math.round(100 * v[0] / v[1]) : null;
+    subjects.forEach(g => { g.rush = rp(rush[g.name]); g.rushN = rush[g.name] || [0, 0]; });
+    return { rush: rp(rush.all), rushN: rush.all, subjects, day: D.day, name, items: items.length, done, work, gym, gymLine, avg, rightAll, ofAll, chk, chkRes, bb, breaks, asks, rd, missed, redos, letter: avg == null ? '' : avg >= 90 ? 'A' : avg >= 80 ? 'B' : avg >= 70 ? 'C' : avg >= 60 ? 'D' : 'F' };
   }
 
   function text(X) {
@@ -67,13 +76,14 @@
     const L = [`📚 ${X.name}'s school day · ${dt}`, ''];
     if (X.items) L.push(`✅ Done: ${X.done} of ${X.items} on his list`);
     if (X.avg != null) L.push(`📊 ${X.avg}% right the first time (${X.rightAll} of ${X.ofAll} answers) · ${X.letter}`);
+    if (X.rush != null) L.push(`🏃 Rushed: ${X.rush}% of his taps came before the page finished talking (${X.rushN[0]} of ${X.rushN[1]}; lower is better)`);
     if (X.chk) L.push(`🔤 Sight words: ${X.chkRes.filter(z => z.ok).length} of ${X.chkRes.length}`);
     X.gymLine.forEach(g => L.push(`🏃 Gym: ${g}`));
     if (X.rd.length) L.push(`⭐ Read on his own: ${X.rd.map(e => `“${e.title || 'a story'}”${e.again ? ' (again)' : ''}`).join(', ')}`);
     if (X.bb.length) L.push(`🧠 Brain breaks: ${X.bb.length}${X.bb.some(b => b.skipped) ? ` (skipped ${X.bb.filter(b => b.skipped).length})` : ''}`);
     if (X.asks.length) L.push(`🙋 Asked for help ${X.asks.length} time${X.asks.length > 1 ? 's' : ''}`);
     const gr = x => x.grade && x.grade.letter ? `${x.grade.letter} (${x.grade.pct}%)` : x.of ? `${x.right} of ${x.of}${x.of ? ` (${Math.round(100 * x.right / x.of)}%)` : ''}` : 'done';
-    if (X.subjects.length) { L.push('', 'Grades by class:'); X.subjects.forEach(g => { L.push(`${g.icon} ${g.name}: ${g.pct == null ? 'done' : `${g.letter} (${g.pct}%)`}`); g.items.forEach(x => L.push(`   • ${x.school ? '📄 ' : ''}${plain(x.title)}: ${gr(x)}`)); }); }
+    if (X.subjects.length) { L.push('', 'Grades by class:'); X.subjects.forEach(g => { L.push(`${g.icon} ${g.name}: ${g.pct == null ? 'done' : `${g.letter} (${g.pct}%)`}${g.rush != null ? ` · rushed ${g.rush}%` : ''}`); g.items.forEach(x => L.push(`   • ${x.school ? '📄 ' : ''}${plain(x.title)}: ${gr(x)}`)); }); }
     L.push('');
     if (X.missed.length) { L.push('❌ What he missed (first try):'); X.missed.forEach(m => { L.push(`${plain(m.title)}${m.school ? ' (school)' : ''}:`); m.list.forEach(x => L.push(x.note ? `  – ${x.q} · ${x.note}` : x.spell ? `  – ${x.q}: he spelled “${x.his}”` : `  – ${x.q}${x.his ? ` He put: ${nodot(x.his)}.` : ''}${x.ans ? ` Answer: ${nodot(x.ans)}.` : ''}`)); }); }
     else if (X.work.length || X.chk) L.push('🌟 Nothing missed. Everything right the first time!');
@@ -93,6 +103,8 @@
     if (X.items) tiles.push(['✅', `${X.done}/${X.items}`, 'work done', X.done >= X.items ? '#16A34A' : '#D97706']);
     if (X.avg != null) tiles.push(['📊', `${X.avg}% · ${X.letter}`, 'right 1st try', X.avg >= 80 ? '#16A34A' : X.avg >= 60 ? '#D97706' : '#DC2626']);
     if (X.chk) { const ok = X.chkRes.filter(z => z.ok).length; tiles.push(['🔤', `${ok}/${X.chkRes.length}`, 'sight words', ok === X.chkRes.length ? '#16A34A' : '#D97706']); }
+    const rcol = p => p <= 10 ? '#16A34A' : p <= 25 ? '#D97706' : '#DC2626';
+    if (X.rush != null) tiles.push(['🏃', `${X.rush}%`, `rushed · ${X.rushN[0]} of ${X.rushN[1]} taps`, rcol(X.rush)]);
     if (X.gym.length) { const g0 = (X.gym[0].extra && X.gym[0].extra.gym) || {}; tiles.push(['🏃', `${g0.min || ''} min`, g0.pauses && g0.pauses.length ? `gym · paused ${g0.pauses.length}×` : 'gym', '#0891B2']); }
     if (X.rd.length) tiles.push(['⭐', String(X.rd.filter(e => !e.again).length), 'reading stars', '#CA8A04']);
     if (X.bb.length) tiles.push(['🧠', String(X.bb.length), X.bb.some(b => b.skipped) ? `breaks · ${X.bb.filter(b => b.skipped).length} skipped` : 'brain breaks', '#9333EA']);
@@ -108,7 +120,8 @@
       const chip = (yy, txt, c, big) => { g.font = F(700, big ? 32 : 28); const tw2 = g.measureText(txt).width + 28; g.fillStyle = c; g.beginPath(); g.roundRect(W - P - tw2, yy + 4, tw2, big ? 48 : 42, 22); g.fill(); g.fillStyle = '#fff'; g.fillText(txt, W - P - tw2 + 14, yy + (big ? 39 : 35)); };
       X.subjects.forEach(sb => {
         add(62, yy => { g.fillStyle = '#EEF2FF'; g.beginPath(); g.roundRect(P - 10, yy, W - P * 2 + 20, 56, 14); g.fill(); g.fillStyle = '#1E1B4B'; g.font = F(700, 32); g.fillText(`${sb.icon} ${sb.name}`, P + 6, yy + 39);
-          chip(yy, sb.pct == null ? '✓' : `${sb.letter} ${sb.pct}%`, col(sb.pct), true); });
+          chip(yy, sb.pct == null ? '✓' : `${sb.letter} ${sb.pct}%`, col(sb.pct), true);
+          if (sb.rush != null) { g.font = F(700, 32); const cw = g.measureText(sb.pct == null ? '✓' : `${sb.letter} ${sb.pct}%`).width + 28; g.font = F(600, 24); const t2 = `🏃 rushed ${sb.rush}%`, w2 = g.measureText(t2).width; g.fillStyle = rcol(sb.rush); g.fillText(t2, W - P - cw - w2 - 18, yy + 37); } });
         sb.items.forEach(x => { const pct = x.grade && x.grade.pct != null ? x.grade.pct : x.of ? Math.round(100 * x.right / x.of) : null, txt = x.grade && x.grade.letter ? `${x.grade.letter} ${x.grade.pct}%` : x.of ? `${x.right}/${x.of}` : '✓';
           const lines = wrap(`${x.school ? '📄 ' : ''}${x.title}`, P, W - P * 2 - 230, F(500, 28));
           add(Math.max(52, lines.length * 36 + 14), yy => { g.fillStyle = '#1E293B'; g.font = F(500, 28); lines.forEach((l, k) => g.fillText(l, P + 36, yy + 34 + k * 36)); chip(yy, txt, col(pct)); }); });
@@ -126,7 +139,7 @@
             g.font = F(600, 25); l2.forEach((l, k) => { g.fillStyle = '#B45309'; g.fillText(l, P + 40, yy + 28 + l1.length * 34 + k * 32); }); }); });
         y += 8; });
     } else if (X.work.length || X.chk) { head('🌟 Nothing missed: all right the first time!', '#15803D'); }
-    y += 20; add(60, yy => { g.fillStyle = '#94A3B8'; g.font = F(500, 22); g.fillText('From The Study · thatonedrawer.com', P, yy + 30); });
+    y += 20; add(60, yy => { g.fillStyle = '#94A3B8'; g.font = F(500, 22); g.fillText(X.rush != null ? '🏃 Rushed = taps before the page finished talking (lower is better) · From The Study' : 'From The Study · thatonedrawer.com', P, yy + 30); });
     c.width = W; c.height = Math.max(600, y); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, c.height); g.textBaseline = 'alphabetic';
     ops.forEach(f => f()); return c;
   }
