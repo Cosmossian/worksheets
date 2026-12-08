@@ -564,7 +564,7 @@ const L_PLANNED = [
   /* Dec 3, 2026 (Dylan: "lets add it for tomorrow"): 🔟 Make 10 partners, a 2-minute warm-up with his Math, every school day from 12/4
      until he gets all 6 right the first time 2 days in a row (do.html autoSchoolHere, repeat). 8, 9 and 4 every day (his misses on 12/3),
      plus 3 more that change by day. */
-  { key: 'm10partners', repeat: true, from: '2026-12-04', streak: 2, work: true, tool: 'make10', title: '🔟 Make 10 partners (warm-up)', why: 'He knows how making 10 works but not the make-10 partners by heart yet (missed 4 needs 6, 8 needs 2, 9 needs 1). A little every day until he gets them all right 2 days in a row.',
+  { key: 'm10partners', repeat: true, from: '2026-12-04', until: '2026-12-08', streak: 2,   /* Dec 8 (Dylan: "why does he keep having Make 10 partners… he doesn't need that daily"): stopped after 12/8 */ work: true, tool: 'make10', title: '🔟 Make 10 partners (warm-up)', why: 'He knows how making 10 works but not the make-10 partners by heart yet (missed 4 needs 6, 8 needs 2, 9 needs 1). A little every day until he gets them all right 2 days in a row.',
     set: day => { const rest = [1, 2, 3, 5, 6, 7], h = [...String(day || '')].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
       const pick = rest.map((n, i) => [n, (h >> (i * 3)) & 7, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).slice(0, 3).map(x => x[0]);
       const all = [8, 9, 4, ...pick], order = all.map((n, i) => [n, (h * (i + 3)) % 97]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
