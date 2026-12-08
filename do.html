@@ -635,7 +635,7 @@ const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A'
 <script src="make10.js?v=7"></script>
 <script src="length.js?v=3"></script>
 <script src="venn.js?v=1"></script>
-<script src="bookquiz.js?v=1"></script>
+<script src="bookquiz.js?v=3"></script>
 <script>
 /* ============ Talking, keys, little helpers (same as the Fix-Up page) ============ */
 const canTalk = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -2177,9 +2177,12 @@ async function readingQuizSend(r) {
   const { data: ses } = await sb.auth.getSession(); if (!ses.session) throw new Error('signed out');
   const { data, error } = await sb.from('study_state').select('data').eq('key', 'reading').maybeSingle(); if (error) throw error;
   const R = (data && data.data && data.data.log) ? data.data : null; if (!R) return 'none';
-  const hit = Object.entries(R.log).filter(([, e]) => e && !e.del && !e.again && e.title && RQ_norm(e.title) === RQ_norm(r.title)).sort((a, b) => (a[1].d === r.day ? 0 : 1) - (b[1].d === r.day ? 0 : 1))[0];
-  if (!hit) return 'none';
-  if (hit[1].quiz) return 'already';   // first try only
+  // Dec 8 (Dylan: "Does it tell him to re read the book… to get credit for the star some other day?"): the newest star for this book
+  // that has no quiz result yet gets this one (a book he failed and read again is a new star with its own quiz); none left = 'already'
+  const same = Object.entries(R.log).filter(([, e]) => e && !e.del && !e.again && e.title && RQ_norm(e.title) === RQ_norm(r.title));
+  if (!same.length) return 'none';
+  const hit = same.filter(([, e]) => !e.quiz).sort((a, b) => (b[1].t || 0) - (a[1].t || 0))[0];
+  if (!hit) return 'already';   // first try only
   R.log[hit[0]] = { ...hit[1], quiz: { ok: r.ok, right: r.right, of: r.of, at: r.at }, u: r.at };
   const up = await sb.from('study_state').upsert({ key: 'reading', data: R, updated_at: new Date().toISOString() }); if (up.error) throw up.error;
   try { localStorage.setItem('study-reading', JSON.stringify(R)); } catch (e) { }
@@ -2190,9 +2193,9 @@ function readingQuizDone(rec) {
   const b = A && A.data && A.data.book; if (!b || !b.title) return;
   const need = +A.data.pass || Math.ceil(rec.of * 2 / 3), ok = rec.right >= need;
   const note = document.createElement('div'); note.className = 'rq-note ' + (ok ? 'good' : 'bad');
-  note.innerHTML = ok ? `⭐ You passed! You keep your star for “${esc(b.title)}”.` : `You got ${rec.right} of ${rec.of}. No star for “${esc(b.title)}” this time. Next time, read carefully so you can earn your star!`;
+  note.innerHTML = ok ? `⭐ You passed! You keep your star for “${esc(b.title)}”.` : `You got ${rec.right} of ${rec.of}, so no star for “${esc(b.title)}” this time. 📖 Read it again carefully, then ask a grown-up to add it again. You’ll get a new quiz to earn your star!`;
   const g = app.querySelector('.grade') || app.querySelector('.part-title'); if (g) g.after(note);
-  setTimeout(() => say(ok ? `You passed! You keep your star for ${b.title}.` : `No star for ${b.title} this time. Next time, read carefully so you can earn your star.`, 0.95), 5500);
+  setTimeout(() => say(ok ? `You passed! You keep your star for ${b.title}.` : `No star for ${b.title} this time. Read it again carefully, then ask a grown-up to add it again. You will get a new quiz to earn your star!`, 0.95), 5500);
   if (TESTDAY && b.key) { try { const m = JSON.parse(sessionStorage.getItem('study-bookquiz-test') || '{}'); m[b.key] = ok ? 'pass' : 'fail'; sessionStorage.setItem('study-bookquiz-test', JSON.stringify(m)); } catch (e) { } }   // Test day: the gate opens for the rest of the test, nothing saved
   if (TRY || TESTDAY) return;
   if (b.key) { try { const m = JSON.parse(localStorage.getItem('study-bookquiz-done') || '{}') || {}; m[b.key] = Date.now(); localStorage.setItem('study-bookquiz-done', JSON.stringify(m)); } catch (e) { } }   // the gate in My Reading Stars stays open even before it syncs
@@ -2268,6 +2271,7 @@ async function cloudSaveSheet(rec) {
   try {
     const sb = sbClient(); if (!sb) throw 0;
     const { data } = await sb.auth.getSession(); if (!data.session) return;
+    try { clean.by = String(data.session.user.email || '').toLowerCase(); } catch (e) { }   // Dec 8 (Dylan: "can you tell me if that was my answers or did he answer that?"): which login saved it
     const r = await sb.from('study_log').upsert({ key: args.key, kind: 'sheet', t: new Date(rec.t).toISOString(), data: clean });
     if (r.error) throw r.error;
   } catch (e) { const q = store('study-cloud-queue') || []; q.push({ op: 'log', args }); store('study-cloud-queue', q.slice(-200)); }

@@ -231,8 +231,16 @@ function draw(logs, agenda, S) {
     const gymLine = r => { const g = r.extra && r.extra.gym; if (!g || !Array.isArray(g.pauses)) return '';
       const span = g.startedAt ? `Started ${timeOf(g.startedAt)}, finished ${timeOf(r.t)} · ` : '';
       return g.pauses.length ? `<p class="gympause">${span}⏸ Paused ${g.pauses.length} time${g.pauses.length > 1 ? 's' : ''} · ${dur(g.pauseSecs || 0)} in all: ${g.pauses.map(p => `${timeOf(p.at)} for ${dur(p.secs)}${p.during ? ` (during ${esc(p.during)})` : ''}`).join('; ')}</p>` : `<p>${span}No pauses</p>`; };
+    /* Dec 8, 2026 (Dylan: "can we add this on the today thing so I can see it? If he got a 33% that means he didn't get a star right?"):
+       a 📚 book quiz row says what happened to that Reading Stars star */
+    const bookLine = r => { if (!/^book-/.test(r.aid || '')) return ''; const RL = (S.reading && S.reading.log) || {}, k = s2 => String(s2 || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
+      const title = String(r.title || '').replace(/^.*?“|”.*$/g, ''), e = Object.values(RL).filter(x => x && !x.del && x.title && k(x.title) === k(title) && x.quiz).sort((a, b) => (b.quiz.at || 0) - (a.quiz.at || 0))[0];
+      const who = r.by ? (/@kids\./.test(r.by) ? '<p>👦 Answered on his login</p>' : `<p>🧑 Answered on a grown-up login (${esc(r.by)})</p>`) : '';
+      const rmBtn = who + `<p><button type="button" class="btn" data-rmbq="${esc(r.id)}" data-bqt="${esc(title)}" data-bqat="${r.t || 0}">🗑️ Remove this result (it was me / a test)</button></p>`;
+      if (!e) return `<p>📚 ${r.right} of ${r.of} right · the star’s result isn’t saved yet</p>` + rmBtn;
+      return e.quiz.ok ? `<p style="color:var(--good)">⭐ Passed: he keeps his star for “${esc(e.title)}” (${e.quiz.right} of ${e.quiz.of})</p>` + rmBtn : `<p style="color:var(--bad)">❌ Star taken away for “${esc(e.title)}” (${e.quiz.right} of ${e.quiz.of}, needed 2). He was told to read it again; when you add it again on Reading Stars he gets a new quiz.</p>` + rmBtn; };
     if (x.kind === 'sheet') { const miss = (r.missed || []).map(m => m.word).filter(Boolean); const skipped = (r.parts || []).filter(p => /skipped/i.test(String(p[1] || ''))).map(p => p[0]);
-      return `<div class="row" data-rv="sheet:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${esc(r.title || 'Worksheet')}</b>${r.aid ? ` <button type="button" class="btn trybtn" data-try="${esc(r.aid)}">▶ Try it</button>` : ''}${miss.length ? `<p>Missed: ${esc(miss.join(', '))}</p>` : ''}${overLine(r)}${skipped.length ? `<p>⏭ Skipped (stuck 5 min): ${esc(skipped.join(', '))}</p>` : ''}${gymLine(r)}</div>${skipped.length ? '<span class="st warn">Skipped part</span>' : gradeTag(r.grade, r)}</div>`; }
+      return `<div class="row" data-rv="sheet:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${esc(r.title || 'Worksheet')}</b>${r.aid ? ` <button type="button" class="btn trybtn" data-try="${esc(r.aid)}">▶ Try it</button>` : ''}${miss.length ? `<p>Missed: ${esc(miss.join(', '))}</p>` : ''}${overLine(r)}${skipped.length ? `<p>⏭ Skipped (stuck 5 min): ${esc(skipped.join(', '))}</p>` : ''}${gymLine(r)}${bookLine(r)}</div>${skipped.length ? '<span class="st warn">Skipped part</span>' : gradeTag(r.grade, r)}</div>`; }
     if (x.kind === 'fixup') return `<div class="row" data-rv="fix:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>Spelling Fix-Up</b>${r.cid ? ` <button type="button" class="btn trybtn" data-try="${esc(r.cid)}">▶ Try it</button>` : ''}<p>${esc((r.words || []).map(w => w.w || w).join(', '))}</p>${overLine(r)}</div>${gradeTag(r.grade, r)}</div>`;
     if (x.kind === 'check') { const res = r.results || [], ok = res.filter(z => z.ok).length, p = pctOf(ok, res.length), miss = res.filter(z => !z.ok).map(z => `${z.word} (${z.typed || '—'})`);
       return `<div class="row" data-rv="check:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>📝 Sight word check</b> <button type="button" class="btn trybtn" data-try="${esc('check')}">▶ Try it</button><p>${ok} of ${res.length} right${miss.length ? ` · missed ${esc(miss.join(', '))}` : ''}</p>${overLine(r)}</div>${gradeTag({ letter: letterOf(p), pct: p })}</div>`; }
@@ -441,6 +449,24 @@ function addPlanned() {
 }
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.studyAutoSchool != null) { const f = document.getElementById('autoSchoolFrame'); if (f) f.remove(); } });
 $('refresh').onclick = () => { loadDay(); addPlanned(); };
+/* Dec 8, 2026 (Dylan: "if it took my answers for the book quiz i would like that removed"): 🗑️ on a 📚 book quiz row deletes that result
+   and clears the quiz on its Reading Stars star (the star counts again, and his iPad asks the quiz again: u = now beats his
+   study-bookquiz-done mark in bookquiz.js). */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-rmbq]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+  if (!confirm('Remove this book quiz result? His star comes back and he’ll be asked the quiz again next time he opens Reading Stars.')) return;
+  b.disabled = true; b.textContent = 'Removing…';
+  try {
+    const c = client(), at = +b.dataset.bqat || 0, k = s2 => String(s2 || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
+    const d1 = await c.from('study_log').delete().eq('key', 'sheet:' + b.dataset.rmbq); if (d1.error) throw d1.error;
+    const { data, error } = await c.from('study_state').select('data').eq('key', 'reading').maybeSingle(); if (error) throw error;
+    const R = data && data.data;
+    if (R && R.log) { const cand = Object.entries(R.log).filter(([, x]) => x && x.quiz && x.title && k(x.title) === k(b.dataset.bqt)).sort((p, q) => Math.abs((p[1].quiz.at || 0) - at) - Math.abs((q[1].quiz.at || 0) - at))[0];
+      if (cand && (!at || Math.abs((cand[1].quiz.at || 0) - at) < 15 * 60000)) { const x = { ...cand[1] }; delete x.quiz; x.u = Date.now(); R.log[cand[0]] = x;
+        const up = await c.from('study_state').upsert({ key: 'reading', data: R, updated_at: new Date().toISOString() }); if (up.error) throw up.error; } }
+    loadDay();
+  } catch (err) { alert(`Couldn’t remove it (${err.message || err}).`); b.disabled = false; b.textContent = '🗑️ Remove this result (it was me / a test)'; }
+}, true);
 $('daySum').onclick = () => window.DAYSUM_OPEN && DAYSUM_OPEN();
 /* Dec 8, 2026 (Dylan: "can we make the announcement sound like the good voice instead of the default robot voice"): the good voice is
    Kokoro (af_heart), the same voice as the recordings in voice/. A line that's already recorded plays from voice/ on his iPad. Anything

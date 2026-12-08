@@ -17,14 +17,14 @@ const BOOK_QUIZZES = [
   ] }
 ];
 const BQ_norm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
-function BQ_entry(R, q) {   // the Reading Stars entry for this book (same day first)
-  const L = Object.entries((R && R.log) || {}).filter(([, e]) => e && !e.del && !e.again && e.title && BQ_norm(e.title) === BQ_norm(q.title));
-  L.sort((a, b) => (a[1].d === q.day ? 0 : 1) - (b[1].d === q.day ? 0 : 1));
+function BQ_entry(R, q) {   // Dec 8: the newest Reading Stars entry for this book that has no quiz result yet (a re-read after a fail counts)
+  const L = Object.entries((R && R.log) || {}).filter(([, e]) => e && !e.del && !e.again && !e.quiz && e.title && BQ_norm(e.title) === BQ_norm(q.title));
+  L.sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
   return L[0] || null;
 }
 const BQ_doneHere = () => { try { return JSON.parse(localStorage.getItem('study-bookquiz-done') || '{}') || {}; } catch (e) { return {}; } };
 /* quizzes he still has to take: the book has a star and no result yet (and wasn't just finished on this iPad) */
-function BQ_pending(R) { const done = BQ_doneHere(); return BOOK_QUIZZES.filter(q => { const e = BQ_entry(R, q); return e && !e[1].quiz && !done[q.key]; }); }
+function BQ_pending(R) { const done = BQ_doneHere(); return BOOK_QUIZZES.filter(q => { const e = BQ_entry(R, q); return e && !(done[q.key] && done[q.key] > Math.max(e[1].t || 0, e[1].u || 0)); }); }   // done here = finished on this iPad after that star was added
 function BQ_assignment(key) {   // do.html
   const q = BOOK_QUIZZES.find(x => x.key === key); if (!q || typeof LT === 'undefined' || !LT.quiz) return null;
   return { id: 'book-' + q.key, tool: 'quiz', title: `📚 Book quiz: “${q.title}”`, auto: true,

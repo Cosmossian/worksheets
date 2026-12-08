@@ -182,7 +182,7 @@ body.embed main { padding-top: 4px; }
 <script src="listen.js?v=5"></script>
 <script src="study-ui.js?v=19"></script>
 <script src="v2.js?v=11"></script>
-<script src="bookquiz.js?v=1"></script>
+<script src="bookquiz.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -208,7 +208,7 @@ const TESTDAY_ON = () => { try { return sessionStorage.getItem('study-testday') 
 window.LISTEN_ON = () => role === 'kid';
 const lost = e => !!(e && e.quiz && !e.quiz.ok);   // Dec 8: failed the 📚 book quiz (do.html readingQuizDone) = no star
 const stars = () => Object.entries(R.log || {}).filter(([, e]) => e && !e.del && !e.again && !lost(e)).map(([id, e]) => ({ id, ...e })).sort((a, b) => a.t - b.t);
-const quizTag = e => !e.quiz ? '' : e.quiz.ok ? ` <small class="qz ok">✅ passed the book quiz (${e.quiz.right} of ${e.quiz.of})</small>` : ` <small class="qz no">❌ book quiz ${e.quiz.right} of ${e.quiz.of} · no star</small>`;
+const quizTag = e => !e.quiz ? '' : e.quiz.ok ? ` <small class="qz ok">✅ passed the book quiz (${e.quiz.right} of ${e.quiz.of})</small>` : ` <small class="qz no">❌ book quiz ${e.quiz.right} of ${e.quiz.of} · no star (read it again to try for it)</small>`;
 /* Dec 4, 2026 (Dylan: "can it say what book he read already. So if he reads the same book again it doesn't count for a star to encourage
    reading something new"): he types the name; one he already read (or one he taps under "Did you read one of these again?") is kept as
    "read again" (again: true): it shows for grown-ups but colors no star. Names match loosely (case, "the", small spelling slips). */
