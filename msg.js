@@ -38,6 +38,7 @@
     #studyMsg .mb { width:min(720px,94vw); background:#F8FAFC; color:#0F172A; border-radius:26px; border:6px solid #3B82F6; box-shadow:0 18px 60px rgba(0,0,0,.6); padding:26px 28px; text-align:center; animation:msgIn .5s cubic-bezier(.2,1.4,.4,1); }
     #studyMsg .mh { font:700 26px Fredoka,sans-serif; color:#1D4ED8; display:flex; align-items:center; justify-content:center; gap:10px; }
     #studyMsg .mh span { font-size:44px; animation:msgPlane 2.2s ease-in-out infinite; display:inline-block; }
+    #studyMsg.bot .mb { border-color:#F59E0B; } #studyMsg.bot .mh { color:#B45309; }
     #studyMsg .mt { font:700 clamp(26px,4.4vw,40px) Andika,Fredoka,sans-serif; margin:18px 0 22px; line-height:1.25; white-space:pre-wrap; word-break:break-word; }
     #studyMsg .mbt { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
     #studyMsg button { font:700 24px Fredoka,sans-serif; padding:14px 26px; border-radius:18px; border:4px solid #0F172A; cursor:pointer; touch-action:manipulation; }
@@ -50,12 +51,12 @@
     const paused = [...document.querySelectorAll('audio, video')].filter(el => !el.paused); paused.forEach(el => { try { el.pause(); } catch (e) { } });
     try { window.STUDY_MUSIC && STUDY_MUSIC.duck && STUDY_MUSIC.duck(true); } catch (e) { }
     try { window.dispatchEvent(new CustomEvent('study-hold', { detail: { on: true } })); } catch (e) { }
-    const from = (m.from || 'your grown-up').trim();
-    const w = document.createElement('div'); w.id = 'studyMsg'; w.setAttribute('data-free', ''); w.setAttribute('role', 'alertdialog');
-    w.innerHTML = `<div class="mb"><div class="mh"><span>✈️</span>Ding! A message from ${esc(from)}</div><div class="mt">${esc(m.text)}</div>
+    const from = (m.from || 'your grown-up').trim(), bot = !!m.bot;   // Dec 8: bot = looks like The Study noticed it itself (no name)
+    const w = document.createElement('div'); w.id = 'studyMsg'; if (bot) w.className = 'bot'; w.setAttribute('data-free', ''); w.setAttribute('role', 'alertdialog');
+    w.innerHTML = `<div class="mb"><div class="mh">${bot ? '<span>🤖</span>The Study noticed something' : `<span>✈️</span>Ding! A message from ${esc(from)}`}</div><div class="mt">${esc(m.text)}</div>
       <div class="mbt"><button type="button" class="again" data-free>🔊 Hear it again</button><button type="button" class="ok" data-free>👍 OK, got it!</button></div></div>`;
     document.body.appendChild(w);
-    const said = `A message from ${from}. ${m.text}`;
+    const said = bot ? m.text : `A message from ${from}. ${m.text}`;
     ding(); setTimeout(() => speak(said), 1300);
     w.querySelector('.again').onclick = () => speak(m.text);
     w.querySelector('.ok').onclick = async () => {

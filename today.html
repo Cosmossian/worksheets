@@ -106,8 +106,9 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
   <p class="err" id="loadErr" hidden></p>
   <div class="tiles" id="tiles"></div>
   <section class="card msgcard" id="msgCard"><h3>📣 Talk to his iPad</h3><div class="mbox">
-    <p class="hint">Whatever screen he’s on, his iPad stops, dings like an airplane, shows your message big and reads it out loud. He taps “OK, got it!” to go back, and you see when he saw it.</p>
-    <div class="mrow"><label>From <input id="msgFrom" maxlength="20" value="Dad"></label><span class="chips" id="msgChips"></span></div>
+    <p class="hint">Whatever screen he’s on, his iPad stops, dings, shows your message big and reads it out loud. He taps “OK, got it!” to go back, and you see when he saw it.</p>
+    <div class="mrow"><label><input type="radio" name="msgAs" value="bot" checked> 🤖 As The Study (no name: it looks like the iPad noticed)</label><label><input type="radio" name="msgAs" value="me"> From <input id="msgFrom" maxlength="20" value="Dad"></label></div>
+    <div class="mrow"><span class="chips" id="msgChips"></span></div>
     <div class="mrow"><textarea id="msgText" rows="2" maxlength="300" placeholder="Type a message for him…"></textarea><button type="button" class="btn primary" id="msgSend">📣 Send</button></div>
     <div id="msgList"></div></div></section>
   <section class="card" id="openCard" hidden><h3>⏰ 4:00 close</h3><div id="openBox"></div></section>
@@ -127,7 +128,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     </div>
   </div>
 </main>
-<script src="study-ui.js?v=15"></script>
+<script src="study-ui.js?v=16"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -430,19 +431,20 @@ window.addEventListener('message', e => { if (e.origin === location.origin && e.
 $('refresh').onclick = () => { loadDay(); addPlanned(); };
 /* Dec 8, 2026 (Dylan: "make his ipad talk to him from afar… pauses his work like an airplane and send the message that I type"):
    📣 Talk to his iPad. Saved as study_log kind 'msg' (msg.js on his pages pops it up within ~8 s and saves seen). */
-const MSG_QUICK = ['👀 I’m watching. Keep working!', 'Back to your work, please.', 'Great job! Keep going! ⭐', 'Come find me, please.'];
-try { const f = localStorage.getItem('study-msg-from'); if (f) $('msgFrom').value = f; } catch (e) { }
+const MSG_QUICK = ['You stopped working. Go back to your work now.', 'Gym Time is not done. Keep moving!', 'Sit down and finish your work, please.', 'Great job! Keep going! ⭐'];
+try { const f = localStorage.getItem('study-msg-from'); if (f) $('msgFrom').value = f; const as = localStorage.getItem('study-msg-as'); if (as) document.querySelector(`[name=msgAs][value=${as}]`).checked = true; } catch (e) { }
+document.querySelectorAll('[name=msgAs]').forEach(r => r.onchange = () => { try { localStorage.setItem('study-msg-as', r.value); } catch (e) { } });
 $('msgFrom').onchange = () => { try { localStorage.setItem('study-msg-from', $('msgFrom').value.trim()); } catch (e) { } };
 $('msgChips').innerHTML = MSG_QUICK.map((q, i) => `<button type="button" data-q="${i}">${esc(q)}</button>`).join('');
 $('msgChips').onclick = e => { const b = e.target.closest('[data-q]'); if (b) { $('msgText').value = MSG_QUICK[+b.dataset.q]; $('msgText').focus(); } };
 async function msgLoad() {
   try { const { data } = await client().from('study_log').select('data').eq('kind', 'msg').gte('t', new Date(Date.now() - 12 * 3600e3).toISOString()).order('t', { ascending: false }).limit(8);
     const L = (data || []).map(r => r.data).filter(Boolean);
-    $('msgList').innerHTML = L.map(m => `<div class="mi"><span>${timeOf(m.t)} · “${esc(m.text)}”</span><span class="s ${m.seen ? 'ok' : 'wait'}">${m.seen ? `✓ Seen ${timeOf(m.seen)}` : (Date.now() - m.t > 6 * 3600e3 ? 'Not seen (too old now)' : '⏳ Not seen yet')}</span></div>`).join(''); } catch (e) { }
+    $('msgList').innerHTML = L.map(m => `<div class="mi"><span>${timeOf(m.t)} · ${m.bot ? '🤖 ' : ''}“${esc(m.text)}”</span><span class="s ${m.seen ? 'ok' : 'wait'}">${m.seen ? `✓ Seen ${timeOf(m.seen)}` : (Date.now() - m.t > 6 * 3600e3 ? 'Not seen (too old now)' : '⏳ Not seen yet')}</span></div>`).join(''); } catch (e) { }
 }
 $('msgSend').onclick = async () => {
   const text = $('msgText').value.trim(); if (!text) return $('msgText').focus();
-  const t = Date.now(), m = { id: t.toString(36), t, text, from: $('msgFrom').value.trim() || 'Dad' };
+  const bot = (document.querySelector('[name=msgAs]:checked') || {}).value !== 'me', t = Date.now(), m = { id: t.toString(36), t, text, ...(bot ? { bot: true } : { from: $('msgFrom').value.trim() || 'Dad' }) };
   $('msgSend').disabled = true; $('msgSend').textContent = 'Sending…';
   try { const r = await client().from('study_log').upsert({ key: 'msg:' + m.id, kind: 'msg', t: new Date(t).toISOString(), data: m }); if (r.error) throw r.error; $('msgText').value = ''; }
   catch (e) { alert(`Couldn’t send (${e.message || e}). Try again.`); }
