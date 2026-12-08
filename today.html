@@ -118,6 +118,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     <div class="mrow"><label><input type="radio" name="msgAs" value="bot" checked> 🤖 As The Study (no name: it looks like the iPad noticed)</label><label><input type="radio" name="msgAs" value="me"> From <input id="msgFrom" maxlength="20" value="Dad"></label></div>
     <div class="mrow"><span class="chips" id="msgChips"></span></div>
     <div class="mrow"><textarea id="msgText" rows="2" maxlength="300" placeholder="Type a message for him…"></textarea><button type="button" class="btn" id="msgHear">🔊 Hear it first</button><button type="button" class="btn primary" id="msgSend">📣 Send</button></div>
+    <p class="hint" id="gvStatus"></p>
     <div id="msgList"></div></div></section>
   <section class="card" id="openCard" hidden><h3>⏰ 4:00 close</h3><div id="openBox"></div></section>
   <div class="cols">
@@ -136,7 +137,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     </div>
   </div>
 </main>
-<script src="study-ui.js?v=18"></script>
+<script src="study-ui.js?v=19"></script>
 <script src="daysum.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -441,10 +442,50 @@ function addPlanned() {
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.studyAutoSchool != null) { const f = document.getElementById('autoSchoolFrame'); if (f) f.remove(); } });
 $('refresh').onclick = () => { loadDay(); addPlanned(); };
 $('daySum').onclick = () => window.DAYSUM_OPEN && DAYSUM_OPEN();
+/* Dec 8, 2026 (Dylan: "can we make the announcement sound like the good voice instead of the default robot voice"): the good voice is
+   Kokoro (af_heart), the same voice as the recordings in voice/. A line that's already recorded plays from voice/ on his iPad. Anything
+   else is made here, on this device, with kokoro-js (runs in the browser; the first time it downloads the voice, about 90 MB, then the
+   browser keeps it), saved as study_log kind 'msgaudio' (key msgaudio:<id>), and his iPad plays that. If it can't be made, the message
+   still goes, in the iPad's voice. */
+const GV = { p: null, idx: null };
+fetch('voice/index.json?v=1').then(r => r.ok ? r.json() : null).then(j => { GV.idx = j; }).catch(() => { });
+const gvNorm = t => String(t || '').toLowerCase().replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...').replace(/\s+/g, ' ').trim();
+const gvPlain = t => String(t || '').replace(/\p{Extended_Pictographic}|\u{FE0F}|\u{200D}/gu, '').replace(/\s+/g, ' ').trim();
+function gvRecorded(t) { if (!GV.idx) return false; const k = gvNorm(t); if (GV.idx[k]) return true; const parts = String(t).split(/(?<=[.!?])\s+/).filter(x => x.trim()); return parts.length > 1 && parts.every(x => GV.idx[gvNorm(x)]); }
+const gvSay = t => { $('gvStatus').textContent = t; };
+function gvLoad() {
+  if (!GV.p) { gvSay('🎙️ Getting the good voice ready… (the first time it downloads the voice, about 90 MB)');
+    GV.p = import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js').then(m => m.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'wasm',
+      progress_callback: x => { if (x && x.status === 'progress' && /onnx/.test(x.file || '') && x.progress != null) gvSay(`🎙️ Getting the good voice ready… ${Math.round(x.progress)}%`); } }))
+      .then(t => { gvSay('🎙️ Good voice ready.'); return t; }).catch(e => { GV.p = null; gvSay(`🎙️ The good voice couldn’t load here (${e && e.message || e}). Messages will use the iPad’s voice.`); throw e; }); }
+  return GV.p;
+}
+function gvWav(f32, rate) {   // 16-bit mono WAV → data URL
+  const n = f32.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const x = Math.max(-1, Math.min(1, f32[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7FFF, true); }
+  return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(new Blob([buf], { type: 'audio/wav' })); });
+}
+const gvCache = new Map();
+async function gvMake(text) {   // data URL, or null when the text is already recorded
+  text = gvPlain(text); if (!text || gvRecorded(text)) return null;
+  if (gvCache.has(text)) return gvCache.get(text);
+  const tts = await gvLoad(); gvSay('🎙️ Making the good voice…');
+  const a = await tts.generate(text, { voice: 'af_heart', speed: 0.95 }), url = await gvWav(a.audio, a.sampling_rate);
+  gvCache.set(text, url); gvSay('🎙️ Good voice ready.'); return url;
+}
+const gvTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('took too long')), ms))]);
+async function gvSave(id, text) {   // makes + saves the sound; returns its key, or '' (iPad voice)
+  try { const url = await gvTimeout(gvMake(text), 90000); if (!url) return '';
+    const key = 'msgaudio:' + id, r = await client().from('study_log').upsert({ key, kind: 'msgaudio', t: new Date().toISOString(), data: { audio: url } }); if (r.error) throw r.error; return key; }
+  catch (e) { gvSay(`🎙️ Sent with the iPad’s voice (the good voice didn’t work: ${e && e.message || e}).`); return ''; }
+}
+$('msgText').addEventListener('focus', () => { gvLoad().catch(() => 0); }, { once: true });   // start loading while he types
+
 /* Dec 8, 2026 (Dylan: "a pause button… incase he's on an assignment and its lunch time… on my side (parent side) to pause his work so that
    way it doesn't flag a bug"): study state "pause" = { on, at, until, why, by }. msg.js on his pages covers the screen while it's on.
    Resuming logs study_log kind 'help' what 'gpause' (from, to, why) for the timeline. */
-const PAUSE_QUICK = ['🍽️ Lunch time!', '🚽 Bathroom break', '🚗 We have to go somewhere', '⏸️ Take a little break'];
+const PAUSE_QUICK = ['🍽️ Lunch time!', '🚽 Bathroom break.', '🚗 We have to go somewhere.', '⏸️ Take a little break.'];
 let pauseState = null;
 $('pauseChips').innerHTML = PAUSE_QUICK.map((q, i) => `<button type="button" data-pq="${i}">${esc(q)}</button>`).join('');
 $('pauseChips').onclick = e => { const b = e.target.closest('[data-pq]'); if (b) $('pauseWhy').value = PAUSE_QUICK[+b.dataset.pq]; };
@@ -457,7 +498,9 @@ function pauseRender() {
 async function pauseLoad() { try { const { data } = await client().from('study_state').select('data').eq('key', 'pause').maybeSingle(); pauseState = data && data.data || null; pauseRender(); } catch (e) { } }
 async function pauseSet(on) {
   const now = Date.now(), prev = pauseState;
-  const P = on ? { on: true, at: now, until: +$('pauseFor').value ? now + (+$('pauseFor').value) * 60000 : 0, why: $('pauseWhy').value.trim(), by: 'grownup' } : { ...(prev || {}), on: false, off: now };
+  let P = on ? { on: true, at: now, until: +$('pauseFor').value ? now + (+$('pauseFor').value) * 60000 : 0, why: $('pauseWhy').value.trim(), by: 'grownup' } : { ...(prev || {}), on: false, off: now };
+  if (on) { const w = gvPlain(P.why), said = `Your work is paused. ${w && !/[.!?]$/.test(w) ? w + '.' : w} Everything is saved. It will start again right where you left off.`;
+    $('pauseBtn').disabled = true; $('pauseBtn').textContent = 'Pausing…'; const k = await gvSave('pause-' + now.toString(36), said); $('pauseBtn').disabled = false; $('pauseBtn').textContent = '⏸️ Pause now'; if (k) P.audioKey = k; }
   try { const r = await client().from('study_state').upsert({ key: 'pause', data: P, updated_at: new Date().toISOString() }); if (r.error) throw r.error; pauseState = P; pauseRender();
     if (!on && prev && prev.on) { const to = prev.until && prev.until < now ? prev.until : now, id = 'gp' + prev.at.toString(36);
       client().from('study_log').upsert({ key: 'help:' + id, kind: 'help', t: new Date(prev.at).toISOString(), data: { id, t: prev.at, what: 'gpause', from: prev.at, to, why: prev.why || '' } }).then(() => loadDay(), () => 0); }
@@ -483,13 +526,17 @@ async function msgLoad() {
 $('msgSend').onclick = async () => {
   const text = $('msgText').value.trim(); if (!text) return $('msgText').focus();
   const bot = (document.querySelector('[name=msgAs]:checked') || {}).value !== 'me', t = Date.now(), m = { id: t.toString(36), t, text, ...(bot ? { bot: true } : { from: $('msgFrom').value.trim() || 'Dad' }) };
-  $('msgSend').disabled = true; $('msgSend').textContent = 'Sending…';
+  $('msgSend').disabled = true; $('msgSend').textContent = 'Making the voice…';
+  { const k = await gvSave(m.id, m.bot ? text : `A message from ${m.from}. ${text}`); if (k) m.audioKey = k; }
+  $('msgSend').textContent = 'Sending…';
   try { const r = await client().from('study_log').upsert({ key: 'msg:' + m.id, kind: 'msg', t: new Date(t).toISOString(), data: m }); if (r.error) throw r.error; $('msgText').value = ''; }
   catch (e) { alert(`Couldn’t send (${e.message || e}). Try again.`); }
   $('msgSend').disabled = false; $('msgSend').textContent = '📣 Send'; msgLoad();
 };
-$('msgHear').onclick = () => { const text = $('msgText').value.trim(); if (!text) return $('msgText').focus(); const bot = (document.querySelector('[name=msgAs]:checked') || {}).value !== 'me';
-  if (window.STUDY_MSG_PREVIEW) STUDY_MSG_PREVIEW({ text, bot, from: $('msgFrom').value.trim() || 'Dad' }); };
+$('msgHear').onclick = async () => { const text = $('msgText').value.trim(); if (!text) return $('msgText').focus(); const bot = (document.querySelector('[name=msgAs]:checked') || {}).value !== 'me';
+  const from = $('msgFrom').value.trim() || 'Dad', said = bot ? text : `A message from ${from}. ${text}`;
+  $('msgHear').disabled = true; let audio = null; try { audio = await gvTimeout(gvMake(said), 90000); } catch (e) { } $('msgHear').disabled = false;
+  if (window.STUDY_MSG_PREVIEW) STUDY_MSG_PREVIEW({ text, bot, from, audio }); };
 $('msgText').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('msgSend').click(); } };
 setInterval(() => { if (!document.hidden) msgLoad(); }, 8000);
 (async () => {

@@ -68,10 +68,11 @@
       <div class="mbt"><button type="button" class="again" data-free>🔊 Hear it again</button><button type="button" class="ok" data-free>👍 OK, got it!</button></div></div>`;
     document.body.appendChild(w);
     const said = bot ? m.text : `A message from ${from}. ${m.text}`;
-    ding(); setTimeout(() => speak(said), 1300);
-    w.querySelector('.again').onclick = () => speak(m.text);
+    const aP = m.audioKey ? fetchAudio(m.audioKey) : Promise.resolve(null); let aUrl = null;
+    ding(); setTimeout(async () => { aUrl = await aP; if (open) playOr(aUrl, said); }, 1300);
+    w.querySelector('.again').onclick = () => playOr(aUrl, aUrl ? said : m.text);
     w.querySelector('.ok').onclick = async () => {
-      try { speechSynthesis.cancel(); } catch (e) { }
+      try { speechSynthesis.cancel(); } catch (e) { } stopAudio();
       w.remove(); open = false; markHere(m.id);
       try { window.STUDY_MUSIC && STUDY_MUSIC.duck && STUDY_MUSIC.duck(false); } catch (e) { }
       if (!window.STUDY_PAUSED) try { window.dispatchEvent(new CustomEvent('study-hold', { detail: { on: false } })); } catch (e) { }
@@ -80,8 +81,15 @@
     };
   }
 
+  /* Dec 8 (Dylan: "can we make the announcement sound like the good voice instead of the default robot voice"): the Today page makes
+     typed messages in the same Kokoro voice on the grown-up's device and saves the sound as study_log kind 'msgaudio' (key in
+     m.audioKey / P.audioKey). Fixed lines (the pause screen, quick messages, "A message from Dad.") are recordings in voice/. */
+  let curAudio = null;
+  const stopAudio = () => { try { if (curAudio) { curAudio.pause(); curAudio = null; } } catch (e) { } };
+  async function fetchAudio(key) { try { const c = client(); if (!c || !key) return null; const { data } = await c.from('study_log').select('data').eq('key', key).maybeSingle(); return data && data.data && data.data.audio || null; } catch (e) { return null; } }
+  function playOr(url, text) { stopAudio(); if (!url) return speak(text); try { speechSynthesis.cancel(); } catch (e) { } const a = new Audio(url); curAudio = a; a.play().catch(() => { curAudio = null; speak(text); }); }
   /* Dec 8 (Dylan: "can I hear what it will sound like before i send it to him"): the Today page plays the same ding and words here */
-  window.STUDY_MSG_PREVIEW = m => { const said = m.bot ? m.text : `A message from ${(m.from || 'your grown-up').trim()}. ${m.text}`; ding(); setTimeout(() => speak(said), 1300); };
+  window.STUDY_MSG_PREVIEW = m => { const said = m.bot ? m.text : `A message from ${(m.from || 'your grown-up').trim()}. ${m.text}`; ding(); setTimeout(() => playOr(m.audio || null, said), 1300); };
   /* ---------- ⏸️ paused by a grown-up ---------- */
   let pauseShown = null, localOff = 0;
   function pauseOn(P) {
@@ -95,13 +103,14 @@
     const why = String(P.why || '').trim();
     w.innerHTML = `<div class="pb"><div class="pi">⏸️</div><h2>Your work is paused</h2>${why ? `<p class="pw">${esc(why)}</p>` : ''}<p class="pt">Everything is saved. It will start again right where you left off.</p></div><button type="button" class="phold" data-free>🔒</button>`;
     document.body.appendChild(w);
-    setTimeout(() => speak(`Your work is paused. ${why} Everything is saved. It will start again right where you left off.`), 300);
+    const whyS = why && !/[.!?]$/.test(why) ? why + '.' : why, said = `Your work is paused. ${whyS} Everything is saved. It will start again right where you left off.`;
+    (P.audioKey ? fetchAudio(P.audioKey) : Promise.resolve(null)).then(u => { if (pauseShown === P) playOr(u, said); });
     const hb = w.querySelector('.phold'); hb.onpointerdown = e => { e.preventDefault(); hb._t = setTimeout(() => { localOff = P.at; pauseOff(); }, 3000); };
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => hb.addEventListener(ev, () => clearTimeout(hb._t)));
   }
   function pauseOff(quiet) {
     const w = document.getElementById('studyPause'); if (!w && !pauseShown) { window.STUDY_PAUSED = false; return; }
-    if (w) w.remove(); const was = pauseShown; pauseShown = null; window.STUDY_PAUSED = false;
+    if (w) w.remove(); stopAudio(); const was = pauseShown; pauseShown = null; window.STUDY_PAUSED = false;
     if (quiet) return;
     try { window.STUDY_MUSIC && STUDY_MUSIC.duck && STUDY_MUSIC.duck(false); } catch (e) { }
     try { window.dispatchEvent(new CustomEvent('study-hold', { detail: { on: false } })); } catch (e) { }
@@ -122,7 +131,7 @@
       try { if (sessionStorage.getItem('study-testday')) return; } catch (e) { }
       await pauseCheck(c);
       const since = new Date(Date.now() - 6 * 3600e3).toISOString();
-      const { data, error } = await c.from('study_log').select('data').eq('kind', 'msg').gte('t', since).order('t'); if (error) return;
+      const { data, error } = await c.from('study_log').select('data').eq('kind', 'msg').gte('t', since).order('t'); if (error) return;   // messages are small (the sound is saved apart, kind msgaudio)
       const here = seenHere(), m = (data || []).map(r => r.data).find(x => x && x.id && x.text && !x.seen && !here.includes(x.id));
       if (m) show(m);
     } catch (e) { } finally { busy = false; }
