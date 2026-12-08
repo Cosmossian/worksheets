@@ -473,7 +473,12 @@ document.addEventListener('click', async e => {
   b.disabled = true; b.textContent = 'Removing…';
   try {
     const c = client(), at = +b.dataset.bqat || 0, k = s2 => String(s2 || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
-    const d1 = await c.from('study_log').delete().eq('key', 'sheet:' + b.dataset.rmbq); if (d1.error) throw d1.error;
+    const d1 = await c.from('study_log').delete().eq('key', 'sheet:' + b.dataset.rmbq).select('key'); if (d1.error) throw d1.error;
+    if (!d1.data || !d1.data.length) {   // Dec 8: a delete the database didn't do (not found / not allowed) used to look like it worked
+      const any = await c.from('study_log').select('key,data').eq('kind', 'sheet').eq('data->>id', b.dataset.rmbq).limit(1);
+      const k2 = any.data && any.data[0] && any.data[0].key; if (!k2) throw new Error('that result wasn’t found');
+      const d2 = await c.from('study_log').delete().eq('key', k2).select('key'); if (d2.error) throw d2.error; if (!d2.data || !d2.data.length) throw new Error('the Study didn’t let it be deleted');
+    }
     const { data, error } = await c.from('study_state').select('data').eq('key', 'reading').maybeSingle(); if (error) throw error;
     const R = data && data.data;
     if (R && R.log) { const cand = Object.entries(R.log).filter(([, x]) => x && x.quiz && x.title && k(x.title) === k(b.dataset.bqt)).sort((p, q) => Math.abs((p[1].quiz.at || 0) - at) - Math.abs((q[1].quiz.at || 0) - at))[0];
