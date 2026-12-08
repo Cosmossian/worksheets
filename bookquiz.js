@@ -30,3 +30,11 @@ function BQ_assignment(key) {   // do.html
   return { id: 'book-' + q.key, tool: 'quiz', title: `📚 Book quiz: “${q.title}”`, auto: true,
     data: LT.quiz.data({ heading: `Book Quiz: ${q.title}`, questions: q.questions.join('\n'), book: { title: q.title, day: q.day, key: q.key }, pass: q.pass }) };
 }
+/* Dec 8, 2026, 11:23 (Dylan: "do not let him retake the quiz… If he takes the quiz he does not get to do it a second time"): every saved
+   try at a book's quiz since that star was added (study_log sheet results). The FIRST one is the only one that counts. */
+async function BQ_results(sb, q, since) {
+  const { data, error } = await sb.from('study_log').select('t,data').eq('kind', 'sheet').gte('t', new Date(since || 0).toISOString()).order('t'); if (error) throw error;
+  return (data || []).map(r => ({ ...r.data, _t: new Date(r.t).getTime() })).filter(r => !r.testing && (/^book-/.test(r.aid || '') || /^📚 Book quiz/.test(r.title || '')) && BQ_norm(String(r.title || '').replace(/^.*?“|”.*$/g, '')) === BQ_norm(q.title));
+}
+const BQ_quizOf = (r, q) => ({ ok: (+r.right || 0) >= (q.pass || 2), right: +r.right || 0, of: +r.of || 0, at: r._t || r.t });
+

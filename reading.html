@@ -182,7 +182,7 @@ body.embed main { padding-top: 4px; }
 <script src="listen.js?v=5"></script>
 <script src="study-ui.js?v=19"></script>
 <script src="v2.js?v=11"></script>
-<script src="bookquiz.js?v=3"></script>
+<script src="bookquiz.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -287,9 +287,18 @@ function weekHtml(el, line, kid) {
 /* Dec 4, 2026 (Dylan: "i want him to be able to VIEW his stars and what he's read but not add. That should be a parent thing"):
    his screen only shows the chart, the week and a list of what he read (with "read again" ones that got no star). Grown-ups add. */
 /* Dec 8, 2026: a 📚 book quiz he hasn't taken (bookquiz.js) comes first: the stars stay closed until he takes it */
+/* Dec 8, 11:25: a star whose quiz was already taken once (a saved try exists) never asks again; its first try becomes the star's result */
+const bqTaken = new Set();
+async function bqCheck() {
+  if (!sb || typeof BQ_pending !== 'function' || TESTDAY_ON()) return;
+  for (const q of BQ_pending(R)) { const e = BQ_entry(R, q); if (!e) continue;
+    try { const res = await BQ_results(sb, q, e[1].t || 0); if (!res.length) continue;
+      bqTaken.add(q.key + ':' + e[0]); const first = res[0], qz = BQ_quizOf(first, q);
+      change(p => { p.log[e[0]] = { ...(R.log[e[0]] || e[1]), quiz: qz, u: Date.now() }; }); } catch (x) { } }
+}
 function renderGate() {
   let tdone = {}; try { tdone = TESTDAY_ON() ? JSON.parse(sessionStorage.getItem('study-bookquiz-test') || '{}') : {}; } catch (e) { }
-  const q = typeof BQ_pending === 'function' ? BQ_pending(R).filter(x => !tdone[x.key])[0] : null, g = $('kGate');
+  const q = typeof BQ_pending === 'function' ? BQ_pending(R).filter(x => !tdone[x.key] && !bqTaken.has(x.key + ':' + ((BQ_entry(R, x) || [])[0]))) [0] : null, g = $('kGate');
   [...$('kid').children].forEach(el => { if (el !== g) el.hidden = !!q; }); g.hidden = !q;
   if (!q) return false;
   const yday = addDays(todayS(), -1) === q.day ? 'yesterday' : `on ${toDate(q.day).toLocaleDateString(undefined, { weekday: 'long' })}`;
@@ -461,6 +470,7 @@ if (EMBED) new ResizeObserver(() => { try { parent.postMessage({ studyH: documen
   document.body.classList.toggle('kid', role === 'kid');
   if (role === 'kid') { $('backBtn').dataset.href = 'spell.html'; $('backBtn').textContent = 'My Agenda'; }
   try { await pull(); } catch (e) { status(`Couldn’t load the latest stars (${e.message || e}).`, true); }
+  if (role === 'kid') { $('kid').style.visibility = 'hidden'; try { await bqCheck(); } catch (e) { } $('kid').style.visibility = ''; }
   showOnly(role === 'kid' ? 'kid' : 'parent'); render(); loadPics(); if (role === 'kid') setTimeout(() => picFlush().catch(() => 0), 1500);
   const refresh = async () => { if (document.hidden || saving || !$('party').hidden) return; try { await pull(); render(); } catch (e) { } if (role === 'grownup' && !document.activeElement.matches('[data-title]')) loadPics(); };
   document.addEventListener('visibilitychange', refresh);

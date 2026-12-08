@@ -635,7 +635,7 @@ const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A'
 <script src="make10.js?v=7"></script>
 <script src="length.js?v=3"></script>
 <script src="venn.js?v=1"></script>
-<script src="bookquiz.js?v=3"></script>
+<script src="bookquiz.js?v=4"></script>
 <script>
 /* ============ Talking, keys, little helpers (same as the Fix-Up page) ============ */
 const canTalk = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -2339,8 +2339,10 @@ async function autoSchoolHere() {
     if (typeof BOOK_QUIZZES !== 'undefined' && (!window.STUDY_SCHOOLDAY || STUDY_SCHOOLDAY(today))) {
       const { data: rd } = await sb.from('study_state').select('data').eq('key', 'reading').maybeSingle();
       const R = rd && rd.data;
+      const bqDone = new Set(); if (R && R.log) for (const q of BOOK_QUIZZES) { const e = BQ_entry(R, q); if (e) { try { if ((await BQ_results(sb, q, e[1].t || 0)).length) bqDone.add(q.key + ':' + e[0]); } catch (x) { bqDone.add(q.key + ':' + e[0]); } } }
       if (R && R.log) BOOK_QUIZZES.forEach(q => { const e = BQ_entry(R, q); if (!e || !(e[1].d < today)) return;
         const pk = `bookq:${q.key}:${e[0]}`; if (skip.has(`plan:${pk}`) || list.some(a => a.planned === pk)) return;
+        if (bqDone.has(q.key + ':' + e[0])) return;   // Dec 8: already taken once
         const A0 = BQ_assignment(q.key); if (!A0) return;
         add({ tool: 'quiz', title: A0.title, day: today, data: { ...A0.data, star: e[0] }, planned: pk }); });
     }
@@ -2368,6 +2370,16 @@ if (new URLSearchParams(location.search).get('autoschool')) {
     return;
   }
   SD = A.data || {};
+  /* Dec 8, 11:23 (Dylan: "do not let him retake the quiz… If he takes the quiz he does not get to do it a second time"): a 📚 book quiz
+     he already took once (a saved try since that star was added, or the star already has a result) doesn't open again. */
+  if (SD.book && SD.book.title && !TRY && !TESTDAY && typeof BOOK_QUIZZES !== 'undefined') {
+    try { const sb = sbClient(), q = BOOK_QUIZZES.find(x => BQ_norm(x.title) === BQ_norm(SD.book.title));
+      const { data: rd } = await sb.from('study_state').select('data').eq('key', 'reading').maybeSingle(); const R = rd && rd.data;
+      const e = q && R ? BQ_entry(R, q) : null; let taken = !e;
+      if (e && !taken) { const res = await BQ_results(sb, q, e[1].t || 0); if (res.length) { taken = true; R.log[e[0]] = { ...e[1], quiz: BQ_quizOf(res[0], q), u: Date.now() }; await sb.from('study_state').upsert({ key: 'reading', data: R, updated_at: new Date().toISOString() }); } }
+      if (taken) { app.innerHTML = `<div class="part-title"><h2>📚 You already took this quiz!</h2><p>You can only take a book quiz one time. Read a new book to earn a new star! ⭐</p></div><div class="row"><button type="button" class="btn big primary" data-href="${HOME}">Back to my day</button></div>`; say('You already took this quiz! You can only take a book quiz one time. Read a new book to earn a new star!', 0.95); return; }
+    } catch (x) { console.warn('book quiz check', x); }
+  }
   document.title = `${A.title} · The Study`; $('sheetTitle').textContent = A.title;
   const sp = RESUMABLE(A) ? savedProg() : null;   // he was partway through this one earlier today
   if (sp && sp.seed != null) progSeed = sp.seed;
