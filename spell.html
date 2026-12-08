@@ -4214,7 +4214,18 @@ function renderKidHome() {
     brainBreakCheck(segs, sheets.some(a => /moon/i.test(a.title || '')));
   } catch (e) { console.warn('brain break', e); }
 }
+/* Dec 8, 2026: once per iPad, look at his last saved brain break, so one he skipped before the no-skip rule came in still counts */
+let bbSeeding = false;
+function brainBreakSeed() {
+  if (bbSeeding || localStorage.getItem('study-bb-seeded') || !cloud.sb || !cloud.user) return; bbSeeding = true;
+  cloud.sb.from('study_log').select('data,t').eq('kind', 'help').eq('data->>what', 'brainbreak').order('t', { ascending: false }).limit(1).then(({ data, error }) => {
+    bbSeeding = false; if (error) return;
+    const last = data && data[0] && data[0].data; if (last && last.skipped && !store('study-bb-skipped')) store('study-bb-skipped', { t: Date.now(), seeded: true });
+    localStorage.setItem('study-bb-seeded', '1');
+  }, () => { bbSeeding = false; });
+}
 function brainBreakCheck(segs, moon) {
+  try { if (cloud.role === 'kid' && !TESTDAY()) brainBreakSeed(); } catch (e) { }
   if (typeof studyBrainBreak !== 'function' || cloud.role !== 'kid' || TESTDAY() || window.__kidClosed || document.getElementById('bbWrap') || document.getElementById('v2Break') || $('kidhome').hidden) return;
   const day = ymd(Date.now()), at = segs.findIndex(sg => !sg.done);
   if (at <= 0) return;   // nothing finished yet, or everything is done
