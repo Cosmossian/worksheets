@@ -35,6 +35,12 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
 .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; }
 .tile small { display: block; color: var(--muted); font: 600 14px Fredoka, sans-serif; }
 .tile b { font: 700 28px Fredoka, sans-serif; }
+.span3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.span3 > div { padding: 12px 18px; border-right: 1px solid var(--line); }
+.span3 > div:last-child { border-right: 0; }
+.span3 small { display: block; color: var(--muted); font: 600 14px Fredoka, sans-serif; }
+.span3 b { display: block; font: 700 28px Fredoka, sans-serif; }
+.span3 p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
 .cols { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
 .main-col { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
 .side-col { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
@@ -109,6 +115,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
   <p class="err" id="loadErr" hidden></p>
   <a class="picnote" id="picNote" href="reading.html" hidden></a>
   <div class="tiles" id="tiles"></div>
+  <section class="card" id="spanCard"><h3>🕘 Start &amp; finish</h3><div id="spanBox"><p class="empty">Loading…</p></div></section>
   <section class="card msgcard" id="pauseCard"><h3>⏸️ Pause his work</h3><div class="mbox">
     <p class="hint">For lunch or anything else. Every screen on his iPad is covered with “Your work is paused” within a few seconds, and nothing counts as stuck. When you resume, he picks up right where he left off.</p>
     <div id="pauseNow"></div>
@@ -172,12 +179,13 @@ async function loadDay() {
   $('dayTitle').textContent = day === ymd(Date.now()) ? `Today · ${from.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}` : from.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   $('nextDay').disabled = day >= ymd(Date.now());
   try {
-    let [{ data: logs, error }, { data: dayRow }, { data: state }, { data: monthRows }] = await Promise.all([
+    let [{ data: logs, error }, { data: dayRow }, { data: state }, { data: monthRows }, { data: lookRows }] = await Promise.all([
       client().from('study_log').select('key,kind,t,data').in('kind', ['sheet', 'fixup', 'check', 'bug', 'help', 'bookpic']).gte('t', from.toISOString()).lt('t', to.toISOString()).order('t'),
       client().from('study_log').select('data').eq('key', 'day:' + day).maybeSingle(),
       client().from('study_state').select('key,data').in('key', ['points', 'ui', 'sightbank', 'sheets', 'fixoff', 'open4', 'profile', 'reading', 'rmsheets']),
       // Dec 5: this month's results (just the parts the grades need) for the month column
-      client().from('study_log').select('kind,t,id:data->>id,tool:data->>tool,aid:data->>aid,cid:data->>cid,title:data->>title,grade:data->grade,right:data->right,of:data->of,school:data->school,testing:data->testing,results:data->results,taps:data->taps').in('kind', ['sheet', 'fixup', 'check']).gte('t', new Date(from.getFullYear(), from.getMonth(), 1).toISOString()).lt('t', to.toISOString())
+      client().from('study_log').select('kind,t,id:data->>id,tool:data->>tool,aid:data->>aid,cid:data->>cid,title:data->>title,grade:data->grade,right:data->right,of:data->of,school:data->school,testing:data->testing,results:data->results,taps:data->taps').in('kind', ['sheet', 'fixup', 'check']).gte('t', new Date(from.getFullYear(), from.getMonth(), 1).toISOString()).lt('t', to.toISOString()),
+      client().from('study_log').select('t').eq('kind', 'look').gte('t', from.toISOString()).lt('t', to.toISOString())   // Dec 8: 🕘 Start & finish (Look & Listen is often first)
     ]);
     if (error) throw error;
     const S = Object.fromEntries((state || []).map(r => [r.key, r.data]));
@@ -188,6 +196,7 @@ async function loadDay() {
     const RM = new Set((S.rmsheets && S.rmsheets.ids) || []);
     logs = (logs || []).filter(r => !(r.kind === 'sheet' && r.data && RM.has(r.data.id))); monthRows = (monthRows || []).filter(r => !(r.kind === 'sheet' && RM.has(r.id)));
     window.DAYSUM_DATA = { day, logs: logs || [], agenda: (dayRow && dayRow.data) || null, S, off: OFF };   // Dec 8: 📤 Day summary (daysum.js)
+    LOOK_TS = (lookRows || []).map(r => new Date(r.t).getTime());
     draw(logs || [], (dayRow && dayRow.data) || null, S);
     try { drawExtras(logs || [], (dayRow && dayRow.data) || null, monthRows || []); } catch (x) { console.warn('extras', x); }
   } catch (e) { $('loadErr').hidden = false; $('loadErr').textContent = 'Couldn’t reach the Study database right now. Try ↻ Refresh.'; console.warn(e); }
@@ -273,6 +282,38 @@ function draw(logs, agenda, S) {
   const tile = (k, v, cls = '') => `<div class="tile"><small>${k}</small><b${cls ? ` style="color:var(--${cls})"` : ''}>${v}</b></div>`;
   $('tiles').innerHTML = '<div class="tile" id="rushTile"><small>🏃 Rushing</small><b>…</b></div>' + tile('Done', items.length ? `${doneN} of ${items.length}` : '—') + tile('Points', `${ptsDay >= 0 ? '+' : ''}${ptsDay} <small style="display:inline;font-size:15px">· ${ptsMonth} this month</small>`) +
     tile('Bug reports', bugs.filter(b => !b.fixed).length, bugs.some(b => !b.fixed) ? 'bad' : '') + tile('Asked for help', help.filter(h => !['break', 'break-no', 'brainbreak', 'gpause'].includes(h.what)).length, help.some(h => !['break', 'break-no', 'brainbreak', 'gpause'].includes(h.what)) ? 'try' : '') + tile('Breaks', [...hb.values()].filter(h => h.what === 'break').length);
+  try { drawSpan({ items, sheets, fixups, checks, help: [...hb.values()] }); } catch (x) { console.warn('span', x); }
+}
+let LOOK_TS = [];
+/* Dec 8, 2026 (Dylan: "tells me when he started his day and when he finished his last assignment so he concluded his day"):
+   Started = his first tap of the day on any assignment (every saved result keeps its taps with the time; also Look & Listen, Gym Time,
+   breaks). Finished = when the LAST thing on his day got done the first time (a redo later doesn't move it). Took = the time between,
+   with the time you paused him shown under it. */
+function drawSpan({ items, sheets, fixups, checks, help }) {
+  const from = new Date(day + 'T00:00:00').getTime(), to = from + 864e5, inDay = t => t >= from && t < to;
+  const N = t => t ? (typeof t === 'number' ? t : new Date(t).getTime()) || 0 : 0;
+  const ts = [], nameOf = r => r.title || (r.results ? 'Sight word check' : r.words ? 'Spelling Fix-Up' : 'an assignment');
+  [...sheets, ...fixups, ...checks].forEach(r => { const t = N(r.t || r._t); if (t) ts.push({ t, what: nameOf(r) });
+    (r.taps || []).forEach(x => x && x.t && ts.push({ t: N(x.t), what: nameOf(r) }));
+    const g = r.extra && r.extra.gym; if (g && g.startedAt) ts.push({ t: N(g.startedAt), what: nameOf(r) }); });
+  LOOK_TS.forEach(t => ts.push({ t, what: 'Sight words (Look & Listen)' }));
+  help.filter(h => h.what !== 'gpause').forEach(h => { const t = N(h.t || h._t); if (t) ts.push({ t, what: h.what === 'brainbreak' ? 'a brain break' : (h.title || 'his start screen') }); });
+  const first = ts.filter(x => inDay(x.t)).sort((a, b) => a.t - b.t)[0];
+  // when each thing on his day was FIRST finished
+  const firstDone = it => (it.tool === 'check' ? checks : [...sheets.filter(r => r.aid === it.id), ...fixups.filter(f => f.cid === it.id)]).map(r => N(r.t || r._t)).filter(inDay).sort((a, b) => a - b)[0];
+  const done = items.map(it => ({ it, t: firstDone(it) })), left = done.filter(d => !d.t), fin = done.filter(d => d.t).sort((a, b) => b.t - a.t)[0];
+  const allDone = items.length > 0 && !left.length, isToday = day === ymd(Date.now());
+  const dur = ms => { const m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60); return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`; };
+  const cell = (k, v, sub, col) => `<div><small>${k}</small><b${col ? ` style="color:var(--${col})"` : ''}>${v}</b>${sub ? `<p>${sub}</p>` : ''}</div>`;
+  if (!first) { $('spanBox').innerHTML = `<p class="empty">${isToday ? 'He hasn’t started yet.' : 'He didn’t do any work that day.'}</p>`; return; }
+  const end = allDone ? fin.t : null;
+  const paused = end ? help.filter(h => h.what === 'gpause' && h.from && h.to).reduce((a, h) => a + Math.max(0, Math.min(N(h.to), end) - Math.max(N(h.from), first.t)), 0) : 0;
+  $('spanBox').innerHTML = '<div class="span3">' + cell('▶️ Started his day', timeOf(first.t), `on ${esc(first.what)}`)
+    + (allDone ? cell('🏁 Finished his day', timeOf(end), `last one done: ${esc(fin.it.title || fin.it.tool)}`, 'good')
+      : cell('🏁 Finished his day', isToday ? 'Not yet' : 'Didn’t finish', `${left.length} of ${items.length} still ${isToday ? 'to do' : 'not done'}${fin ? ` · last one done at ${timeOf(fin.t)}` : ''}`, isToday ? 'try' : 'bad'))
+    + (allDone ? cell('⏱️ Took', dur(end - first.t), paused ? `start to finish · ${dur(paused)} of it paused by you, so ${dur(end - first.t - paused)} working` : 'start to finish (breaks and Gym Time count)')
+      : cell('⏱️ So far', isToday ? dur(Date.now() - first.t) : '—', isToday ? 'since he started' : ''))
+    + '</div>';
 }
 document.addEventListener('click', async e => {
   const f = e.target.closest('[data-fix]'); if (!f) return;
