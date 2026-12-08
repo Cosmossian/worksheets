@@ -1081,7 +1081,7 @@ function guided({ word, fill, ghost = false, hint }) {
 const params = new URLSearchParams(location.search);
 const TESTDAY = (() => { try { return sessionStorage.getItem('study-testday') === '1'; } catch (e) { return false; } })();   // grown-up's Test day on his device: works like Try it, nothing saved
 const TRY = params.get('try') === '1' || TESTDAY;
-const HOME = TRY && !TESTDAY ? 'index.html' : 'spell.html';
+const HOME = TRY && !TESTDAY ? (params.get('bq') ? 'reading.html' : 'index.html') : 'spell.html';
 const DAILY = params.get('daily') === '1' && window.parent !== window;   // Sight Word Practice inside his daily routine (spell.html): when done, back to the quiz
 const emailOn = () => { try { return (JSON.parse(localStorage.getItem('spell-settings') || '{}') || {}).email === true; } catch (e) { return false; } };   // results emails are off unless turned on (Parent Review always has them)
 const RESULTS_EMAIL = 'dylan.l.cosmos@gmail.com';
@@ -1091,6 +1091,7 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 let sbc = null;
 const sbClient = () => sbc || (window.supabase && window.supabase.createClient ? (sbc = window.supabase.createClient(SB_URL, SB_KEY, { auth: { storageKey: 'study-auth', persistSession: true, autoRefreshToken: !window.TEST_CLOCK } })) : null);
 async function loadAssignment() {
+  if (params.get('bq') && typeof BQ_assignment === 'function') return BQ_assignment(params.get('bq'));   // Dec 8: 👀 See / ▶ Try a book quiz from Reading Stars (with try=1: nothing saved)
   if (params.get('try') === '1') return store('study-sheet-try');
   if (params.get('daily') === '1') return store('study-sheet-daily');
   const id = params.get('a'); if (!id) return null;

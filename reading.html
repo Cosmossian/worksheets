@@ -133,6 +133,7 @@ body.embed main { padding-top: 4px; }
 .bp-prev .btns { display: flex; flex-direction: column; gap: 10px; } .bp-msg { font: 700 20px Fredoka, sans-serif; margin-top: 10px; }
 .pic { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--line); } .pic img { width: 160px; max-height: 220px; object-fit: contain; border-radius: 10px; border: 2px solid var(--line); background: #000; cursor: zoom-in; }
 .pic .pf { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 220px; } .pic .pf .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.bq { padding: 8px 0; border-top: 1px solid var(--line); } .bq summary { cursor: pointer; } .bq ol { margin: 8px 0 10px 20px; } .bq li { margin: 6px 0; }
 </style>
 </head>
 <body class="authwait">
@@ -173,7 +174,8 @@ body.embed main { padding-top: 4px; }
     <div class="field"><label for="goalIn" style="font:600 15px Fredoka,sans-serif">Stars on the chart</label><input type="number" id="goalIn" min="10" max="500" step="5"><button class="btn small" id="goalSave">Save</button></div>
     <div class="status" id="saveStatus"></div>
   </section>
-  <section class="card" id="pPicsCard" hidden><h2>📸 Books he sent pictures of</h2><p class="help">Type the name and tap Add ⭐ (it goes on the day he took the picture), or Done if it doesn’t get a star. Then ask Claude for a book quiz if you want one.</p><div id="pPics"></div><div class="status" id="picStatus"></div></section>
+  <section class="card" id="pPicsCard" hidden><h2>📸 Books he sent pictures of</h2><p class="help">Type the name and tap Add ⭐ (it goes on the day he took the picture), or Done if it doesn’t get a star. Then ask Claude for a book quiz if you want one.</p><div id="pPics"></div><div id="pPicsDone"></div><div class="status" id="picStatus"></div></section>
+  <section class="card" id="pQuizCard"><h2>📚 Book quizzes</h2><p class="help">The quiz for each book he has (or will have) a star for. He gets one try, on the next school day after the star (or when he opens Reading Stars). To get a quiz for a new book, tell Claude the book’s name.</p><div id="pQuizzes"></div></section>
   <section class="card"><h2>Every star</h2><div class="log" id="pLog"></div></section>
 </main>
 <main id="msg" hidden><section class="card"><h2 id="msgH"></h2><p class="help" id="msgP"></p></section></main>
@@ -348,6 +350,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-say]
 
 /* ---------- grown-up screen ---------- */
 function renderParent() {
+  try { renderQuizzes(); } catch (e) { }
   $('pChart').innerHTML = chartHtml(false);
   weekHtml('pWeek', 'pWeekLine', false);
   if (!$('addDay').value) $('addDay').value = todayS();
@@ -415,15 +418,17 @@ $('bpIn').onchange = async () => { const f = $('bpIn').files && $('bpIn').files[
     try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance('Sent! Your grown-up will add your star. Great reading!')); } catch (e) { } };
 };
 /* grown-up: pictures to handle */
-let pics = [];
+let pics = [], picsDone = [];
 async function loadPics() {
   if (!sb || role !== 'grownup') return;
   try { const { data, error } = await sb.from('study_log').select('data').eq('kind', 'bookpic').gte('t', new Date(Date.now() - 45 * 864e5).toISOString()).order('t', { ascending: false }); if (error) throw error;
-    pics = (data || []).map(r => r.data).filter(x => x && !x.done); } catch (e) { pics = []; }
+    const all = (data || []).map(r => r.data).filter(Boolean); pics = all.filter(x => !x.done); picsDone = all.filter(x => x.done); } catch (e) { pics = []; picsDone = []; }
   renderPics();
 }
 function renderPics() {
-  $('pPicsCard').hidden = !pics.length;
+  /* Dec 8, 11:31 (Dylan tapped Done (no star) by mistake: "Can we get that added back"): pictures already handled, with ↩ Put it back */
+  $('pPicsDone').innerHTML = picsDone.length ? `<details><summary>Pictures you already handled (${picsDone.length})</summary>${picsDone.map(x => `<div class="pic"><img src="${x.img}" alt="Book picture" data-zoom><div class="pf"><b>${esc(toDate(x.d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${esc(new Date(x.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</b><span>${x.title ? `Added: “${esc(x.title)}”` : 'Done (no star)'}</span><div class="row"><button class="btn small" data-undopic="${esc(x.id)}">↩ Put it back</button></div></div></div>`).join('')}</details>` : '';
+  $('pPicsCard').hidden = !pics.length && !picsDone.length;
   $('pPics').innerHTML = pics.map(x => `<div class="pic" data-pic="${esc(x.id)}"><img src="${x.img}" alt="Book picture" data-zoom><div class="pf"><b>${esc(toDate(x.d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${esc(new Date(x.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</b>
     <div class="row"><select data-k aria-label="What he read"><option value="story">📖 Story</option><option value="article">📰 Article</option><option value="poem">🎵 Poem</option></select><input type="text" data-title placeholder="Name of the book" aria-label="Title" style="flex:1;min-width:160px"></div>
     <div class="row"><button class="btn primary small" data-addpic>Add ⭐</button><button class="btn small" data-donepic>Done (no star)</button></div></div></div>`).join('');
@@ -431,6 +436,22 @@ function renderPics() {
 async function picDone(x, extra = {}) {
   try { const r = await sb.from('study_log').upsert({ key: 'bookpic:' + x.id, kind: 'bookpic', t: new Date(x.t).toISOString(), data: { ...x, done: Date.now(), ...extra } }); if (r.error) throw r.error; pics = pics.filter(p => p.id !== x.id); renderPics(); }
   catch (e) { $('picStatus').textContent = `Couldn’t save (${e.message || e}). Try again.`; }
+}
+$('pPicsDone').addEventListener('click', async e => {
+  const z = e.target.closest('[data-zoom]'); if (z) { const w = window.open(); if (w) w.document.write(`<img src="${z.src}" style="max-width:100%">`); return; }
+  const b = e.target.closest('[data-undopic]'); if (!b) return; const x = picsDone.find(p => p.id === b.dataset.undopic); if (!x) return;
+  const d = { ...x }; delete d.done; delete d.title;
+  try { const r = await sb.from('study_log').upsert({ key: 'bookpic:' + x.id, kind: 'bookpic', t: new Date(x.t).toISOString(), data: d }); if (r.error) throw r.error; picsDone = picsDone.filter(p => p.id !== x.id); pics = [d, ...pics]; renderPics(); }
+  catch (err) { $('picStatus').textContent = `Couldn’t put it back (${err.message || err}).`; }
+});
+/* Dec 8 (Dylan: "Can I get a button to see the quiz as well?"): every book quiz, its questions with the right answers, his result, and
+   ▶ Try it (do.html?bq=<key>&try=1, nothing saved) */
+function renderQuizzes() {
+  if (typeof BOOK_QUIZZES === 'undefined') return;
+  const parse = l => { const w = l.indexOf('//'), why = w >= 0 ? l.slice(w + 2).trim() : '', p = (w >= 0 ? l.slice(0, w) : l).split('|').map(x => x.trim()); return { q: p[0], choices: p.slice(1, -1), ans: p[p.length - 1], why }; };
+  $('pQuizzes').innerHTML = BOOK_QUIZZES.map(q => { const res = Object.values(R.log || {}).filter(e => e && !e.del && e.title && BQ_norm(e.title) === BQ_norm(q.title)).sort((a, b) => (b.t || 0) - (a.t || 0))[0];
+    const st = !res ? 'No star for this book yet' : res.quiz ? (res.quiz.ok ? `⭐ He passed (${res.quiz.right} of ${res.quiz.of})` : `❌ He didn’t pass (${res.quiz.right} of ${res.quiz.of})`) : '⏳ Waiting for him to take it';
+    return `<details class="bq"><summary><b>“${esc(q.title)}”</b> · pass = ${q.pass} of ${q.questions.length} · ${st}</summary><ol>${q.questions.map(parse).map(x => `<li>${esc(x.q)}<br><small>${x.choices.map(c => c === x.ans ? `<b style="color:#34D399">✓ ${esc(c)}</b>` : esc(c)).join(' · ')}</small></li>`).join('')}</ol><a class="btn small" href="do.html?bq=${encodeURIComponent(q.key)}&try=1">▶ Try it (nothing saved)</a></details>`; }).join('') || '<p class="help">No book quizzes yet.</p>';
 }
 $('pPics').addEventListener('click', e => {
   const z = e.target.closest('[data-zoom]'); if (z) { const w = window.open(); if (w) w.document.write(`<img src="${z.src}" style="max-width:100%">`); return; }
