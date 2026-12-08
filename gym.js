@@ -208,6 +208,11 @@
     let paused = false, ended = false, elapsed = 0, cycle = null;
     const done = [];
     $('gBtns').innerHTML = '<button type="button" id="gPause">⏸ Pause</button>';
+    /* Dec 8, 2026 (Dylan: "i want it noted if he paused his timer and for how long"): every pause is kept (when, how long, which
+       move) and saved with the result (extra.gym.pauses / pauseSecs); the Today page shows them. */
+    const pauses = [], startedAt = Date.now(); let pauseAt = 0, pauseWhat = '';
+    const pauseEnd = () => { if (!pauseAt) return; pauses.push({ at: pauseAt, secs: Math.round((Date.now() - pauseAt) / 1000), during: pauseWhat }); pauseAt = 0; };
+    $('gPause').addEventListener('click', () => { if (!paused) { pauseAt = Date.now(); pauseWhat = ($('gName').textContent || '').replace(/^\S+\s/, ''); } else pauseEnd(); }, true);
     $('gPause').onclick = () => { paused = !paused; $('gPause').textContent = paused ? '▶ Keep going' : '⏸ Pause'; if (paused) { hush(); window.STUDY_MUSIC && STUDY_MUSIC.duck(true); $('gTip').textContent = 'Paused. Get a drink of water if you need one! 💧'; } else window.STUDY_MUSIC && STUDY_MUSIC.duck(false); };
     const hb = $('gHold'); hb.onpointerdown = e => { e.preventDefault(); hb.classList.add('holding'); hb._t = setTimeout(() => { ended = 'early'; }, 2000); };
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => hb.addEventListener(ev, () => { clearTimeout(hb._t); hb.classList.remove('holding'); }));
@@ -256,13 +261,16 @@
     $('gStage').innerHTML = PIPHTML(); const p = pip(); if (p) p.className.baseVal = 'bb-pip jump';
     $('gNext').textContent = names.length ? `Today: ${names.join(', ')}` : '';
     if (window.STUDY_MUSIC && !STUDY_MUSIC.off()) STUDY_MUSIC.start('sunset'); talk(ended === 'early' ? 'Gym time is done.' : `Great workout! You moved for ${MIN} minutes!`);
-    if (!TRY && AID) save({ secs, names, early: ended === 'early' });
+    pauseEnd();
+    if (!TRY && AID) save({ secs, names, early: ended === 'early', pauses, startedAt });
     $('gBtns').innerHTML = `<button type="button" class="g-go" id="gBack">✓ Back to my day</button>`;
     $('gBack').onclick = () => { try { STUDY_MUSIC.stop(); } catch (e) { } location.href = TRY && P.get('back') ? P.get('back') : 'spell.html'; };
   }
-  function save({ secs, names, early }) {
+  const GYM_DUR = s => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}` : `${s} s`;
+  function save({ secs, names, early, pauses = [], startedAt = 0 }) {
+    const ps = pauses.reduce((a, p) => a + p.secs, 0), pLine = pauses.length ? ` · ⏸ paused ${pauses.length} time${pauses.length > 1 ? 's' : ''} (${GYM_DUR(ps)})` : ' · no pauses';
     const t = Date.now(), rec = { id: 'gym' + t.toString(36), aid: AID, tool: 'gym', title: `🏃 Gym Time · ${MIN} min`, t, items: [], of: 0, right: 0,
-      partSum: [['Gym Time', `${early ? `Ended early after ${Math.round(secs / 60)} min` : `${MIN} minutes`}: ${names.join(', ')}`]], extra: { gym: { min: MIN, secs, moves: names, early: !!early } } };
+      partSum: [['Gym Time', `${early ? `Ended early after ${Math.round(secs / 60)} min` : `${MIN} minutes`}: ${names.join(', ')}${pLine}`]], extra: { gym: { min: MIN, secs, moves: names, early: !!early, pauses, pauseSecs: ps, startedAt } } };
     try { const L = JSON.parse(localStorage.getItem('sheet-log') || '[]'); L.push(rec); localStorage.setItem('sheet-log', JSON.stringify(L.slice(-200))); } catch (e) { }
     try {
       const sb = window.supabase && window.supabase.createClient && window.GYM_SB ? window.supabase.createClient(GYM_SB.url, GYM_SB.key, { auth: { storageKey: 'study-auth', persistSession: true, autoRefreshToken: true } }) : null;

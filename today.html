@@ -80,6 +80,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
 .rv-drop iframe.full { position: fixed; inset: 0; width: 100vw; height: 100vh !important; z-index: 1000; background: #0E151D; }
 .rv-drop iframe { width: 100%; height: 220px; border: 0; display: block; background: transparent; }
 .trybtn { font-size: 13px !important; padding: 2px 10px !important; min-height: 0 !important; margin-left: 6px; vertical-align: middle; }
+.gympause { color: #FBBF24; }
 </style>
 </head>
 <body class="authwait">
@@ -203,8 +204,13 @@ function draw(logs, agenda, S) {
   const gradeTag = (g, r) => g && g.letter ? `<span class="st ${g.pct >= 80 ? 'ok' : g.pct >= 60 ? 'warn' : 'bad'}">${esc(g.letter)} (${g.pct}%)</span>` : r && r.of ? `<span class="st ok">${r.right} of ${r.of}</span>` : '<span class="st ok">Done</span>';   // Dec 3: short sheets have no letter
   const html = out.map(x => {
     const r = x.r;
+    /* Dec 8, 2026: 🏃 Gym Time pauses (gym.js extra.gym.pauses), from 12/8 on */
+    const dur = s => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}` : `${s} s`;
+    const gymLine = r => { const g = r.extra && r.extra.gym; if (!g || !Array.isArray(g.pauses)) return '';
+      const span = g.startedAt ? `Started ${timeOf(g.startedAt)}, finished ${timeOf(r.t)} · ` : '';
+      return g.pauses.length ? `<p class="gympause">${span}⏸ Paused ${g.pauses.length} time${g.pauses.length > 1 ? 's' : ''} · ${dur(g.pauseSecs || 0)} in all: ${g.pauses.map(p => `${timeOf(p.at)} for ${dur(p.secs)}${p.during ? ` (during ${esc(p.during)})` : ''}`).join('; ')}</p>` : `<p>${span}No pauses</p>`; };
     if (x.kind === 'sheet') { const miss = (r.missed || []).map(m => m.word).filter(Boolean); const skipped = (r.parts || []).filter(p => /skipped/i.test(String(p[1] || ''))).map(p => p[0]);
-      return `<div class="row" data-rv="sheet:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${esc(r.title || 'Worksheet')}</b>${r.aid ? ` <button type="button" class="btn trybtn" data-try="${esc(r.aid)}">▶ Try it</button>` : ''}${miss.length ? `<p>Missed: ${esc(miss.join(', '))}</p>` : ''}${overLine(r)}${skipped.length ? `<p>⏭ Skipped (stuck 5 min): ${esc(skipped.join(', '))}</p>` : ''}</div>${skipped.length ? '<span class="st warn">Skipped part</span>' : gradeTag(r.grade, r)}</div>`; }
+      return `<div class="row" data-rv="sheet:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>${esc(r.title || 'Worksheet')}</b>${r.aid ? ` <button type="button" class="btn trybtn" data-try="${esc(r.aid)}">▶ Try it</button>` : ''}${miss.length ? `<p>Missed: ${esc(miss.join(', '))}</p>` : ''}${overLine(r)}${skipped.length ? `<p>⏭ Skipped (stuck 5 min): ${esc(skipped.join(', '))}</p>` : ''}${gymLine(r)}</div>${skipped.length ? '<span class="st warn">Skipped part</span>' : gradeTag(r.grade, r)}</div>`; }
     if (x.kind === 'fixup') return `<div class="row" data-rv="fix:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>Spelling Fix-Up</b>${r.cid ? ` <button type="button" class="btn trybtn" data-try="${esc(r.cid)}">▶ Try it</button>` : ''}<p>${esc((r.words || []).map(w => w.w || w).join(', '))}</p>${overLine(r)}</div>${gradeTag(r.grade, r)}</div>`;
     if (x.kind === 'check') { const res = r.results || [], ok = res.filter(z => z.ok).length, p = pctOf(ok, res.length), miss = res.filter(z => !z.ok).map(z => `${z.word} (${z.typed || '—'})`);
       return `<div class="row" data-rv="check:${esc(r.id)}"><span class="tm">${timeOf(x.t)}</span><div class="bd"><b>📝 Sight word check</b> <button type="button" class="btn trybtn" data-try="${esc('check')}">▶ Try it</button><p>${ok} of ${res.length} right${miss.length ? ` · missed ${esc(miss.join(', '))}` : ''}</p>${overLine(r)}</div>${gradeTag({ letter: letterOf(p), pct: p })}</div>`; }
