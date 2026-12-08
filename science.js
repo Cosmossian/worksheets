@@ -121,6 +121,11 @@ Object.assign(LT, {
         'Jupiter is the biggest planet. What does “biggest” mean? | the most big | a little big | the least big | the most big // Biggest means the most big. Jupiter is bigger than all the other planets.',
         'Which word means the most cold? | cold | colder | coldest | coldest // –est means the most. Coldest means the most cold.'
       ].join('\n') }) },
+      '2026-12-08': { note: 'For the school quiz “7.04 Check-In: Planets (B)” (How are the planets Jupiter and Saturn alike? They both have rings / They are made of ice / They are made of gas). Question 1 is the school’s question with its own choices (answer: they are made of gas; Jupiter and Saturn are both giant balls of gas, called gas giants); the other two are ours, from today’s Earth and Saturn Venn diagram.', set: () => ({ heading: 'Planets Check-In Quiz', schoolQ: 'How are the planets Jupiter and Saturn alike?', questions: [
+        'How are the planets Jupiter and Saturn alike? | They both have rings. | They are made of ice. | They are made of gas. | They are made of gas. // Jupiter and Saturn are both giant balls of gas. You could not stand on them! Earth is different: it is made of rock.',
+        'How are Earth and Saturn alike? | They both have rings. | They both orbit the sun. | They both have life on them. | They both orbit the sun. // All the planets orbit (go around) the sun. Only Saturn has big rings, and only Earth has life on it.',
+        'Which planet is made of rock? | Earth | Saturn | Jupiter | Earth // Earth is made of rock. Saturn and Jupiter are made of gas.'
+      ].join('\n') }) },
       '2026-12-02': { note: 'For the school quiz “7.01 Check-In: By the Light of the Moon (A)” (What does the article say a crescent moon looks like?). A fun moon quiz: he first watches the moon shrink from a full moon to a crescent, then answers. A wrong pick shows that fruit next to the moon so he sees it doesn’t match, and he tries again (stars count only the first try). Question 1 is the school’s question; the other two are ours.', set: () => ({ heading: 'Moon Shapes Quiz', moon: true, questions: [
         'What does the article say a crescent moon looks like? | banana | orange | apple | banana // A crescent moon is thin and curved, like a banana.',
         'Which one is a crescent moon? | crescent moon | full moon | half moon | crescent moon // The crescent moon is the thin, curved one.',
@@ -136,7 +141,7 @@ Object.assign(LT, {
     ],
     acts: () => [],
     title: c => (c.heading || '').trim() || 'Quiz',
-    data: c => ({ heading: LT.quiz.title(c), qs: S_quizParse(c.questions), moon: !!c.moon, phases: !!c.moon && !!c.phases, sorry: String(c.sorry || '').trim(), schoolQ: L_lines(c.schoolQ || '') }),   // Dec 3: the school's own questions (exact text), tagged in Parent Review
+    data: c => ({ heading: LT.quiz.title(c), qs: S_quizParse(c.questions), moon: !!c.moon, phases: !!c.moon && !!c.phases, sorry: String(c.sorry || '').trim(), schoolQ: L_lines(c.schoolQ || ''), ...(c.book ? { book: c.book, pass: +c.pass || 0 } : {}), ...(c.optional ? { optional: true } : {}) }),   // Dec 8: book = a 📚 Reading Stars book quiz (pass keeps the star; do.html readingQuizDone)   // Dec 3: the school's own questions (exact text), tagged in Parent Review
     check: d => d.qs.length ? '' : 'Type at least one question: question | choice | choice | answer'
   }
 });

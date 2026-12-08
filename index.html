@@ -990,14 +990,15 @@ function countEagles() {
 }
 
 </script>
-<script src="lessons.js?v=56"></script>
-<script src="science.js?v=13"></script>
+<script src="lessons.js?v=57"></script>
+<script src="science.js?v=14"></script>
 <script src="rain.js?v=1"></script>
 <script src="social.js?v=1"></script>
 <script src="dailyskills.js?v=3"></script>
 <script src="skills.js?v=4"></script>
 <script src="make10.js?v=7"></script>
-<script src="length.js?v=2"></script>
+<script src="length.js?v=3"></script>
+<script src="venn.js?v=1"></script>
 <script>
 /* First Grade Fun Worksheets — the page you use to make worksheets. */
 
@@ -1548,7 +1549,7 @@ async function openDay(ds) {
       items.push({ stage: 9, title: `🧹 Chores${isToday ? ' today' : ''} · ${daily.length}`, sub: `${esc(daily.map(c => c.name).join(', '))}<br>X’s this month: ${xs} of ${lim}${xs >= lim ? ` (no ${esc(ch.reward)} this month)` : ''}`, st: `${done} ✓${xd ? ` · ${xd} ✗` : ''}${said ? ` · 🙋 ${said} to check` : ''} · ${daily.length - done - xd} not marked`, ok: done + xd === daily.length, acts: '<button class="btn btn-small" data-goto="chores">Check off chores</button>' });
     }
     { // Dec 1: 📚 Reading Stars (reading.html): extra, never counted
-      const rl = S.reading && S.reading.log ? Object.values(S.reading.log).filter(e => e && !e.del && !e.again) : [];
+      const rl = S.reading && S.reading.log ? Object.values(S.reading.log).filter(e => e && !e.del && !e.again && !(e.quiz && !e.quiz.ok)) : [];   // Dec 8: a failed book quiz takes the star away
       const onDay = rl.filter(e => e.d === ds), upTo = rl.filter(e => e.d <= ds).length, KN = { story: '📖 story', article: '📰 article', poem: '🎵 poem' };
       items.push({ stage: 9, title: `📚 Read on his own${isToday ? ' today' : ''} · just for fun`, sub: `${onDay.length ? esc(onDay.map(e => (KN[e.k] || e.k) + (e.title ? ` “${e.title}”` : '')).join(', ')) : 'Nothing marked that day.'}<br>Reading Stars: ${upTo} of ${(S.reading && S.reading.goal) || 100}`, st: onDay.length ? `⭐ ${onDay.length}` : 'extra (not required)', ok: !!onDay.length, acts: '<button class="btn btn-small" data-goto="reading">Reading Stars</button>' });
     }

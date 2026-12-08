@@ -245,7 +245,8 @@ const LT = {
       '2026-11-30': { note: 'Same letter, words and sentences as the school sheet “Lowercase y”.', set: () => ({ letter: 'y', words: 'yes, yuck, yell', trace: 'The yak ate a yolk.', copy: 'Yuri likes yellow yo-yos.' }) },
       '2026-12-07': { note: 'Same letter, names and sentences as the school sheet “Uppercase Z”. (The sheet spells it “zippper”; we use zipper, like its tracing line.)', set: () => ({ letter: 'Z', words: 'Zeke, Zelda, Zack', trace: 'Zoe zips her zipper.', copy: 'Zane loves zesty zucchini.' }) },
       '2026-12-02': { note: 'Same letter, names and sentences as the school sheet “Uppercase Y”.', set: () => ({ letter: 'Y', words: 'Yara, Yuna, Yul', trace: 'Yuki yelps for help.', copy: 'Yuna yells yes for yams.' }) },
-      '2026-12-03': { note: 'Same letter, words and sentences as the school sheet “Lowercase z”.', set: () => ({ letter: 'z', words: 'zap, zone, zip', trace: 'Zany zoo has zebras.', copy: 'Zoe zigs and zags.' }) }
+      '2026-12-03': { note: 'Same letter, words and sentences as the school sheet “Lowercase z”.', set: () => ({ letter: 'z', words: 'zap, zone, zip', trace: 'Zany zoo has zebras.', copy: 'Zoe zigs and zags.' }) },
+      '2026-12-08': { note: 'Same letter, words and sentences as the school sheet “Lowercase n”.', set: () => ({ letter: 'n', words: 'net, name, nod', trace: 'Nick needs nine nests.', copy: 'Nancy the nurse is nice.' }) }
     },
     own: () => ({ letter: 'R', words: 'Rosa, Ryan, Rudy', trace: 'Rex ran to the rug.', copy: 'Rita reads a red book.' }),
     fields: () => [
@@ -582,6 +583,21 @@ const L_PLANNED = [
     ].join('\n') }) },
   /* Dec 3, 2026: the school's math quiz "5.04 Quiz: Adding by Making 10" (from Dylan's screenshots). quiz: true = it goes in the 📝 Quiz step
      (after the worksheets), not in Extra help. 4 + 7 breaks the 7 apart; 6 + 8 is □ + □ + 8 (6 = 4 + 2). */
+  /* Dec 8, 2026: the school's math quiz "4.02 Quiz: Comparing Lengths" (Dylan's screenshots): the pencil and the crayon each next to the
+     same pen (the pencil is longer), the dog and the plant each next to the same table (the plant is taller). */
+  { key: 'lengthquiz-1208', day: '2026-12-08', tool: 'lenorder', quiz: true, title: '📝 Comparing Lengths Quiz', why: 'The school quiz “4.02 Comparing Lengths”: is the pencil or the crayon longer (each next to the same pen), and is the dog or the plant taller (each next to the same table).',
+    set: () => ({ heading: 'Comparing Lengths Quiz', schoolQ: 'Which is longer: the pencil or the crayon?\nWhich is longer: the crayon or the pencil?\nWhich is taller: the dog or the plant?\nWhich is taller: the plant or the dog?', probs: 'key: longer | pen 6 | pencil 7.5, crayon 3.5\nkey: taller | table 6 | dog 4.2, plant 6.6' }) },
+  /* Dec 8, 2026 (Dylan: "Can we give him a quiz to take to make sure he actually read the book from the day before? … If he passes he
+     keeps his star, if he doesn't then he doesn't get the star"). Optional (📚 next to My Reading Stars). book = the Reading Stars entry
+     (title + day); pass = how many right the first time keep the star. Only his first try counts (do.html readingQuizDone).
+     Questions from the book: Pete flies to Mars to rescue his friend Marty; one wheel is missing, so he uses the wheel from his own
+     scooter; they finish with a snack. */
+  { key: 'bookquiz-pete-mars', day: '2026-12-08', tool: 'quiz', title: '📚 Book quiz: “Pete the Cat’s Mars Mission”', why: 'He read “Pete the Cat’s Mars Mission” on 12/7. Pass the quiz (2 of 3 right the first time) to keep that star.',
+    set: () => ({ heading: 'Book Quiz: Pete the Cat’s Mars Mission', optional: true, book: { title: 'Pete the Cat’s Mars Mission', day: '2026-12-07' }, pass: 2, questions: [
+      'Who is stuck on Mars? | Marty | Grumpy Toad | Callie | Marty // Pete’s friend Marty is stuck on Mars, so Pete blasts off to rescue him!',
+      'One wheel is still missing from Marty’s spaceship. How does Pete fix it? | He uses the wheel from his scooter. | He buys a new wheel at the store. | He makes a wheel out of a rock. | He uses the wheel from his scooter. // Pete shares the wheel from his own scooter. What a good friend!',
+      'What do Pete and Marty do when the mission is done? | They eat a snack. | They go to sleep. | They play soccer. | They eat a snack. // When the ship is fixed, Pete and Marty celebrate with a snack.'
+    ].join('\n') }) },
   { key: 'lengthquiz-1207', day: '2026-12-07', tool: 'lenorder', quiz: true, title: '📝 Ordering by Length Quiz', why: 'The school quiz “4.01 Ordering by Length”: order the pencils shortest to longest (shortest on top), then pick the group of people in order from tallest to shortest.',
     set: () => ({ heading: 'Ordering by Length Quiz', schoolQ: 'Order the pencils from shortest to longest. Put the shortest on top.\nWhich group of people is ordered from tallest to shortest?', probs: 'top: shortest to longest | blue pencil 6, yellow pencil 3.5, red pencil 7.5\npick: tallest to shortest | man 9, woman 7.5, boy 5' }) },
   { key: 'make10quiz-1203', day: '2026-12-03', tool: 'make10', quiz: true, title: '📝 Adding by Making 10 Quiz', why: 'The school quiz “5.04 Adding by Making 10”: the same problems, so he practices them the same way.',

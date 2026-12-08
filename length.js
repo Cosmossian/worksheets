@@ -16,8 +16,21 @@ function LN_parseDir(s) {
   if (!m) return null;
   return { first: m[1], last: m[2], up: m[1] !== 'shortest', tall: /tall/.test(m[0]) };   // up = biggest first
 }
+/* Dec 8, 2026 (Stride "Work with Length (B): Compare Lengths" + school quiz "4.02 Comparing Lengths"): compare each thing to the same key.
+     key: longer | key 14.5 | caterpillar 10.5, leaf 17
+   = "Circle the longer item": each thing is shown next to the key (same start line / same ground line), he taps the one that is longer
+   (or shorter / taller) than the key. Exactly one of them has to be. */
+function LN_parseKey(l) {
+  const p = l.split('|').map(x => x.trim()); if (p.length < 3) return null;
+  const w = (p[0].toLowerCase().match(/longer|shorter|taller/) || [])[0]; if (!w) return null;
+  const one = t => { const m = String(t).trim().match(/^(.*?)\s+(\d+(?:\.\d+)?)$/); return m ? { name: m[1].trim().toLowerCase(), len: +m[2] } : null; };
+  const key = one(p[1]), items = p[2].split(',').map(one).filter(Boolean); if (!key || items.length < 2) return null;
+  const tall = w === 'taller' || LN_standing(key), want = w === 'shorter' ? -1 : 1;
+  return { kind: 'key', word: w, key, items, dir: { tall, first: w, last: w, up: want > 0 }, ans: items.map((t, k) => k).filter(k => Math.sign(items[k].len - key.len) === want) };
+}
 function LN_parse(s) {
   return L_lines(s).map(l => {
+    const kk = l.match(/^\s*key\s*:\s*/i); if (kk) return LN_parseKey(l.slice(kk[0].length));
     let kind = 'order'; const km = l.match(/^\s*(pick|top)\s*:\s*/i); if (km) { kind = km[1].toLowerCase(); l = l.slice(km[0].length); }
     const i = l.indexOf('|'); if (i < 0) return null;
     const dir = LN_parseDir(l.slice(0, i)); if (!dir) return null;
@@ -27,7 +40,7 @@ function LN_parse(s) {
 }
 /* the right order (indexes) */
 const LN_sorted = x => x.items.map((_, k) => k).sort((a, b) => x.dir.up ? x.items[b].len - x.items[a].len : x.items[a].len - x.items[b].len);
-const LN_ok = x => new Set(x.items.map(t => t.len)).size === x.items.length;
+const LN_ok = x => x.kind === 'key' ? x.ans.length === 1 : new Set(x.items.map(t => t.len)).size === x.items.length;
 
 /* our own drawings. Lying-down items: width = length; standing items: height = length. u = pixels per unit */
 const LN_COL = { blue: '#2E5AAC', yellow: '#F5C518', red: '#E03131', orange: '#F59F00', green: '#74B816', pink: '#F06595', purple: '#7048E8' };
@@ -48,9 +61,49 @@ function LN_art(it, u, k = 0) {
   if (/(man|woman|dad|mom|girl|boy|kid|person)/.test(n)) {   // a simple person, scaled to the height
     const H = Math.max(60, L), s = H / 100, shirt = /woman|mom|girl/.test(n) ? '#F76707' : /boy|kid/.test(n) ? '#C2703D' : '#7950F2', w = Math.round(H * 0.6);
     return `<svg width="${w}" height="${H}" viewBox="0 0 60 100" aria-label="${L_esc(n)}"><circle cx="30" cy="13" r="11" fill="#C68642"/><path d="M19 10 q11 -12 22 0" fill="#212529"/>${/woman|mom|girl/.test(n) ? '<path d="M18 8 q-4 14 2 22 M42 8 q4 14 -2 22" stroke="#212529" stroke-width="4" fill="none"/>' : ''}<rect x="16" y="26" width="28" height="36" rx="6" fill="${shirt}"/><rect x="18" y="60" width="11" height="36" fill="${/woman|mom|girl/.test(n) ? '#0B7285' : '#66D9E8'}"/><rect x="31" y="60" width="11" height="36" fill="${/woman|mom|girl/.test(n) ? '#0B7285' : '#66D9E8'}"/></svg>`; }
-  return `<svg width="${Math.max(30, L)}" height="20" aria-label="${L_esc(n)}"><rect width="${Math.max(30, L)}" height="20" rx="6" fill="#748FFC"/></svg>`;
+  return LN_art2(it, u, k) || `<svg width="${Math.max(30, L)}" height="20" aria-label="${L_esc(n)}"><rect width="${Math.max(30, L)}" height="20" rx="6" fill="#748FFC"/></svg>`;
 }
-const LN_standing = it => /tree|bottle|man|woman|dad|mom|girl|boy|kid|person/.test(it.name);
+/* Dec 8, 2026: more drawings for Compare Lengths (key, caterpillar, leaf, ticket, screw, pen; bowling pin, pitcher, lamp, vase of
+   flowers, flower pot / plant, dog, table). Same rule: lying things are as wide as their length, standing things as tall. */
+function LN_art2(it, u, k = 0) {
+  const n = it.name, L = it.len * u, A = (w, h, body) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-label="${L_esc(n)}">${body}</svg>`;
+  if (/\bkey\b/.test(n)) { const w = Math.max(50, L), h = 34, r = 15;
+    return A(w, h, `<circle cx="${r + 1}" cy="17" r="${r}" fill="#B8B8C0" stroke="#868E96" stroke-width="2"/><circle cx="${r - 3}" cy="17" r="4" fill="#fff"/><path d="M${2 * r - 1} 12 H${w - 2} V22 H${w - 8} l-3 6 l-3 -6 h-3 l-3 6 l-3 -6 h-3 l-3 6 l-3 -6 H${2 * r - 1} Z" fill="#B8B8C0" stroke="#868E96" stroke-width="2"/>`); }
+  if (/caterpillar/.test(n)) { const w = Math.max(50, L), h = 36, segs = Math.max(4, Math.round((w - 26) / 15)), sw = (w - 26) / segs;
+    return A(w, h, Array.from({ length: segs }, (_, j) => `<circle cx="${8 + j * sw + sw / 2}" cy="${21 + (j % 2 ? -2 : 1)}" r="${sw / 2 + 4}" fill="${j % 2 ? '#40C057' : '#2F9E44'}"/><circle cx="${8 + j * sw + sw / 2}" cy="${14 + (j % 2 ? -2 : 1)}" r="2.5" fill="#FCC419"/>`).join('')
+      + `<circle cx="${w - 13}" cy="16" r="12" fill="#69DB7C"/><circle cx="${w - 9}" cy="13" r="4" fill="#fff"/><circle cx="${w - 8}" cy="13" r="2" fill="#212529"/><path d="M${w - 16} 5 l-3 -5 M${w - 9} 5 l2 -5" stroke="#2F9E44" stroke-width="2"/>`); }
+  if (/leaf/.test(n)) { const w = Math.max(50, L), h = 44, s = Math.min(26, w * 0.18);
+    return A(w, h, `<path d="M2 22 Q${(w - s) * 0.45} -6 ${w - s} 22 Q${(w - s) * 0.45} 50 2 22 Z" fill="#51CF66" stroke="#2B8A3E" stroke-width="2"/><path d="M2 22 H${w - 2}" stroke="#D3F9D8" stroke-width="3"/>${[0.25, 0.45, 0.65].map(f => `<path d="M${(w - s) * f} 22 l${w * 0.08} -9 M${(w - s) * f} 22 l${w * 0.08} 9" stroke="#D3F9D8" stroke-width="2"/>`).join('')}`); }
+  if (/ticket/.test(n)) { const w = Math.max(50, L), h = 40;
+    return A(w, h, `<path d="M0 2 H${w} V14 a6 6 0 0 0 0 12 V38 H0 V26 a6 6 0 0 0 0 -12 Z" fill="#FCC419" stroke="#E67700" stroke-width="2"/><rect x="10" y="9" width="${w - 20}" height="22" fill="none" stroke="#5C3D00" stroke-width="2"/><text x="${w / 2}" y="25" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="11" font-weight="700" fill="#5C3D00">ADMIT ONE</text>`); }
+  if (/screw/.test(n)) { const w = Math.max(50, L), h = 40, hw = 14, tips = Math.max(4, Math.round((w - hw - 14) / 12));
+    return A(w, h, `<path d="M0 20 L${w - hw - 6} 13 L${w - hw - 6} 27 Z" fill="#ADB5BD"/>` + Array.from({ length: tips }, (_, j) => { const x = 8 + j * ((w - hw - 20) / tips), g = 3 + 4 * (j / tips); return `<path d="M${x} ${20 - g} l6 ${-3} l2 ${2 * g + 6} l-6 ${-3} z" fill="#868E96"/>`; }).join('')
+      + `<rect x="${w - hw - 6}" y="4" width="${hw + 6}" height="32" rx="3" fill="#868E96"/><line x1="${w - hw + 2}" y1="8" x2="${w - hw + 2}" y2="32" stroke="#495057" stroke-width="3"/>`); }
+  if (/\bpen\b/.test(n)) { const w = Math.max(50, L), h = 26;
+    return A(w, h, `<rect x="0" y="6" width="${w - 26}" height="14" rx="5" fill="#1C4E8C"/><rect x="${w * 0.18}" y="2" width="${w * 0.3}" height="5" rx="2" fill="#ADB5BD"/><rect x="${w - 34}" y="6" width="10" height="14" fill="#E9ECEF"/><path d="M${w - 26} 7 L${w - 2} 13 L${w - 26} 19 Z" fill="#CED4DA"/><circle cx="${w - 3}" cy="13" r="2" fill="#212529"/>`); }
+  /* standing things */
+  if (/bowling|\bpin\b/.test(n)) { const H = Math.max(60, L), w = Math.round(H * 0.42), c = w / 2;
+    return A(w, H, `<path d="M${c} 2 C${c + w * 0.22} 2 ${c + w * 0.2} ${H * 0.22} ${c + w * 0.12} ${H * 0.32} C${c + w * 0.5} ${H * 0.5} ${c + w * 0.45} ${H * 0.85} ${c + w * 0.3} ${H} H${c - w * 0.3} C${c - w * 0.45} ${H * 0.85} ${c - w * 0.5} ${H * 0.5} ${c - w * 0.12} ${H * 0.32} C${c - w * 0.2} ${H * 0.22} ${c - w * 0.22} 2 ${c} 2 Z" fill="#F1F3F5" stroke="#ADB5BD" stroke-width="2"/><rect x="${c - w * 0.16}" y="${H * 0.24}" width="${w * 0.32}" height="${H * 0.035}" fill="#C92A2A"/><rect x="${c - w * 0.17}" y="${H * 0.3}" width="${w * 0.34}" height="${H * 0.035}" fill="#C92A2A"/>`); }
+  if (/pitcher|jug/.test(n)) { const H = Math.max(40, L), w = Math.round(H * 0.95);
+    return A(w, H, `<path d="M${w * 0.18} ${H * 0.12} L${w * 0.04} 2 H${w * 0.72} Q${w * 0.72} ${H * 0.4} ${w * 0.78} ${H * 0.6} Q${w * 0.82} ${H} ${w * 0.6} ${H} H${w * 0.22} Q0 ${H} ${w * 0.08} ${H * 0.6} Q${w * 0.18} ${H * 0.35} ${w * 0.18} ${H * 0.12} Z" fill="#99E9F2" stroke="#3BC9DB" stroke-width="2"/><path d="M${w * 0.72} ${H * 0.2} q${w * 0.3} 0 ${w * 0.22} ${H * 0.25} q-${w * 0.06} ${H * 0.15} -${w * 0.2} ${H * 0.2}" fill="none" stroke="#3BC9DB" stroke-width="${Math.max(4, H * 0.08)}"/>`); }
+  if (/lamp/.test(n)) { const H = Math.max(60, L), w = Math.round(H * 0.55), c = w / 2;
+    return A(w, H, `<path d="M${c - w * 0.22} 2 H${c + w * 0.22} L${w - 2} ${H * 0.5} H2 Z" fill="#B197FC" stroke="#7950F2" stroke-width="2"/><rect x="${c - 4}" y="${H * 0.5}" width="8" height="${H * 0.42}" fill="#8C6A5D"/><ellipse cx="${c}" cy="${H * 0.66}" rx="7" ry="5" fill="#8C6A5D"/><rect x="${c - w * 0.3}" y="${H - 8}" width="${w * 0.6}" height="8" rx="3" fill="#8C6A5D"/>`); }
+  if (/vase/.test(n)) { const H = Math.max(60, L), w = Math.round(H * 0.55), c = w / 2, vh = H * 0.42;
+    const fl = [[-0.3, 0.08], [0, 0.02], [0.28, 0.12], [-0.12, 0.2], [0.18, 0.26]];
+    return A(w, H, fl.map(([dx, y]) => `<path d="M${c} ${H - vh + 6} L${c + dx * w} ${H * y + 10}" stroke="#5C940D" stroke-width="3"/>`).join('') + fl.map(([dx, y]) => `<path d="M${c + dx * w - 9} ${H * y + 12} l0 -10 l5 5 l4 -9 l4 9 l5 -5 l0 10 q-9 7 -18 0z" fill="#FF6B6B" stroke="#E03131" stroke-width="1"/>`).join('')
+      + `<path d="M${c - w * 0.07} ${H - vh} h${w * 0.14} v${vh * 0.28} q${w * 0.3} ${vh * 0.2} ${w * 0.22} ${vh * 0.55} q-${w * 0.05} ${vh * 0.17} -${w * 0.29} ${vh * 0.17} q-${w * 0.24} 0 -${w * 0.29} -${vh * 0.17} q-${w * 0.08} -${vh * 0.35} ${w * 0.22} -${vh * 0.55} z" fill="#4DABF7" stroke="#1864AB" stroke-width="2"/>`); }
+  if (/plant|flower|pot/.test(n)) { const H = Math.max(50, L), w = Math.round(Math.max(60, H * 0.6)), c = w / 2, ph = Math.min(40, H * 0.38);
+    const tall = H > 120, stem = H - ph;
+    return A(w, H, (tall ? `<path d="M${c} ${H - ph} V${H * 0.1}" stroke="#7B4B2A" stroke-width="5"/><path d="M${c} ${stem * 0.6} l-${w * 0.3} -${stem * 0.2} M${c} ${stem * 0.4} l${w * 0.3} -${stem * 0.18} M${c} ${stem * 0.75} l${w * 0.28} -${stem * 0.12}" stroke="#7B4B2A" stroke-width="3"/>` + [[c, H * 0.1], [c - w * 0.3, stem * 0.4], [c + w * 0.3, stem * 0.22], [c + w * 0.28, stem * 0.63], [c - w * 0.15, stem * 0.25], [c + w * 0.12, stem * 0.5]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="9" ry="5" fill="#40C057" transform="rotate(-30 ${x} ${y})"/>`).join('')
+      : `<ellipse cx="${c}" cy="${H - ph - stem * 0.35}" rx="${w * 0.45}" ry="${stem * 0.42}" fill="#51CF66"/>` + [[-0.22, 0.55], [0.18, 0.45], [0, 0.7], [0.28, 0.75]].map(([dx, f]) => `<circle cx="${c + dx * w}" cy="${H - ph - stem * f}" r="${Math.max(4, w * 0.07)}" fill="#F783AC"/>`).join(''))
+      + `<path d="M${c - w * 0.36} ${H - ph} h${w * 0.72} l-${w * 0.08} ${ph} h-${w * 0.56} z" fill="${tall ? '#5C5F66' : '#C2703D'}"/><rect x="${c - w * 0.4}" y="${H - ph}" width="${w * 0.8}" height="${ph * 0.22}" fill="${tall ? '#495057' : '#A65A2A'}"/>`); }
+  if (/dog|puppy/.test(n)) { const H = Math.max(50, L), w = Math.round(H * 0.95);
+    return A(w, H, `<g transform="scale(${w / 100} ${H / 100})"><ellipse cx="58" cy="72" rx="26" ry="24" fill="#D4A15A"/><path d="M80 80 q16 -6 14 -24" stroke="#D4A15A" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="40" y="78" width="10" height="22" rx="4" fill="#C08A45"/><rect x="62" y="80" width="10" height="20" rx="4" fill="#C08A45"/><circle cx="40" cy="36" r="22" fill="#D4A15A"/><path d="M22 22 q-14 6 -10 32 q8 2 12 -10z M56 20 q14 4 12 30 q-8 2 -12 -10z" fill="#8B5A2B"/><circle cx="33" cy="34" r="3.5" fill="#212529"/><circle cx="48" cy="34" r="3.5" fill="#212529"/><ellipse cx="40" cy="45" rx="6" ry="4" fill="#212529"/><path d="M38 50 q2 10 6 8 q2 -4 -1 -8z" fill="#F783AC"/></g>`); }
+  if (/table/.test(n)) { const H = Math.max(50, L), w = Math.round(H * 1.1), c = w / 2;
+    return A(w, H, `<ellipse cx="${c}" cy="9" rx="${w / 2 - 2}" ry="7" fill="#C8975F" stroke="#8B5A2B" stroke-width="2"/><path d="M${c - 9} 16 q-10 ${H * 0.3} 0 ${H * 0.45} q-14 ${H * 0.15} 0 ${H * 0.3} h18 q14 -${H * 0.15} 0 -${H * 0.3} q10 -${H * 0.15} 0 -${H * 0.45} z" fill="#A0703F"/><ellipse cx="${c}" cy="${H - 7}" rx="${w * 0.34}" ry="6" fill="#8B5A2B"/>`); }
+  return '';
+}
+const LN_standing = it => /tree|bottle|man|woman|dad|mom|girl|boy|kid|person|bowling|\bpin\b|pitcher|jug|lamp|vase|plant|flower|pot|dog|puppy|table/.test(it.name);
 
 
 /* Dec 7, 2026 (Dylan: "I want to see it how he sees it and what he answered with"): a picture of his screen for Parent Review and
@@ -66,6 +119,12 @@ function LN_pic(x, pos, taps, nums) {   // pos = screen order (item indexes); ta
       : `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${LN_art(x.items[k], U, k)}${badge}<span style="font:600 13px Andika,sans-serif;color:#495057">${L_esc(x.items[k].name)}</span>${tags}</div>`; };
   return `<div style="display:flex;${tall ? 'gap:18px;align-items:flex-end;justify-content:center;border-bottom:3px solid #ADB5BD;padding:6px 6px 0' : 'flex-direction:column;gap:10px;border-left:3px dashed #ADB5BD;padding:4px 0'}">${pos.map(one).join('')}</div>`;
 }
+function LN_picKey(x, pos, taps) {   // key: each thing next to the key, as he saw them, with what he tapped
+  const tall = x.dir.tall, U = tall ? 16 : 30;
+  return `<div style="display:flex;${tall ? 'gap:18px;align-items:flex-end' : 'flex-direction:column;gap:10px'}">${pos.map(k => { const my = taps.filter(t => t.k === k), ok = x.ans.includes(k);
+    const pair = tall ? `<div style="display:flex;align-items:flex-end;gap:8px;border-bottom:3px solid #ADB5BD">${LN_art(x.key, U)}${LN_art(x.items[k], U, k)}</div>` : `<div style="display:flex;flex-direction:column;gap:4px;border-left:3px dashed #ADB5BD">${LN_art(x.key, U)}${LN_art(x.items[k], U, k)}</div>`;
+    return `<div style="display:flex;${tall ? 'flex-direction:column;align-items:center' : 'align-items:center'};gap:8px;padding:6px 10px;border:3px solid ${my.some(t => t.ok) ? '#40C057' : my.length ? '#FA5252' : '#CED4DA'};border-radius:12px">${pair}<span style="font:600 13px Andika,sans-serif;color:#495057">${L_esc(x.items[k].name)}${ok && !my.length ? ' (the right one)' : ''}</span>${my.map(LN_tag).join('')}</div>`; }).join('')}</div>`;
+}
 function LN_picGroups(groups, picks) {   // pick: the 3 groups as he saw them, with what he picked
   return `<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">${groups.map((g, k) => { const my = picks.filter(p => p.k === k);
     return `<div style="display:flex;align-items:center;gap:10px"><div style="display:flex;align-items:flex-end;gap:10px;padding:6px 12px;border:3px solid ${my.some(p => p.ok) ? '#40C057' : my.length ? '#FA5252' : '#CED4DA'};border-radius:12px">${g.g.map((t, j) => LN_art(t, 9, j)).join('')}</div>${my.map(LN_tag).join('')}${g.ok && !my.length ? '<span style="font:600 13px Andika,sans-serif;color:#2B8A3E">(the right one)</span>' : ''}</div>`; }).join('')}</div>`;
@@ -74,14 +133,15 @@ function LN_picGroups(groups, picks) {   // pick: the 3 groups as he saw them, w
 Object.assign(LT, {
   lenorder: {
     name: 'Order by Length', cls: 'math',
-    help: 'Put 3 things in order by how long or tall they are: shortest to longest, longest to shortest, shortest to tallest, tallest to shortest. On screen he taps them in order and each gets its number 1, 2, 3. They always start from the same line, so he can compare.',
+    help: 'Put 3 things in order by how long or tall they are (shortest to longest, tallest to shortest…), or compare things to the same key (which is longer, shorter or taller). On screen he taps them in order and each gets its number 1, 2, 3, or taps the one that is longer/shorter/taller. They always start from the same line, so he can compare.',
     schools: {
-      '2026-12-07': { note: 'Same four problems as the school sheet “Work with Length (A): Order by Length” (vegetables shortest to longest, pencil/crayon/chalk longest to shortest, trees shortest to tallest, bottles tallest to shortest). He taps them in order and they get the numbers 1 to 3. The pictures are our own drawings, at the same sizes as the sheet.', set: () => ({ heading: 'Order by Length', probs: 'shortest to longest | carrot 7, green onion 6.5, celery 9\nlongest to shortest | yellow pencil 8.5, green crayon 5.5, chalk 6\nshortest to tallest | tree 9, tree 6, tree 7.5\ntallest to shortest | yellow bottle 4, red bottle 6, blue bottle 8.5' }) }
+      '2026-12-07': { note: 'Same four problems as the school sheet “Work with Length (A): Order by Length” (vegetables shortest to longest, pencil/crayon/chalk longest to shortest, trees shortest to tallest, bottles tallest to shortest). He taps them in order and they get the numbers 1 to 3. The pictures are our own drawings, at the same sizes as the sheet.', set: () => ({ heading: 'Order by Length', probs: 'shortest to longest | carrot 7, green onion 6.5, celery 9\nlongest to shortest | yellow pencil 8.5, green crayon 5.5, chalk 6\nshortest to tallest | tree 9, tree 6, tree 7.5\ntallest to shortest | yellow bottle 4, red bottle 6, blue bottle 8.5' }) },
+      '2026-12-08': { note: 'Same four problems as the school sheet “Work with Length (B): Compare Lengths”. 1–2: compare the key to the caterpillar and the leaf (circle the longer), then the ticket and the screw (circle the shorter). 3–4: compare the bowling pin to the pitcher and the lamp (circle the taller), then the vase of flowers and the flower pot (circle the shorter). On screen each thing is shown next to the same key or bowling pin, and he taps the answer. The pictures are our own drawings, at the same sizes as the sheet.', set: () => ({ heading: 'Compare Lengths', probs: 'key: longer | key 6 | caterpillar 4.4, leaf 7\nkey: shorter | key 6 | ticket 3.3, screw 6.8\nkey: taller | bowling pin 6 | pitcher 2.6, lamp 7.2\nkey: shorter | bowling pin 6 | vase of flowers 7.2, flower pot 3.3' }) }
     },
     own: () => ({ heading: 'Order by Length', probs: 'shortest to longest | red pencil 8, blue pencil 5, yellow pencil 6.5\ntallest to shortest | tree 6, tree 9, tree 7.5' }),
     fields: () => [
       { k: 'heading', label: 'Title', type: 'text', help: 'Put “Quiz” in the title to make it a quiz on his day (after the worksheets).' },
-      { k: 'probs', label: 'Problems', type: 'area', rows: 6, help: 'One per line: shortest to longest | carrot 7, green onion 6, celery 9. Orders: shortest to longest, longest to shortest, shortest to tallest, tallest to shortest. Things: pencil, crayon, chalk, carrot, green onion, celery (lying down); tree, bottle, man, woman, boy, girl (standing); add a color like red/blue/yellow. Start with “top:” to stack them with the first one on top, or “pick:” to pick which group is in order.' }
+      { k: 'probs', label: 'Problems', type: 'area', rows: 6, help: 'One per line: shortest to longest | carrot 7, green onion 6, celery 9. Orders: shortest to longest, longest to shortest, shortest to tallest, tallest to shortest. Things: pencil, crayon, chalk, carrot, green onion, celery (lying down); tree, bottle, man, woman, boy, girl (standing); add a color like red/blue/yellow. Start with “top:” to stack them with the first one on top, or “pick:” to pick which group is in order. Compare to a key (Dec 8): key: longer | key 6 | caterpillar 4.4, leaf 7 (longer, shorter or taller; exactly one of them must be). More things: key, caterpillar, leaf, ticket, screw, pen; bowling pin, pitcher, lamp, vase of flowers, flower pot, plant, dog, table.' }
     ],
     acts: () => [],
     title: c => (c.heading || '').trim() || 'Order by Length',
@@ -94,19 +154,38 @@ L_CLASS_OF.lenorder = 'math';
 
 LT.lenorder.print = (d, exact) => {
   const one = (x, i) => { const u = x.dir.tall ? 16 : 40;
+    if (x.kind === 'key') return `<div><div style="font:600 22px Andika,sans-serif;margin-bottom:8px"><b style="color:#2563EB">${i + 1}.</b> Circle the ${x.word} item. Compare the ${L_esc(x.key.name)} to each one.</div><div style="display:flex;gap:40px;align-items:${x.dir.tall ? 'flex-end' : 'center'};padding-left:30px;flex-wrap:wrap">${x.items.map((t, k) => LN_art(t, u * 0.9, k)).join('')}</div></div>`;
     const it = x.items.map((t, k) => x.dir.tall ? `<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px">${LN_art(t, u, k)}<span style="display:inline-block;width:70px;border-bottom:2px solid #2563EB;height:24px"></span></div>` : `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-left:2px dashed #94A3B8">${LN_art(t, u, k)}<span style="display:inline-block;width:70px;border-bottom:2px solid #2563EB;height:24px"></span></div>`).join('');
     return `<div><div style="font:600 22px Andika,sans-serif;margin-bottom:8px"><b style="color:#2563EB">${i + 1}.</b> Order ${x.kind === 'pick' ? 'pick the group from' : 'them from'} ${x.dir.first} to ${x.dir.last}.</div><div style="display:flex;${x.dir.tall ? 'gap:30px;align-items:flex-end;border-bottom:2px solid #1F2937;padding-left:30px' : 'flex-direction:column;gap:14px;padding-left:30px'}">${it}</div></div>`; };
   return L_sheetOf(nameDate() + title(d.heading, 'Order the items with the numbers 1 to 3.', star('#2563EB'), star('#F59E0B'))
-    + `<div style="display:flex;flex-direction:column;gap:26px;padding:6px 20px">${d.probs.map(one).join('')}</div>`, exact, { gap: 12 });
+    + `<div style="display:flex;flex-direction:column;gap:26px;padding:6px 20px">${d.probs.map(one).join('')}</div>`
+    + [...new Map(d.probs.filter(x => x.kind === 'key').map(x => [x.key.name, x.key])).values()].map(kk => `<div style="margin:18px 20px 0;padding:10px;border:2px dashed #94A3B8;display:inline-block">✂️ ${LN_art(kk, (LN_standing(kk) ? 16 : 40) * 0.9)}</div>`).join(''), exact, { gap: 12 });
 };
 
 LT.lenorder.run = () => {
   const d = SD;
-  const P = /quiz/i.test(d.heading) ? 'Quiz' : 'Order by Length';
+  const P = /quiz/i.test(d.heading) ? 'Quiz' : d.probs.every(x => x.kind === 'key') ? 'Compare Lengths' : 'Order by Length';
   const doOne = async (x, i, n) => {
     const right = LN_sorted(x), U = x.dir.tall ? 26 : 52;
     const ask = `Order them from ${x.dir.first} to ${x.dir.last}.`;
     const lineUp = x.dir.tall ? 'They all stand on the same ground line, so look at the tops.' : 'They all start at the same line, so look at where they end.';
+    if (x.kind === 'key') {   // Dec 8: tap the one that is longer / shorter / taller than the key
+      const pos = L_shuf(x.items.map((_, k) => k)), tall = x.dir.tall, KU = tall ? 24 : 46, w = x.word, key = x.key.name;
+      const names = pos.map(k => 'the ' + x.items[k].name).join(' or ');
+      const q = `Which is ${w}: ${names}?`;
+      const card = k => tall ? `<button class="ln-key tall" data-k="${k}"><span class="ln-pair">${LN_art(x.key, KU)}${LN_art(x.items[k], KU, k)}</span><span class="ln-kl"><small>${L_esc(key)}</small> · <b>${L_esc(x.items[k].name)}</b></span></button>`
+        : `<button class="ln-key" data-k="${k}"><span class="ln-pair"><span class="ln-kr">${LN_art(x.key, KU)}<small>${L_esc(key)}</small></span><span class="ln-kr">${LN_art(x.items[k], KU, k)}<b>${L_esc(x.items[k].name)}</b></span></span></button>`;
+      app.innerHTML = L_exactTag() + head(`Tap the ${w} one.`) + L_count(i, n, 'Problem')
+        + `<p class="ln-q">${L_esc(q)} Compare each one to the same ${L_esc(key)}.</p><div class="ln-keys${tall ? ' tall' : ''}" id="lnK">${pos.map(card).join('')}</div><div class="message" id="msg">${tall ? 'They stand on the same ground line, so look at the tops.' : 'They start at the same line, so look at where they end.'}</div>`;
+      say(`${q} Look at each one next to the ${key}. Tap the ${w} one.`, 0.9);
+      const tp = []; await new Promise(res => { $('lnK').onclick = e => { const b = e.target.closest('.ln-key'); if (!b || b.classList.contains('nope')) return; const k = +b.dataset.k, ok = x.ans.includes(k); tp.push({ k, ok, n: tp.length + 1 });
+        const vs = x.items[k].len > x.key.len ? (tall ? 'taller' : 'longer') : (tall ? 'shorter' : 'shorter');
+        if (ok) { b.classList.add('good'); $('lnK').onclick = null; setMsg(`Yes! The ${x.items[k].name} is ${vs} than the ${key}.`, 'good'); fb(`Yes! The ${x.items[k].name} is ${w}.`, 1); nextUp(1700).then(res); }
+        else { b.classList.add('nope'); shakeEl(b); setMsg(`The ${x.items[k].name} is ${vs} than the ${key}. We want the ${w} one. Try again.`, 'try'); fb(`The ${x.items[k].name} is ${vs} than the ${key}. Try again.`, 0.95); } }; });
+      mark(P, q, tp.length === 1, tp.map(t => x.items[t.k].name + (t.ok ? '' : ' ✗')).join(' → '), x.items[x.ans[0]].name, null,
+        { text: `${q} (Each one is compared to the same ${key}.)`, choices: pos.map(k => x.items[k].name), html: LN_picKey(x, pos, tp), ln: { kind: 'key', taps: tp.map(t => ({ w: x.items[t.k].name, ok: t.ok })) } }, tp.map(t => x.items[t.k].name));
+      return;
+    }
     if (x.kind === 'pick') {   // three groups; which one is in this order?
       const asc = [...x.items].sort((a, b) => a.len - b.len), want = x.dir.up ? [...asc].reverse() : asc;
       const wrong1 = [want[1], want[0], want[2]], wrong2 = [want[0], want[2], want[1]];
@@ -150,7 +229,7 @@ LT.lenorder.run = () => {
     await each(d.probs.length, i => new Promise(async done => { await doOne(d.probs[i], i, d.probs.length); done(); }));
     partDone(firstTry(P) + '.');
   } }];
-  return { intro: `${d.heading}: shortest, longest, tallest! Put them in order.` };
+  return { intro: d.probs.every(x => x.kind === 'key') ? `${d.heading}: longer, shorter, taller! Compare each one to the same thing.` : `${d.heading}: shortest, longest, tallest! Put them in order.` };
 };
 
 if (L_IN_DO) { const st = document.createElement('style'); st.textContent = `
@@ -165,4 +244,14 @@ if (L_IN_DO) { const st = document.createElement('style'); st.textContent = `
   .ln-groups { display:flex; flex-direction:column; gap:14px; align-items:center; margin:12px 0; }
   .ln-grp { display:flex; align-items:flex-end; gap:16px; padding:10px 18px; background:#fff; border:4px solid #CBD5E1; border-radius:16px; cursor:pointer; touch-action:manipulation; }
   .ln-grp.good { border-color:var(--good); box-shadow:0 0 0 5px rgba(34,197,94,.3); } .ln-grp.nope { opacity:.45; }
+  .ln-q { text-align:center; font:600 22px Andika,sans-serif; margin:6px auto 4px; max-width:760px; }
+  .ln-keys { display:flex; flex-direction:column; gap:16px; align-items:center; margin:12px auto; width:min(760px,94vw); }
+  .ln-keys.tall { flex-direction:row; justify-content:center; align-items:flex-end; gap:26px; }
+  .ln-key { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:10px 16px; background:#fff; color:#1F2937; border:4px solid #CBD5E1; border-radius:16px; cursor:pointer; touch-action:manipulation; font:inherit; width:100%; max-width:640px; }
+  .ln-keys.tall .ln-key { width:auto; align-items:center; }
+  .ln-pair { display:flex; flex-direction:column; gap:8px; border-left:4px dashed #94A3B8; padding:4px 0; }
+  .ln-key.tall .ln-pair { flex-direction:row; align-items:flex-end; gap:14px; border-left:none; border-bottom:4px solid #94A3B8; padding:0 6px; }
+  .ln-kr { display:flex; align-items:center; gap:10px; } .ln-kr small, .ln-kl small { font:600 15px Andika,sans-serif; color:#64748B; } .ln-kr b, .ln-kl b { font:700 18px Andika,sans-serif; }
+  .ln-key svg { display:block; }
+  .ln-key.good { border-color:var(--good); box-shadow:0 0 0 5px rgba(34,197,94,.3); } .ln-key.nope { opacity:.45; }
 `; document.head.appendChild(st); }

@@ -348,6 +348,8 @@ body.kid #tod-nav .tod-home { pointer-events: none; }
 .sw-heard { text-align: center; font: 600 22px Fredoka, sans-serif; margin-top: 10px; }
 .sw-tried { text-align: center; font: 600 18px Fredoka, sans-serif; margin: 6px 0; }
 .sw-marks { display: inline-flex; gap: 4px; vertical-align: middle; }
+.rq-note { margin:12px auto; max-width:620px; padding:14px 18px; border-radius:16px; text-align:center; font:700 22px Fredoka,sans-serif; }
+.rq-note.good { background:#FEF3C7; color:#92400E; border:3px solid #F59E0B; } .rq-note.bad { background:#F1F5F9; color:#334155; border:3px solid #94A3B8; }
 </style>
 </head>
 <body>
@@ -623,15 +625,16 @@ const seedOf = words => words.join('').split('').reduce((a, c) => a + c.charCode
 const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A', '#6366F1', '#D97706'];
 </script>
 <script src="handcheck.js?v=3"></script>
-<script src="lessons.js?v=56"></script>
+<script src="lessons.js?v=57"></script>
 <script src="learnw.js?v=5"></script>
-<script src="science.js?v=13"></script>
+<script src="science.js?v=14"></script>
 <script src="rain.js?v=1"></script>
 <script src="social.js?v=1"></script>
 <script src="dailyskills.js?v=3"></script>
 <script src="skills.js?v=4"></script>
 <script src="make10.js?v=7"></script>
-<script src="length.js?v=2"></script>
+<script src="length.js?v=3"></script>
+<script src="venn.js?v=1"></script>
 <script>
 /* ============ Talking, keys, little helpers (same as the Fix-Up page) ============ */
 const canTalk = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -2161,10 +2164,42 @@ function showResults() {
   if (!wrong.length) confetti();
   saveAndSend(rec);
 }
+/* Dec 8, 2026 (Dylan: "a quiz … to make sure he actually read the book from the day before. If he passes he keeps his star, if he
+   doesn't then he doesn't get the star"): a 📚 book quiz (science.js quiz with data.book = { title, day }, data.pass) writes its result
+   onto that day's Reading Stars entry (study_state "reading"): quiz: { ok, right, of, at }, u = when. ok false = the star is taken away
+   (reading.html stars(), spell.html readingInfo, index.html). Only his FIRST finished try counts; doing it again changes nothing.
+   Not saved on Try it / Test day. Unsaved results wait in study-reading-quiz-outbox and are retried when do.html opens. */
+const RQ_norm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
+async function readingQuizSend(r) {
+  const sb = sbClient(); if (!sb) throw new Error('no study');
+  const { data: ses } = await sb.auth.getSession(); if (!ses.session) throw new Error('signed out');
+  const { data, error } = await sb.from('study_state').select('data').eq('key', 'reading').maybeSingle(); if (error) throw error;
+  const R = (data && data.data && data.data.log) ? data.data : null; if (!R) return 'none';
+  const hit = Object.entries(R.log).filter(([, e]) => e && !e.del && !e.again && e.title && RQ_norm(e.title) === RQ_norm(r.title)).sort((a, b) => (a[1].d === r.day ? 0 : 1) - (b[1].d === r.day ? 0 : 1))[0];
+  if (!hit) return 'none';
+  if (hit[1].quiz) return 'already';   // first try only
+  R.log[hit[0]] = { ...hit[1], quiz: { ok: r.ok, right: r.right, of: r.of, at: r.at }, u: r.at };
+  const up = await sb.from('study_state').upsert({ key: 'reading', data: R, updated_at: new Date().toISOString() }); if (up.error) throw up.error;
+  try { localStorage.setItem('study-reading', JSON.stringify(R)); } catch (e) { }
+  return 'saved';
+}
+async function readingQuizFlush() { let box = store('study-reading-quiz-outbox') || []; for (const r of [...box]) { try { await readingQuizSend(r); box = box.filter(x => x.at !== r.at); store('study-reading-quiz-outbox', box); } catch (e) { break; } } }
+function readingQuizDone(rec) {
+  const b = A && A.data && A.data.book; if (!b || !b.title) return;
+  const need = +A.data.pass || Math.ceil(rec.of * 2 / 3), ok = rec.right >= need;
+  const note = document.createElement('div'); note.className = 'rq-note ' + (ok ? 'good' : 'bad');
+  note.innerHTML = ok ? `⭐ You passed! You keep your star for “${esc(b.title)}”.` : `You got ${rec.right} of ${rec.of}. No star for “${esc(b.title)}” this time. Next time, read carefully so you can earn your star!`;
+  const g = app.querySelector('.grade') || app.querySelector('.part-title'); if (g) g.after(note);
+  setTimeout(() => say(ok ? `You passed! You keep your star for ${b.title}.` : `No star for ${b.title} this time. Next time, read carefully so you can earn your star.`, 0.95), 5500);
+  if (TRY || TESTDAY) return;
+  const r = { title: b.title, day: b.day || '', ok, right: rec.right, of: rec.of, at: Date.now() };
+  readingQuizSend(r).catch(() => { const box = store('study-reading-quiz-outbox') || []; box.push(r); store('study-reading-quiz-outbox', box.slice(-10)); });
+}
 let lastRec = null;   // handed back to the daily routine (spell.html picks the warm-up words from it)
 function saveAndSend(rec) {
   if (window.TAPS && !rec.taps) rec.taps = TAPS.take();   // Nov 20: every tap, in order, with the time (Parent Review)
   lastRec = rec;
+  try { readingQuizDone(rec); } catch (e) { console.warn('reading quiz', e); }
   clearProg(); Math.random = nativeRandom;
   // Test day: keep it on this device only so his start screen shows it as done; End test puts his real copy back
   if (TESTDAY) { const log = store('sheet-log') || []; log.push(rec); putLog('sheet-log', log.slice(-40)); return; }
@@ -2340,6 +2375,7 @@ if (new URLSearchParams(location.search).get('autoschool')) {
   renderProg();
 })();
 if (emailOn() && (store('sheet-outbox') || []).length) sendOutbox();
+if ((store('study-reading-quiz-outbox') || []).length) setTimeout(() => readingQuizFlush().catch(() => 0), 1500);   // Dec 8: 📚 book quiz results
 </script>
 <script>/* Dec 2, 2026: no site menu when this page is shown inside another one (result boxes, his worksheet frame), so a tap can’t leave the page */ if (window.self === window.top) { const n = document.createElement("script"); n.src = "/nav.js"; n.defer = true; document.body.appendChild(n); }</script>
 </body>

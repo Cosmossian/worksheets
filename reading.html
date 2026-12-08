@@ -67,6 +67,7 @@ body.embed main { padding-top: 4px; }
 .read-before { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 8px 0 4px; }
 .read-before button { font: 600 19px Andika, sans-serif; padding: 10px 14px; border-radius: 14px; border: 2px solid var(--plum); background: #221A3A; color: var(--ink); cursor: pointer; }
 .again { color: var(--plum); font-weight: 700; }
+.qz { font-weight: 700; } .qz.ok { color: #34D399; } .qz.no { color: #F87171; }
 .kind small { font: 600 15px Andika, sans-serif; color: var(--muted); }
 .kind:hover, .kind:focus-visible { border-color: var(--star); }
 .kind .say { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; font-size: 18px; }
@@ -188,7 +189,9 @@ const KINDS = { story: { em: '📖', name: 'a story' }, article: { em: '📰', n
 let R = lsGet(LS) || { goal: 100, setAt: 0, log: {} };
 let sb = null, me = '', role = null, saving = false;
 window.LISTEN_ON = () => role === 'kid';
-const stars = () => Object.entries(R.log || {}).filter(([, e]) => e && !e.del && !e.again).map(([id, e]) => ({ id, ...e })).sort((a, b) => a.t - b.t);
+const lost = e => !!(e && e.quiz && !e.quiz.ok);   // Dec 8: failed the 📚 book quiz (do.html readingQuizDone) = no star
+const stars = () => Object.entries(R.log || {}).filter(([, e]) => e && !e.del && !e.again && !lost(e)).map(([id, e]) => ({ id, ...e })).sort((a, b) => a.t - b.t);
+const quizTag = e => !e.quiz ? '' : e.quiz.ok ? ` <small class="qz ok">✅ passed the book quiz (${e.quiz.right} of ${e.quiz.of})</small>` : ` <small class="qz no">❌ book quiz ${e.quiz.right} of ${e.quiz.of} · no star</small>`;
 /* Dec 4, 2026 (Dylan: "can it say what book he read already. So if he reads the same book again it doesn't count for a star to encourage
    reading something new"): he types the name; one he already read (or one he taps under "Did you read one of these again?") is kept as
    "read again" (again: true): it shows for grown-ups but colors no star. Names match loosely (case, "the", small spelling slips). */
@@ -204,7 +207,8 @@ function merge(a, b) {
   const base = (b.setAt || 0) >= (a.setAt || 0) ? b : a, log = {};
   new Set([...Object.keys(a.log || {}), ...Object.keys(b.log || {})]).forEach(id => {
     const x = (a.log || {})[id], y = (b.log || {})[id];
-    log[id] = !x ? y : !y ? x : ((y.del || y.t || 0) >= (x.del || x.t || 0) ? y : x);
+    const w = e => Math.max(e.del || 0, e.u || 0, e.t || 0);   // Dec 8: u = changed later (book quiz result)
+    log[id] = !x ? y : !y ? x : (w(y) >= w(x) ? y : x);
   });
   return { goal: base.goal || 100, setAt: base.setAt || 0, log };
 }
@@ -269,7 +273,7 @@ function renderKid(popAt) {
   const t = todayS(), mine = stars().filter(x => x.d === t);
   $('todayLine').innerHTML = mine.length ? `Today: <span class="st">${'⭐'.repeat(Math.min(mine.length, 8))}</span> ${mine.length} new thing${mine.length > 1 ? 's' : ''} read!` : '';
   const all = readAll().reverse(), num = Object.fromEntries(stars().map((x, i) => [x.id, i + 1]));
-  $('kReadList').innerHTML = all.length ? all.slice(0, 60).map(x => `<div class="kr${x.again ? ' again-row' : ''}"><span class="kr-n">${x.again ? '📖' : `⭐ ${num[x.id]}`}</span><span class="kr-t">${KINDS[x.k] ? KINDS[x.k].em + ' ' : ''}${x.title ? `“${esc(x.title)}”` : esc(KINDS[x.k] ? 'A ' + KINDS[x.k].name : 'Something')}${x.again ? ' <small>read again</small>' : ''}</span><span class="kr-d">${esc(toDate(x.d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}</span></div>`).join('') : '<p class="help">Nothing yet. Read something new, and ask a grown-up to add your star!</p>';
+  $('kReadList').innerHTML = all.length ? all.slice(0, 60).map(x => `<div class="kr${x.again ? ' again-row' : ''}"><span class="kr-n">${x.again ? '📖' : lost(x) ? '❌' : `⭐ ${num[x.id]}`}</span><span class="kr-t">${KINDS[x.k] ? KINDS[x.k].em + ' ' : ''}${x.title ? `“${esc(x.title)}”` : esc(KINDS[x.k] ? 'A ' + KINDS[x.k].name : 'Something')}${x.again ? ' <small>read again</small>' : ''}${quizTag(x)}</span><span class="kr-d">${esc(toDate(x.d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}</span></div>`).join('') : '<p class="help">Nothing yet. Read something new, and ask a grown-up to add your star!</p>';
   const n = stars().length; let seen = null; try { seen = localStorage.getItem('reading-seen'); } catch (e) { }
   const fresh = seen != null && n > +seen ? stars().at(-1) : null;   // a grown-up added a star since he last looked: celebrate it
   $('kChart').innerHTML = chartHtml(true, fresh ? n - 1 : popAt);
@@ -309,7 +313,7 @@ function renderParent() {
   const S = readAll().reverse(), byDay = {};
   S.forEach(s => (byDay[s.d] = byDay[s.d] || []).push(s));
   const num = Object.fromEntries(stars().map((s, i) => [s.id, i + 1]));
-  $('pLog').innerHTML = Object.keys(byDay).sort().reverse().map(d => `<div class="day"><div class="d">${esc(toDate(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}${byDay[d].length > 1 ? `<button class="btn small" data-rmday="${esc(d)}" style="display:block;margin-top:6px">Remove all ${byDay[d].length}</button>` : ''}</div><div class="its">${byDay[d].map(s => `<div class="it">${s.again ? '<b class="again">📖 read again</b>' : `<b>⭐ ${num[s.id]}</b>`} ${KINDS[s.k] ? KINDS[s.k].em + ' ' + esc(KINDS[s.k].name) : ''}${s.title ? ` · “${esc(s.title)}”` : ''} <span class="who">${/@kids\./.test(s.by || '') ? 'added on his iPad' : 'added by a grown-up'}</span><button class="btn small" data-rm="${esc(s.id)}">Remove</button></div>`).join('')}</div></div>`).join('') || '<p class="help">No stars yet.</p>';
+  $('pLog').innerHTML = Object.keys(byDay).sort().reverse().map(d => `<div class="day"><div class="d">${esc(toDate(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}${byDay[d].length > 1 ? `<button class="btn small" data-rmday="${esc(d)}" style="display:block;margin-top:6px">Remove all ${byDay[d].length}</button>` : ''}</div><div class="its">${byDay[d].map(s => `<div class="it">${s.again ? '<b class="again">📖 read again</b>' : lost(s) ? '<b class="again">❌ no star</b>' : `<b>⭐ ${num[s.id]}</b>`} ${KINDS[s.k] ? KINDS[s.k].em + ' ' + esc(KINDS[s.k].name) : ''}${s.title ? ` · “${esc(s.title)}”` : ''}${quizTag(s)} <span class="who">${/@kids\./.test(s.by || '') ? 'added on his iPad' : 'added by a grown-up'}</span><button class="btn small" data-rm="${esc(s.id)}">Remove</button></div>`).join('')}</div></div>`).join('') || '<p class="help">No stars yet.</p>';
 }
 $('pLog').addEventListener('click', e => { const dd = e.target.closest('[data-rmday]');   // Dec 4 (Dylan marked a bunch and needed to reset): a whole day at once
   if (dd) { const ids = Object.entries(R.log || {}).filter(([, v]) => v && !v.del && v.d === dd.dataset.rmday).map(([k]) => k); if (ids.length && confirm(`Remove all ${ids.length} stars from that day?`)) change(p => { const t = Date.now(); ids.forEach(id => { p.log[id] = { ...(R.log[id] || {}), del: t }; }); }); return; }
