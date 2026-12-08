@@ -14,6 +14,14 @@ const BOOK_QUIZZES = [
     'Who is stuck on Mars? | Marty | Grumpy Toad | Callie | Marty // Pete’s friend Marty is stuck on Mars, so Pete blasts off to rescue him!',
     'One wheel is still missing from Marty’s spaceship. How does Pete fix it? | He uses the wheel from his scooter. | He buys a new wheel at the store. | He makes a wheel out of a rock. | He uses the wheel from his scooter. // Pete shares the wheel from his own scooter. What a good friend!',
     'What do Pete and Marty do when the mission is done? | They eat a snack. | They go to sleep. | They play soccer. | They eat a snack. // When the ship is fixed, Pete and Marty celebrate with a snack.'
+  ] },
+  /* Dec 8, 2026: from his 📸 picture (11:25 AM). "Frankenkitty" by Maudie Powell-Tuck, illustrated by Mini Grey (Tiger Tales, 2026).
+     Questions from the publisher's description and reviews: a stitched-together kitten in a haunted castle; everyone blames him for bad
+     things; Olive rescues him from the cold and warms him on her lap by the fire. */
+  { key: 'frankenkitty', title: 'Frankenkitty', day: '2026-12-08', pass: 2, questions: [
+    'What is Frankenkitty? | a kitten stitched together from patches | a puppy with wings | a little gray mouse | a kitten stitched together from patches // Frankenkitty is a kitten sewn together from patches, like a little monster.',
+    'Where does Frankenkitty live? | in a spooky castle | in a pet store | on a farm | in a spooky castle // He lives in a dark, haunted castle with ghosts and monsters.',
+    'Who rescues Frankenkitty? | Olive | the skull | the cook | Olive // Olive saves him. She brings him in from the cold and cuddles him by the fire.'
   ] }
 ];
 const BQ_norm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
