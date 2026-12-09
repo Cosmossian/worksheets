@@ -184,7 +184,7 @@ body.embed main { padding-top: 4px; }
 <script src="listen.js?v=5"></script>
 <script src="study-ui.js?v=19"></script>
 <script src="v2.js?v=11"></script>
-<script src="bookquiz.js?v=5"></script>
+<script src="bookquiz.js?v=6"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -454,7 +454,7 @@ $('pPicsDone').addEventListener('click', async e => {
 function renderQuizzes() {
   if (typeof BOOK_QUIZZES === 'undefined') return;
   const parse = l => { const w = l.indexOf('//'), why = w >= 0 ? l.slice(w + 2).trim() : '', p = (w >= 0 ? l.slice(0, w) : l).split('|').map(x => x.trim()); return { q: p[0], choices: p.slice(1, -1), ans: p[p.length - 1], why }; };
-  $('pQuizzes').innerHTML = BOOK_QUIZZES.map(q => { const res = Object.values(R.log || {}).filter(e => e && !e.del && e.title && BQ_norm(e.title) === BQ_norm(q.title)).sort((a, b) => (b.t || 0) - (a.t || 0))[0];
+  $('pQuizzes').innerHTML = BOOK_QUIZZES.map(q => { const res = Object.values(R.log || {}).filter(e => e && !e.del && e.title && BQ_same(e.title, q.title)).sort((a, b) => (b.t || 0) - (a.t || 0))[0];
     const st = !res ? 'No star for this book yet' : res.quiz ? (res.quiz.ok ? `⭐ He passed (${res.quiz.right} of ${res.quiz.of})` : `❌ He didn’t pass (${res.quiz.right} of ${res.quiz.of})`) : '⏳ Waiting for him to take it';
     return `<details class="bq"><summary><b>“${esc(q.title)}”</b> · pass = ${q.pass} of ${q.questions.length} · ${st}</summary><ol>${q.questions.map(parse).map(x => `<li>${esc(x.q)}<br><small>${x.choices.map(c => c === x.ans ? `<b style="color:#34D399">✓ ${esc(c)}</b>` : esc(c)).join(' · ')}</small></li>`).join('')}</ol><a class="btn small" href="do.html?bq=${encodeURIComponent(q.key)}&try=1">▶ Try it (nothing saved)</a></details>`; }).join('') || '<p class="help">No book quizzes yet.</p>';
 }

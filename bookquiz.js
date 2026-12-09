@@ -25,8 +25,17 @@ const BOOK_QUIZZES = [
   ] }
 ];
 const BQ_norm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
+/* Dec 9, 2026 (Dylan: no Frankenkitty quiz on his day): the title he types on Reading Stars may have a space or a typo in it
+   ("Franken Kitty", "Frakenkitty"). Same book = same letters with spaces ignored, or (6+ letters) at most 2 letters off. */
+function BQ_same(a, b) {
+  const x = BQ_norm(a).replace(/ /g, ''), y = BQ_norm(b).replace(/ /g, ''); if (!x || !y) return false; if (x === y) return true;
+  if (Math.min(x.length, y.length) < 6 || Math.abs(x.length - y.length) > 2) return false;
+  let prev = Array.from({ length: y.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= x.length; i++) { const cur = [i]; for (let j = 1; j <= y.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); prev = cur; }
+  return prev[y.length] <= 2;
+}
 function BQ_entry(R, q) {   // Dec 8: the newest Reading Stars entry for this book that has no quiz result yet (a re-read after a fail counts)
-  const L = Object.entries((R && R.log) || {}).filter(([, e]) => e && !e.del && !e.again && !e.quiz && e.title && BQ_norm(e.title) === BQ_norm(q.title));
+  const L = Object.entries((R && R.log) || {}).filter(([, e]) => e && !e.del && !e.again && !e.quiz && e.title && BQ_same(e.title, q.title));
   L.sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
   return L[0] || null;
 }
@@ -43,7 +52,7 @@ function BQ_assignment(key) {   // do.html
 async function BQ_results(sb, q, since) {
   const { data, error } = await sb.from('study_log').select('t,data').eq('kind', 'sheet').gte('t', new Date(since || 0).toISOString()).order('t'); if (error) throw error;
   let RM = new Set(); try { const { data: rs } = await sb.from('study_state').select('data').eq('key', 'rmsheets').maybeSingle(); RM = new Set((rs && rs.data && rs.data.ids) || []); } catch (e) { }   // Dec 8: removed on the Today page
-  return (data || []).map(r => ({ ...r.data, _t: new Date(r.t).getTime() })).filter(r => !r.testing && !RM.has(r.id) && (/^book-/.test(r.aid || '') || /^📚 Book quiz/.test(r.title || '')) && BQ_norm(String(r.title || '').replace(/^.*?“|”.*$/g, '')) === BQ_norm(q.title));
+  return (data || []).map(r => ({ ...r.data, _t: new Date(r.t).getTime() })).filter(r => !r.testing && !RM.has(r.id) && (/^book-/.test(r.aid || '') || /^📚 Book quiz/.test(r.title || '')) && BQ_same(String(r.title || '').replace(/^.*?“|”.*$/g, ''), q.title));
 }
 const BQ_quizOf = (r, q) => ({ ok: (+r.right || 0) >= (q.pass || 2), right: +r.right || 0, of: +r.of || 0, at: r._t || r.t });
 

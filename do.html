@@ -635,7 +635,7 @@ const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A'
 <script src="make10.js?v=7"></script>
 <script src="length.js?v=4"></script>
 <script src="venn.js?v=1"></script>
-<script src="bookquiz.js?v=5"></script>
+<script src="bookquiz.js?v=6"></script>
 <script>
 /* ============ Talking, keys, little helpers (same as the Fix-Up page) ============ */
 const canTalk = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -2374,7 +2374,7 @@ if (new URLSearchParams(location.search).get('autoschool')) {
   /* Dec 8, 11:23 (Dylan: "do not let him retake the quiz… If he takes the quiz he does not get to do it a second time"): a 📚 book quiz
      he already took once (a saved try since that star was added, or the star already has a result) doesn't open again. */
   if (SD.book && SD.book.title && !TRY && !TESTDAY && typeof BOOK_QUIZZES !== 'undefined') {
-    try { const sb = sbClient(), q = BOOK_QUIZZES.find(x => BQ_norm(x.title) === BQ_norm(SD.book.title));
+    try { const sb = sbClient(), q = BOOK_QUIZZES.find(x => BQ_same(x.title, SD.book.title));
       const { data: rd } = await sb.from('study_state').select('data').eq('key', 'reading').maybeSingle(); const R = rd && rd.data;
       const e = q && R ? BQ_entry(R, q) : null; let taken = !e;
       if (e && !taken) { const res = await BQ_results(sb, q, e[1].t || 0); if (res.length) { taken = true; R.log[e[0]] = { ...e[1], quiz: BQ_quizOf(res[0], q), u: Date.now() }; await sb.from('study_state').upsert({ key: 'reading', data: R, updated_at: new Date().toISOString() }); } }
