@@ -60,6 +60,17 @@ function S_quizParse(t) {
     return { q: p[0], choices, answer: choices.find(c => c.toLowerCase() === ans.toLowerCase()) || choices[0], why: why.trim(), say };
   }).filter(Boolean);
 }
+/* Dec 9, 2026 (Dylan: he missed the Eagle on the Moon text-structure question, "some help… before the quiz… nothing long"): optional
+   Learn It First cards, shown and read before the quiz. A plain line is a card ("**word**" = bold); a line with | is a practice tap
+   (question | choice | choice | answer // why): a wrong tap says why and he tries again. Practice isn't graded (L_free). */
+function S_learnParse(t) {
+  return String(t || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    if (!l.includes('|')) return { card: l };
+    const [main, why = ''] = l.split('//'), p = main.split('|').map(x => x.trim()).filter(Boolean); if (p.length < 4) return { card: l };
+    const ans = p[p.length - 1], choices = p.slice(1, -1);
+    return { q: p[0], choices, answer: choices.find(c => c.toLowerCase() === ans.toLowerCase()) || choices[0], why: why.trim() };
+  });
+}
 Object.assign(LT, {
   seasons: {
     name: 'Four Seasons', cls: 'science',
@@ -149,7 +160,7 @@ Object.assign(LT, {
     ],
     acts: () => [],
     title: c => (c.heading || '').trim() || 'Quiz',
-    data: c => ({ heading: LT.quiz.title(c), qs: S_quizParse(c.questions), ...(String(c.passage || '').trim() ? { passage: String(c.passage).trim() } : {}), moon: !!c.moon, phases: !!c.moon && !!c.phases, sorry: String(c.sorry || '').trim(), schoolQ: L_lines(c.schoolQ || ''), ...(c.book ? { book: c.book, pass: +c.pass || 0 } : {}), ...(c.optional ? { optional: true } : {}) }),   // Dec 8: book = a 📚 Reading Stars book quiz (pass keeps the star; do.html readingQuizDone)   // Dec 3: the school's own questions (exact text), tagged in Parent Review
+    data: c => ({ heading: LT.quiz.title(c), qs: S_quizParse(c.questions), ...(String(c.passage || '').trim() ? { passage: String(c.passage).trim() } : {}), moon: !!c.moon, phases: !!c.moon && !!c.phases, sorry: String(c.sorry || '').trim(), ...(String(c.learn || '').trim() ? { learn: S_learnParse(c.learn) } : {}), schoolQ: L_lines(c.schoolQ || ''), ...(c.book ? { book: c.book, pass: +c.pass || 0 } : {}), ...(c.optional ? { optional: true } : {}) }),   // Dec 8: book = a 📚 Reading Stars book quiz (pass keeps the star; do.html readingQuizDone)   // Dec 3: the school's own questions (exact text), tagged in Parent Review
     check: d => d.qs.length ? '' : 'Type at least one question: question | choice | choice | answer'
   }
 });
@@ -433,8 +444,34 @@ LT.quiz.run = () => {
     $('mrow').insertAdjacentHTML('beforeend', `<button class="btn big primary" id="mnx">I saw it! →</button>`);
     await new Promise(rr => { $('mnx').onclick = rr; }); partDone('You watched the moon change!');
   };
+  const learn = async () => {   // Dec 9: Learn It First (cards, then practice taps with try-again; not graded)
+    const L = d.learn, plain = t => String(t).replace(/\*\*/g, ''), rich = t => L_esc(t).replace(/\*\*(.+?)\*\*/g, '<b style="color:#FDE68A">$1</b>');
+    for (let i = 0; i < L.length; i++) {
+      const c = L[i];
+      if (c.card) {
+        app.innerHTML = head('Read and listen 💡') + L_count(i, L.length, 'Step') + `<div class="s-card s-passage" style="font-size:28px">${rich(c.card)}</div><div class="message" id="msg"></div><div class="row acts"><button class="btn" id="hearL">${SPK}Hear it again</button><button class="btn big primary" id="lnx" disabled>Got it →</button></div>`;
+        const h = () => say(plain(c.card), 0.9); $('hearL').onclick = h; h();
+        setTimeout(() => { const b = $('lnx'); if (b) b.disabled = false; }, 1500);
+        await new Promise(rr => { $('lnx').onclick = rr; });
+        continue;
+      }
+      app.innerHTML = head('Practice 🧠') + L_count(i, L.length, 'Step') + `<div class="s-card s-passage">${rich(c.q)}</div><button class="btn" id="hearQ">${SPK}Hear it</button><div class="message" id="msg"></div><div id="io"></div>`;
+      const choices = L_shuf(c.choices), sq = () => say(plain(c.q) + ' ' + c.choices.join(', or '), 0.9); $('hearQ').onclick = sq; sq();
+      $('io').innerHTML = `<div class="ls-choices row2" id="ch">${choices.map((x, j) => `<button data-c="${j}"><span class="s-chsnd" data-s="${j}" title="Hear it">🔊</span>${L_esc(x)}</button>`).join('')}</div>`;
+      const picks = [];
+      await new Promise(rr => { $('ch').onclick = e => { const hs = e.target.closest('.s-chsnd'); if (hs) { say(choices[+hs.dataset.s], 0.9); return; } const b = e.target.closest('[data-c]'); if (!b || b.disabled) return; const x = choices[+b.dataset.c]; picks.push(x);
+        if (x === c.answer) { $('ch').onclick = null; b.classList.add('right'); rr(); } else { b.classList.add('wrong'); b.disabled = true; const m = `Not that one. ${c.why} Try again!`; setMsg(m, 'try'); say(m, 0.9); } }; });
+      setMsg(`Yes! ${c.answer}! ⭐`, 'good'); fb(`Yes! ${c.answer}! ` + (c.why || ''), 0.9);
+      if (c.why) $('io').insertAdjacentHTML('beforeend', `<div class="s-why">💡 ${L_esc(c.why)}</div>`);
+      mark('Learn It First', `Practice: ${plain(c.q)}`, picks.length === 1, picks[0], c.answer, null, { text: plain(c.q), why: c.why, choices: c.choices }, picks); L_free();
+      $('io').insertAdjacentHTML('beforeend', `<div class="row acts"><button class="btn big primary" id="lnx">Next →</button></div>`);
+      await new Promise(rr => { $('lnx').onclick = rr; });
+    }
+    partDone('Now you know it! Time for the quiz.');
+  };
   PARTS = d.moon ? [{ name: 'Watch the Moon', run: moonWatch }, { name: 'Quiz', run: ask }] : [{ name: 'Quiz', run: ask }];
-  return { intro: d.moon ? `${d.heading}! First watch the moon change shape, then answer ${d.qs.length} questions.` : `${d.heading}: ${d.qs.length} questions. Listen to each one and tap your answer!` };
+  if (d.learn && d.learn.length) PARTS.unshift({ name: 'Learn It First', run: learn });
+  return { intro: d.learn && d.learn.length ? `${d.heading}! First a little help, then ${d.qs.length === 1 ? 'the question' : d.qs.length + ' questions'}.` : d.moon ? `${d.heading}! First watch the moon change shape, then answer ${d.qs.length} questions.` : `${d.heading}: ${d.qs.length} questions. Listen to each one and tap your answer!` };
 };
 
 /* =====================================================================

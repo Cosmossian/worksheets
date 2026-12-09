@@ -588,6 +588,19 @@ const L_PLANNED = [
      same pen (the pencil is longer), the dog and the plant each next to the same table (the plant is taller). */
   /* Dec 9, 2026: the school quizzes "7.05 Quiz: Spelling List 5" (he hears each word and types it; question 7 is a word sort question)
      and "4.03 Quiz: Measuring with Different Units" (toothbrush = 8 buttons; the right way to measure the carrot with beans). */
+  /* Dec 9, 2026, 11:43 AM (Dylan: 2 of 3 on our Eagle on the Moon Check-In Quiz; he missed the school's question, picked cause and
+     effect for sequence. "retake this question specifically… some help… before the quiz… nothing long"): 3 short cards on the three
+     text structures with their clue words, 2 practice taps with new sentences, then the school's question again with its paragraph. */
+  { key: 'textstruct-1209', day: '2026-12-09', tool: 'quiz', title: '🛠️ Text structure: learn it, then try the Eagle question again', why: 'On The Eagle on the Moon Check-In Quiz he picked “cause and effect” for “What is the text structure of this paragraph?” (answer: sequence). A short lesson on the three structures and their clue words, 2 practice taps, then the school’s question again.',
+    set: () => ({ heading: 'Text Structure: Try It Again', schoolQ: 'What is the text structure of this paragraph?', passage: 'Soon, the Eagle was on its way to the Moon. It flew for about two hours. At last, it was very close to the surface. Then something went wrong. The Eagle was heading straight for some rocks.',
+      learn: [
+        '**Sequence** tells the order things happen: first, next, last. Clue words: **first**, **soon**, **then**, **next**, **at last**.',
+        '**Cause and effect** tells why something happens. Clue words: **because** and **so**. It rained, **so** the grass got wet.',
+        '**Compare and contrast** tells how two things are the same and different. Clue words: **both**, **but**, **same**, **different**.',
+        'First, I put on my socks. Then I put on my shoes. At last, I went outside. What is the text structure? | cause and effect | sequence | compare and contrast | sequence // First, then and at last tell the order things happened.',
+        'The dog was hungry, so it ate its food. What is the text structure? | cause and effect | sequence | compare and contrast | cause and effect // So tells why: the dog ate because it was hungry.'
+      ].join('\n'),
+      questions: 'What is the text structure of this paragraph? | cause and effect | sequence | compare and contrast | sequence // Sequence means the order things happen. The words soon, at last and then tell us the order.' }) },
   { key: 'spellquiz-1209', day: '2026-12-09', tool: 'quiz', quiz: true, title: '📝 Spelling List 5 Quiz', why: 'The school quiz “7.05 Spelling List 5”, the same 9 questions in the same order: he hears each word and spells it; question 7 asks why “shell” goes under “sh” in a word sort.',
     set: () => ({ heading: 'Spelling List 5 Quiz', schoolQ: 'Spell: chop\nSpell: ship\nSpell: there\nSpell: what\nSpell: that\nSpell: when\nWhy does the word “shell” begin under the heading “sh” in a word sort?\nSpell: chip\nSpell: shop', questions: 'spell: chop\nspell: ship\nspell: there\nspell: what\nspell: that\nspell: when\nWhy does the word “shell” begin under the heading “sh” in a word sort? | The word shell begins with the letters sh. | The word shell begins with the letters th. | The word shell begins with the letters ch. | The word shell begins with the letters sh. // Shell starts with s and h: sh, like ship and shop. That’s why it goes under the sh heading.\nspell: chip\nspell: shop' }) },
   { key: 'measurequiz-1209', day: '2026-12-09', tool: 'measure', quiz: true, title: '📝 Measuring with Different Units Quiz', why: 'The school quiz “4.03 Measuring with Different Units”: how many buttons long is the toothbrush (8), and which is the correct way to measure the carrot using beans (end to end, 7 beans).',
