@@ -299,6 +299,9 @@ async function bqCheck() {
       change(p => { p.log[e[0]] = { ...(R.log[e[0]] || e[1]), quiz: qz, u: Date.now() }; }); } catch (x) { } }
 }
 function renderGate() {
+  /* Dec 9, 2026 (Dylan: "This is not needed when the quiz automatically gets added to his day… get rid of the portion here"): the
+     book quiz is a required step on his day (spell.html, last step), so My Reading Stars just opens on his stars. */
+  if (true) { const g = $('kGate'); if (g) g.hidden = true; [...$('kid').children].forEach(el => { if (el !== g) el.hidden = false; }); return false; }
   let tdone = {}; try { tdone = TESTDAY_ON() ? JSON.parse(sessionStorage.getItem('study-bookquiz-test') || '{}') : {}; } catch (e) { }
   const q = typeof BQ_pending === 'function' ? BQ_pending(R).filter(x => !tdone[x.key] && !bqTaken.has(x.key + ':' + ((BQ_entry(R, x) || [])[0]))) [0] : null, g = $('kGate');
   [...$('kid').children].forEach(el => { if (el !== g) el.hidden = !!q; }); g.hidden = !q;
