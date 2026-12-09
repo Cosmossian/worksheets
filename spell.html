@@ -599,7 +599,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <!-- Dec 1: ▶ Try it from the Today page: a plain "Opening…" screen until the item opens (no Parent Review or start screen in between) -->
 <style>body.trying > *:not(#tryingMsg) { visibility: hidden !important; } #tryingMsg { display: none; } body.trying #tryingMsg { display: grid; position: fixed; inset: 0; place-items: center; font: 600 22px Fredoka, sans-serif; color: #9AABBF; background: #0E151D; z-index: 2147483000; }</style>
 <div id="tryingMsg">🧪 Opening it for you to try…</div>
-<script>try { if (/[?&]tryid=/.test(location.search) || sessionStorage.getItem('study-testday-open')) { document.body.classList.add('trying'); setTimeout(() => document.body.classList.remove('trying'), 8000); } } catch (e) { }</script>
+<script>try { if (/^#testday.*&k=/.test(location.hash)) document.getElementById('tryingMsg').textContent = '🧪 Starting the test day…'; if (/[?&]tryid=/.test(location.search) || sessionStorage.getItem('study-testday-open') || /^#testday.*&k=/.test(location.hash)) { document.body.classList.add('trying'); setTimeout(() => document.body.classList.remove('trying'), 8000); } } catch (e) { }</script>
 <script src="testclock.js?v=2"></script>
 <script src="listen.js?v=5"></script>
 <script src="misspell.js?v=1"></script>
@@ -3461,7 +3461,7 @@ function startTestDay(fresh, day = '') {
     const wp = store('weather-progress'); if (wp && Array.isArray(wp.entries)) { wp.entries = wp.entries.filter(notToday); store('weather-progress', wp); }
   }
   if (day) { sessionStorage.setItem('study-testday-date', day); location.reload(); return; }   // testclock.js moves the clock to that day on load
-  renderTestBar(); show('kidhome'); window.scrollTo(0, 0); if (!sessionStorage.getItem('study-testday-open')) say('Test day. Nothing will be saved.', 1);   // ▶ Try it: no announcement, it goes straight in
+  renderTestBar(); show('kidhome'); window.scrollTo(0, 0); if (!sessionStorage.getItem('study-testday-open')) document.body.classList.remove('trying'); if (!sessionStorage.getItem('study-testday-open')) say('Test day. Nothing will be saved.', 1);   // ▶ Try it: no announcement, it goes straight in
 }
 async function endTestDay() {
   let snap = {}; try { snap = JSON.parse(sessionStorage.getItem('study-testday-snap') || '{}'); } catch (e) { }
@@ -3481,7 +3481,7 @@ async function endTestDay() {
    today's results in the Study database. While it's on, coming back from a worksheet opens his start screen again; End test goes back
    to the main Study page. */
 async function parentTestDay() {
-  const m = location.hash.match(/^#testday(?:=(\d{4}-\d{2}-\d{2}))?/), day = (m && m[1]) || '', tryId = new URLSearchParams(location.search).get('tryid');
+  const m = location.hash.match(/^#testday(?:=(\d{4}-\d{2}-\d{2}))?(?:&k=(fresh|now))?/), day = (m && m[1]) || '', kind = (m && m[2]) || '', tryId = new URLSearchParams(location.search).get('tryid');
   if (tryId) { try { sessionStorage.setItem('study-testday-open', tryId); sessionStorage.setItem('study-testday-back', 'today.html'); sessionStorage.setItem('study-try-solo', '1'); } catch (e) { } history.replaceState(null, '', location.pathname); }
   if (m) history.replaceState(null, '', location.pathname + location.search);
   if (TESTDAY() && !tryId) { renderTestBar(); show('kidhome'); return; }
@@ -3490,6 +3490,7 @@ async function parentTestDay() {
   if (!day || day <= td) { todayPullAt = 0; await pullTodayResults(day && day < td ? day : ''); }   // his results from that day, so "from where his day is/ended" matches his iPad
   try { sessionStorage.setItem('study-testday-parent', '1'); } catch (e) { }
   if (tryId && !TESTDAY()) { try { sessionStorage.setItem('study-testday-parent', '1'); } catch (e) { } startTestDay(true, day && day !== td ? day : ''); return; }   // ▶ Try it: his day from scratch, no question
+  if (kind) { startTestDay(kind === 'fresh', day && day !== td ? day : ''); return; }   // Dec 9: already asked on the Today page
   if (!day || day === td) show('kidhome');
   askTestKind(() => { sessionStorage.removeItem('study-testday-parent'); location.href = 'index.html'; }, day);
 }

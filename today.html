@@ -487,7 +487,27 @@ async function loadVoices() {
 
 /* ---------- start ---------- */
 // Dec 3 (Dylan: "a button to review his day, like the try it button but the full day"): 🧪 Test day of the day shown here, then back to Today
-document.getElementById('tryDay').onclick = () => { try { sessionStorage.setItem('study-testday-back', 'today.html' + (day !== ymd(Date.now()) ? '?d=' + day : '')); } catch (e) { } location.href = `spell.html#testday${day !== ymd(Date.now()) ? '=' + day : ''}`; };
+/* Dec 9, 2026 (Dylan: "when i click test day its still showing this in the background, it shouldn't have to really leave the Today
+   page"): ask "from scratch / from where his day is" here, over the Today page, then go straight into his day (spell.html covers its own
+   page with "Starting…" until his start screen is up). */
+document.getElementById('tryDay').onclick = () => {
+  const td = ymd(Date.now()), other = day !== td, future = day > td;
+  const when = other ? new Date(day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) : '';
+  const w = document.createElement('div');
+  w.style.cssText = 'position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:rgba(5,10,16,.72)';
+  w.innerHTML = `<div style="background:var(--surface,#0E151D);border:2px solid #CA8A04;border-radius:18px;padding:22px 24px;width:min(480px,92vw);display:grid;gap:12px;text-align:center">
+    <h3 style="margin:0;font:700 24px Fredoka,sans-serif;color:#FDE68A">🧪 Test day${other ? ` for ${esc(when)}` : ''}</h3>
+    <p style="margin:0">Nothing you do will be saved.${other ? ` The page acts as if it’s ${esc(when)}.` : ''} How do you want to start?</p>
+    <button class="btn primary" data-k="fresh" style="font-size:18px;padding:12px">Start his day from scratch<br><small style="font-weight:500">as if he hasn’t done anything ${other ? 'that day' : 'today'}</small></button>
+    ${future ? '' : `<button class="btn" data-k="now" style="font-size:18px;padding:12px">Start from where his day ${other ? 'ended' : 'is now'}</button>`}
+    <button class="btn" data-k="no">Cancel</button></div>`;
+  document.body.appendChild(w);
+  w.onclick = e => {
+    const b = e.target.closest('[data-k]'); if (!b && e.target !== w) return; w.remove(); if (!b || b.dataset.k === 'no') return;
+    try { sessionStorage.setItem('study-testday-back', 'today.html' + (other ? '?d=' + day : '')); } catch (e2) { }
+    location.href = `spell.html#testday${other ? '=' + day : ''}&k=${b.dataset.k}`;
+  };
+};
 const go = d => { const u = new URL(location.href); if (d === ymd(Date.now())) u.searchParams.delete('d'); else u.searchParams.set('d', d); history.replaceState(null, '', u); day = d; loadDay(); };
 $('prevDay').onclick = () => { const x = new Date(day + 'T12:00:00'); x.setDate(x.getDate() - 1); go(ymd(x)); };
 $('nextDay').onclick = () => { const x = new Date(day + 'T12:00:00'); x.setDate(x.getDate() + 1); if (ymd(x) <= ymd(Date.now())) go(ymd(x)); };
