@@ -1,6 +1,7 @@
 /* Dec 9, 2026 (Dylan: two test-day bars): inside the Today page's test-day panel, the panel's own bar is the only one. Hide this page's
-   test-day bar / Try-it bar (the ⏭ Skip this part button stays). */
-try { if (window.parent !== window && sessionStorage.getItem('study-testday-embed')) { const st = document.createElement('style'); st.textContent = '#testBar{background:none!important;padding:0!important;position:static!important}#testBar>span,#testEnd,#trybar{display:none!important}'; (document.head || document.documentElement).appendChild(st); } } catch (e) { }
+   test-day bar / Try-it bar (the ⏭ Skip this part button stays). There's no site menu in a frame, so the 🙋/🐞/Reload buttons get their
+   own strip at the top instead of sitting on the page (Dec 9, 12:54). */
+try { if (window.parent !== window && sessionStorage.getItem('study-testday-embed')) { const st = document.createElement('style'); st.textContent = '#testBar{background:none!important;padding:0!important;position:static!important}#testBar>span,#testEnd,#trybar{display:none!important}body{padding-top:50px!important}#studyTools{position:fixed!important;top:6px!important}'; (document.head || document.documentElement).appendChild(st); } } catch (e) { }
 /* Dec 4, 2026: one voice everywhere (voice.js steps in front of the iPad voice with recorded lines) */
 try { if (!window.__studyVoiceLoad) { window.__studyVoiceLoad = 1; const vs = document.createElement('script'); vs.src = new URL('voice.js?v=1', document.currentScript ? document.currentScript.src : location.href).href; document.head.appendChild(vs); } } catch (e) { }
 /* Dec 8, 2026: 📣 messages from a grown-up pop up on his iPad on every Study page (msg.js; sent from the Today page) */
