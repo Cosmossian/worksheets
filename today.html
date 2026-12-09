@@ -154,6 +154,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndwZ2Nsd21zc25taWlkdm5la21sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM1NzE4NDUsImV4cCI6MjEwOTE0Nzg0NX0.o19X9l7zS1bk34DpR3id0gt6mAB42ZZb6olRr8ohzTc';
 const $ = id => document.getElementById(id);
+const SPELL_B = '20261209b';   // Dec 9: bump when spell.html changes, so the boxes here load the new one (not the browser's saved copy)
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ymd = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 const timeOf = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -206,14 +207,14 @@ let drawnDay = '';
    starts a 🧪 Test day on this device (his start screen, nothing saved, ⏭ Skip this part on every part) and opens that item. */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-try]'); if (!t) return; e.preventDefault(); e.stopPropagation();
-  openTestDay(`spell.html?embed=testday&tryid=${encodeURIComponent(t.dataset.try)}#testday${day !== ymd(Date.now()) ? '=' + day : ''}`);   // Dec 9: in the panel on this page too
+  openTestDay(`spell.html?embed=testday&b=${SPELL_B}&tryid=${encodeURIComponent(t.dataset.try)}#testday${day !== ymd(Date.now()) ? '=' + day : ''}`);   // Dec 9: in the panel on this page too
 }, true);
 document.addEventListener('click', e => {
   const row = e.target.closest('#timeline .row[data-rv]'); if (!row || e.target.closest('button, a')) return;
   const next = row.nextElementSibling;
   if (next && next.classList.contains('rv-drop')) { next.remove(); row.classList.remove('open'); return; }
   const key = row.dataset.rv, d = document.createElement('div'); d.className = 'rv-drop';
-  d.innerHTML = `<iframe title="Parent Review" data-key="${esc(key)}" src="spell.html?embed=review&day=${encodeURIComponent(day)}&only=${encodeURIComponent(key)}#review"></iframe>`;
+  d.innerHTML = `<iframe title="Parent Review" data-key="${esc(key)}" src="spell.html?embed=review&b=${SPELL_B}&day=${encodeURIComponent(day)}&only=${encodeURIComponent(key)}#review"></iframe>`;
   row.after(d); row.classList.add('open');
 });
 window.addEventListener('message', e => {
@@ -504,7 +505,7 @@ document.getElementById('tryDay').onclick = () => {
   document.body.appendChild(w);
   w.onclick = e => {
     const b = e.target.closest('[data-k]'); if (!b && e.target !== w) return; w.remove(); if (!b || b.dataset.k === 'no') return;
-    openTestDay(`spell.html?embed=testday#testday${other ? '=' + day : ''}&k=${b.dataset.k}`);
+    openTestDay(`spell.html?embed=testday&b=${SPELL_B}#testday${other ? '=' + day : ''}&k=${b.dataset.k}`);
   };
 };
 /* Dec 9, 2026, 12:28 PM (Dylan: "I don't want to leave the Today page at all in that process"): the test day runs in a full-screen
