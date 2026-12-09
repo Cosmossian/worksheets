@@ -87,7 +87,7 @@
     const gr = x => x.grade && x.grade.letter ? `${x.grade.letter} (${x.grade.pct}%)` : x.of ? `${x.right} of ${x.of}${x.of ? ` (${Math.round(100 * x.right / x.of)}%)` : ''}` : 'done';
     if (X.subjects.length) { L.push('', 'Grades by class:'); X.subjects.forEach(g => { L.push(`${g.icon} ${g.name}: ${g.pct == null ? 'done' : `${g.letter} (${g.pct}%)`}${g.rush != null ? ` · rushed ${g.rush}%` : ''}`); g.items.forEach(x => L.push(`   • ${x.school ? '📄 ' : ''}${plain(x.title)}: ${gr(x)}${x.rush != null ? ` · rushed ${x.rush}% (${x.rushN[0]} of ${x.rushN[1]} taps)` : ''}`)); }); }
     L.push('');
-    if (X.missed.length) { L.push('❌ What he missed (first try):'); X.missed.forEach(m => { L.push(`${plain(m.title)}${m.school ? ' (school)' : ''}:`); m.list.forEach(x => L.push(x.note ? `  – ${x.q} · ${x.note}` : x.spell ? `  – ${x.q}: he spelled “${x.his}”` : `  – ${x.q}${x.his ? ` He put: ${nodot(x.his)}.` : ''}${x.ans ? ` Answer: ${nodot(x.ans)}.` : ''}`)); }); }
+    if (X.missed.length) { L.push('❌ What he missed (first try):'); X.missed.forEach(m => { L.push(`${plain(m.title)}${m.school ? ' (school)' : ''}:`); m.list.forEach(x => L.push(x.note ? `  – ${x.q} · ${x.note}` : x.spell ? `  – ${x.school ? '📄 ACTUAL SCHOOL QUIZ QUESTION: ' : ''}${x.q}: he spelled “${x.his}”` : `  – ${x.school ? '📄 ACTUAL SCHOOL QUIZ QUESTION: ' : ''}${x.q}${x.his ? ` He put: ${nodot(x.his)}.` : ''}${x.ans ? ` Answer: ${nodot(x.ans)}.` : ''}`)); }); }
     else if (X.work.length || X.chk) L.push('🌟 Nothing missed. Everything right the first time!');
     return L.join('\n');
   }
@@ -148,6 +148,10 @@
         m.list.forEach(x => { const s = x.note ? `${x.q} · ${x.note}` : x.spell ? `${x.q}: he spelled “${x.his}”` : `${x.q}`;
           const sub = x.note || x.spell ? '' : [x.his ? `He put: ${nodot(x.his)}` : '', x.ans ? `Answer: ${nodot(x.ans)}` : ''].filter(Boolean).join('   ·   ');
           const l1 = wrap('• ' + s, P, W - P * 2 - 20, F(500, 27)), l2 = sub ? wrap(sub, P, W - P * 2 - 50, F(600, 25)) : [];
+          if (x.school) add(46, yy => {   // Dec 9 (Dylan): so Mom knows it was the school's real quiz question, not one of ours
+            const t = '📄 ACTUAL SCHOOL QUIZ QUESTION'; g.font = F(700, 22); const w = g.measureText(t).width + 26;
+            g.fillStyle = '#FEF3C7'; g.strokeStyle = '#D97706'; g.lineWidth = 2; g.beginPath(); g.roundRect(P + 10, yy + 6, w, 36, 18); g.fill(); g.stroke();
+            g.fillStyle = '#92400E'; g.fillText(t, P + 23, yy + 31); });
           add(l1.length * 34 + l2.length * 32 + 14, yy => { g.fillStyle = '#334155'; g.font = F(500, 27); l1.forEach((l, k) => g.fillText(l, P + 10, yy + 28 + k * 34));
             g.font = F(600, 25); l2.forEach((l, k) => { g.fillStyle = '#B45309'; g.fillText(l, P + 40, yy + 28 + l1.length * 34 + k * 32); }); }); });
         y += 8; });
