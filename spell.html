@@ -2983,7 +2983,7 @@ function answerRows(list, aid) {
   return top + list.map(r => {
     if (true) return answerRow2(r, isSchoolQ(r, sq));
     const picks = r.picks && r.picks.length ? r.picks : r.typed ? [r.typed] : [], ch = r.shown && r.shown.choices;
-    const isRight = v => nrm(v) === nrm(r.answer) || nrm(v).replace(/^(a|an|the) /, '') === nrm(r.answer).replace(/^(a|an|the) /, '');
+    const isRight = v => nrm(v) === nrm(r.answer) || nrm(v).replace(/^(a|an|the) /, '') === nrm(r.answer).replace(/^(a|an|the) /, '') || nrm(r.answer) === 'end to end' && /^end to end\b/.test(nrm(v));   // Dec 9: Measure with Units results saved before today have the answer as just “end to end”
     const chips = ch ? `<div class="ans-ch">${ch.map(c => { const ns = picks.map((p, q) => nrm(p) === nrm(c) ? q + 1 : 0).filter(Boolean); return `<span class="${isRight(c) ? 'r' : ns.length ? 'w' : ''}">${ns.length ? `<i>${ns.join(' · ')}</i>` : ''}${esc(c)}</span>`; }).join('')}</div>` : '';
     const letterKeys = /^[a-z]( [a-z])*$/.test(picks[0] || '') && picks.length === 1 && nrm(picks[0]).replace(/ /g, '') !== nrm(r.answer).replace(/ /g, '');   // a list of single letters (missing letters, chunks)
     const bank = r.shown && r.shown.bank ? `<div class="ans-ch">Word bank: ${r.shown.bank.map(c => `<span class="${isRight(c) ? 'r' : ''}">${esc(c)}</span>`).join('')}</div>` : '';
@@ -2996,7 +2996,7 @@ function answerRows(list, aid) {
 }
 function answerRow2(r, school) {
   const picks = (r.picks && r.picks.length ? r.picks : r.typed ? [r.typed] : []).map(String), ch = r.shown && r.shown.choices;
-  const isRight = v => nrm(v) === nrm(r.answer) || nrm(v).replace(/^(a|an|the) /, '') === nrm(r.answer).replace(/^(a|an|the) /, '');
+  const isRight = v => nrm(v) === nrm(r.answer) || nrm(v).replace(/^(a|an|the) /, '') === nrm(r.answer).replace(/^(a|an|the) /, '') || nrm(r.answer) === 'end to end' && /^end to end\b/.test(nrm(v));   // Dec 9: Measure with Units results saved before today have the answer as just “end to end”
   const q = (r.shown && r.shown.text) || r.label || '';
   const at = r.at ? `<span class="at">${esc(new Date(r.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' }))}</span>` : '';
   const tag = school ? '<span class="qtag">📄 ACTUAL QUIZ QUESTION</span>' : '';

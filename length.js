@@ -355,7 +355,8 @@ LT.measure.run = () => {
     await new Promise(res => { $('msO').onclick = e => { const hs = e.target.closest('.s-chsnd'); if (hs) return sayOpt(hs.dataset.s); const b = e.target.closest('.ms-opt'); if (!b || b.classList.contains('nope')) return; const o = b.dataset.o; tp.push(o);
       if (o === right) { b.classList.add('good'); $('msO').onclick = null; const m = x.kind === 'way' ? `Yes! The ${x.units} go end to end: no gaps and no overlaps. The ${x.thing} is ${x.n} ${x.units} long.` : `Yes! The ${x.thing} is not ${x.n} ${x.units} long, because there are gaps between the ${x.units}.`; setMsg(m, 'good'); fb(m, 0.95); nextUp(3200).then(res); }
       else { b.classList.add('nope'); shakeEl(b); setMsg(WHY[o] + ' Try again.', 'try'); fb(WHY[o] + ' Try again.', 0.95); } }; });
-    mark(P, q, tp.length === 1, tp.map(o => (x.kind === 'way' ? { end: 'end to end', gaps: 'gaps', over: 'overlapping' }[o] : TXT[o]) + (o === right ? '' : ' ✗')).join(' → '), x.kind === 'way' ? 'end to end' : TXT.gaps, null,
+    mark(P, q, tp.length === 1, tp.map(o => (x.kind === 'way' ? { end: 'end to end', gaps: 'gaps', over: 'overlapping' }[o] : TXT[o]) + (o === right ? '' : ' ✗')).join(' → '), TXT[right], null,   /* Dec 9 (Dylan: the right pick showed red in Parent Review): the answer is the same words as the choice */
+     
       { text: q, html: x.kind === 'way' ? `<div>${opts.map(o => `<div style="margin:4px 0;padding:4px;border:3px solid ${o === right ? '#40C057' : tp.includes(o) ? '#FA5252' : '#CED4DA'};border-radius:10px">${MS_board(x, o, 26)}</div>`).join('')}</div>` : MS_board(x, 'gaps', 30), choices: opts.map(o => TXT[o]) }, tp.map(o => TXT[o]));
   };
   PARTS = [{ name: P, run: async () => {
