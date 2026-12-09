@@ -51,6 +51,8 @@ function S_choicePic(t) {
 // "question | choice | choice | answer // why", one per line; a line starting with ! asks him to say his answer out loud first
 function S_quizParse(t) {
   return String(t || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const sp = l.match(/^spell\s*:\s*([a-z'’ -]+)$/i);   // Dec 9, 2026 (school quiz "7.05 Spelling List 5"): he hears the word and types it
+    if (sp) { const w = sp[1].trim().toLowerCase(); return { spell: true, q: `Spell: ${w}`, choices: [], answer: w, why: '' }; }
     const say = l.startsWith('!'); if (say) l = l.slice(1).trim();
     const [main, why = ''] = l.split('//'), p = main.split('|').map(x => x.trim()).filter(Boolean);
     if (p.length < 4) return null;
@@ -121,6 +123,11 @@ Object.assign(LT, {
         'Jupiter is the biggest planet. What does “biggest” mean? | the most big | a little big | the least big | the most big // Biggest means the most big. Jupiter is bigger than all the other planets.',
         'Which word means the most cold? | cold | colder | coldest | coldest // –est means the most. Coldest means the most cold.'
       ].join('\n') }) },
+      '2026-12-09': { note: 'For the school quiz “7.05 Check-In: The Eagle on the Moon (A)” (What is the text structure of this paragraph? cause and effect / sequence / compare and contrast). The paragraph is the school’s, shown and read to him. Question 1 is the school’s question with its own choices (answer: sequence; the words soon, at last and then tell the order things happened); the other two are ours, about the same paragraph.', set: () => ({ heading: 'The Eagle on the Moon Check-In Quiz', schoolQ: 'What is the text structure of this paragraph?', passage: 'Soon, the Eagle was on its way to the Moon. It flew for about two hours. At last, it was very close to the surface. Then something went wrong. The Eagle was heading straight for some rocks.', questions: [
+        'What is the text structure of this paragraph? | cause and effect | sequence | compare and contrast | sequence // Sequence means the order things happen: first, next, last. The words soon, at last and then tell us the order.',
+        'Which words tell the order things happened? | soon, at last, then | Moon, rocks, surface | very, close, straight | soon, at last, then // Soon, at last and then are order words. They tell what happened first, next and last.',
+        'What happened at the end of the paragraph? | The Eagle was on its way to the Moon. | The Eagle was heading straight for some rocks. | The Eagle flew for about two hours. | The Eagle was heading straight for some rocks. // Last, something went wrong: the Eagle was heading straight for some rocks!'
+      ].join('\n') }) },
       '2026-12-08': { note: 'For the school quiz “7.04 Check-In: Planets (B)” (How are the planets Jupiter and Saturn alike? They both have rings / They are made of ice / They are made of gas). Question 1 is the school’s question with its own choices (answer: they are made of gas; Jupiter and Saturn are both giant balls of gas, called gas giants); the other two are ours, from today’s Earth and Saturn Venn diagram.', set: () => ({ heading: 'Planets Check-In Quiz', schoolQ: 'How are the planets Jupiter and Saturn alike?', questions: [
         'How are the planets Jupiter and Saturn alike? | They both have rings. | They are made of ice. | They are made of gas. | They are made of gas. // Jupiter and Saturn are both giant balls of gas. You could not stand on them! Earth is different: it is made of rock.',
         'How are Earth and Saturn alike? | They both have rings. | They both orbit the sun. | They both have life on them. | They both orbit the sun. // All the planets orbit (go around) the sun. Only Saturn has big rings, and only Earth has life on it.',
@@ -135,13 +142,14 @@ Object.assign(LT, {
     own: () => ({ heading: 'My Quiz', questions: 'What season comes after winter? | spring | fall | summer | spring // Spring comes after winter.\nWhat do we see in the sky at night? | the moon | the sun | spring | the moon' }),
     fields: () => [
       { k: 'heading', label: 'Title', type: 'text' },
-      { k: 'questions', label: 'Questions', type: 'area', rows: 8, help: 'One per line: question | choice | choice | answer // why (the why is optional). Start a line with ! to have him say his answer out loud first.' },
+      { k: 'questions', label: 'Questions', type: 'area', rows: 8, help: 'One per line: question | choice | choice | answer // why (the why is optional). Start a line with ! to have him say his answer out loud first. A spelling question: spell: chop (he hears the word and types it).' },
+      { k: 'passage', label: 'Story text (optional)', type: 'area', rows: 4, help: 'Shown above each question and read to him first (like the school quiz’s paragraph).' },
       { k: 'moon', label: '🌙 Moon fun: watch the moon change shape first, show his pick next to the moon, and let him try again', type: 'check' },
       { k: 'phases', label: '🌑 With Moon fun: watch all the phases (full → half → crescent → new moon) instead of just full → crescent', type: 'check' }
     ],
     acts: () => [],
     title: c => (c.heading || '').trim() || 'Quiz',
-    data: c => ({ heading: LT.quiz.title(c), qs: S_quizParse(c.questions), moon: !!c.moon, phases: !!c.moon && !!c.phases, sorry: String(c.sorry || '').trim(), schoolQ: L_lines(c.schoolQ || ''), ...(c.book ? { book: c.book, pass: +c.pass || 0 } : {}), ...(c.optional ? { optional: true } : {}) }),   // Dec 8: book = a 📚 Reading Stars book quiz (pass keeps the star; do.html readingQuizDone)   // Dec 3: the school's own questions (exact text), tagged in Parent Review
+    data: c => ({ heading: LT.quiz.title(c), qs: S_quizParse(c.questions), ...(String(c.passage || '').trim() ? { passage: String(c.passage).trim() } : {}), moon: !!c.moon, phases: !!c.moon && !!c.phases, sorry: String(c.sorry || '').trim(), schoolQ: L_lines(c.schoolQ || ''), ...(c.book ? { book: c.book, pass: +c.pass || 0 } : {}), ...(c.optional ? { optional: true } : {}) }),   // Dec 8: book = a 📚 Reading Stars book quiz (pass keeps the star; do.html readingQuizDone)   // Dec 3: the school's own questions (exact text), tagged in Parent Review
     check: d => d.qs.length ? '' : 'Type at least one question: question | choice | choice | answer'
   }
 });
@@ -167,7 +175,7 @@ const S_WHEEL = ['winter', 'summer', 'spring', 'fall'];   // top-left, top-right
     return L_sheetOf(nameDate() + title(d.heading, 'Draw yourself in each season, then cut out both circles', star('#22C55E'), star('#EA580C')) + `<div style="text-align:center">${big}</div><div style="display:flex;align-items:center;gap:20px;padding-left:30px">${small}<div style="font-size:18px;color:#334155">Cut out both circles. Put the small one in the middle and push a brad through the center.</div></div>`, exact, { gap: 6 });
   };
   LT.quiz.print = (d, exact) => L_sheetOf(nameDate() + title(d.heading, 'Circle the answer', star('#3C7DD9'), star('#F59E0B'))
-    + `<div style="display:flex;flex-direction:column;gap:16px;padding:6px 30px">${d.qs.map((q, i) => `<div><div style="font:600 21px Andika,sans-serif"><b>${i + 1}.</b> ${L_esc(q.q)}</div><div style="display:flex;flex-wrap:wrap;gap:10px;padding:6px 0 0 26px">${q.choices.map(c => `<span style="border:2px solid #94A3B8;border-radius:999px;padding:3px 14px;font-size:18px">${L_esc(c)}</span>`).join('')}</div></div>`).join('')}</div>`, exact, { gap: 10 });
+    + `<div style="display:flex;flex-direction:column;gap:16px;padding:6px 30px">${d.qs.map((q, i) => q.spell ? `<div><div style="font:600 21px Andika,sans-serif"><b>${i + 1}.</b> Write the word you hear: <span style="display:inline-block;width:200px;border-bottom:2px solid #1F2937"></span></div></div>` : `<div><div style="font:600 21px Andika,sans-serif"><b>${i + 1}.</b> ${L_esc(q.q)}</div><div style="display:flex;flex-wrap:wrap;gap:10px;padding:6px 0 0 26px">${q.choices.map(c => `<span style="border:2px solid #94A3B8;border-radius:999px;padding:3px 14px;font-size:18px">${L_esc(c)}</span>`).join('')}</div></div>`).join('')}</div>`, exact, { gap: 10 });
 }
 
 /* =====================================================================
@@ -186,6 +194,8 @@ const S_css = `
   .s-side .ls-bub-home { min-height:64px; } .s-wheel .q.over { stroke:#FACC15; stroke-width:6; } .s-wheel .q.good { stroke:var(--good); stroke-width:6; }
   .s-qpic svg { display:block; margin:0 auto; } .s-mcmp { display:flex; align-items:center; justify-content:center; gap:18px; margin:8px 0; font:700 40px Fredoka,sans-serif; color:#DC2626; } .s-mcmp .s-roll { animation: sRoll .9s ease-out; display:inline-block; } @keyframes sRoll { from { transform: translateX(160px) rotate(360deg); opacity:0 } to { transform:none; opacity:1 } } .s-morph { position:relative; display:inline-block; width:96px; height:96px; } .s-morph > span { position:absolute; inset:0; } .s-morph > span:first-child { animation: sOut 1.6s forwards; } .s-morph > span:last-child { opacity:0; animation: sIn 1.6s forwards; } @keyframes sOut { 0%,40% { opacity:1; transform:none } 100% { opacity:0; transform:rotate(-40deg) scale(.8) } } @keyframes sIn { 0%,40% { opacity:0; transform:rotate(40deg) scale(.8) } 100% { opacity:1; transform:none } } .ls-choices button .s-cp { display:block; margin:0 auto 4px; }
   .s-stars { display:flex; gap:6px; justify-content:center; font-size:26px; } .s-stars .on { filter:none; } .s-stars span { filter:grayscale(1) opacity(.35); }
+  .s-chsnd { display:inline-grid; place-items:center; width:40px; height:40px; margin-right:8px; border-radius:50%; background:#1E3A5F; border:2px solid var(--study); font-size:20px; flex:none; }
+  .s-passage { width:min(760px,94vw); font:600 24px/1.5 Andika,sans-serif; text-align:left; }
   .s-why { background:#1B2D47; border:2px solid var(--study); border-radius:14px; padding:10px 14px; font-size:20px; width:min(640px,94vw); }
 `;
 if (L_IN_DO) { const st = document.createElement('style'); st.textContent = S_css; document.head.appendChild(st); }
@@ -341,8 +351,21 @@ LT.quiz.run = () => {
   const ask = async () => {
     await each(d.qs.length, i => new Promise(async res => {
       const q = d.qs[i], qp = S_choicePic(q.q), bar = `<div class="s-stars">${d.qs.map((_, j) => `<span class="${j < stars ? 'on' : ''}">⭐</span>`).join('')}</div>`;
-      app.innerHTML = L_exactTag() + head(L_esc(q.q)) + L_count(i, d.qs.length, 'Question') + bar + `<button class="btn" id="hearQ">${SPK}Hear the question</button><div class="message" id="msg"></div><div id="lsSay"></div><div id="io"></div>`;
-      const sq = () => say(q.q + ' ' + q.choices.join(', or '), 0.9); $('hearQ').onclick = sq;
+      if (q.spell) {   // Dec 9, 2026 (school quiz "7.05 Spelling List 5"): hear the word, type it. One try (he can hear it as often as he wants).
+        app.innerHTML = L_exactTag() + head('Listen, then spell the word.') + L_count(i, d.qs.length, 'Question') + bar + `<button class="btn big" id="hearQ">${SPK}Hear the word</button><div class="message" id="msg"></div><div id="io"></div>`;
+        const hw = () => playWord(q.answer); $('hearQ').onclick = hw; hw();
+        const r = await freeType({ answer: q.answer, test: true, reveal: true });
+        if (r.ok) stars++;
+        $('io').insertAdjacentHTML('afterbegin', r.ok ? '' : `<div class="s-why">✏️ It’s spelled: <b style="font-size:30px;letter-spacing:4px">${L_esc(q.answer)}</b></div>`);
+        setMsg(r.ok ? 'Yes! You spelled it right! ⭐' : `You wrote “${r.typed}”. The word ${q.answer} is spelled ${[...q.answer].join(' ')}.`, r.ok ? 'good' : 'try');
+        fb(r.ok ? `Yes! ${q.answer}!` : `The word ${q.answer} is spelled ${[...q.answer].map(c => c.toUpperCase()).join(', ')}.`, 0.9);
+        mark('Spelling', q.q, r.ok, r.typed, q.answer, q.answer, { text: `He heard “${q.answer}” and spelled it.` }, r.attempts);
+        $('io').insertAdjacentHTML('beforeend', `<div class="row acts"><button class="btn big primary" id="nx">${i < d.qs.length - 1 ? 'Next question →' : 'See my stars →'}</button></div>`);
+        await new Promise(rr => { $('nx').onclick = rr; });
+        return res();
+      }
+      app.innerHTML = L_exactTag() + head(L_esc(q.q)) + L_count(i, d.qs.length, 'Question') + bar + (d.passage ? `<div class="s-card s-passage">${L_esc(d.passage)}</div>` : '') + `<button class="btn" id="hearQ">${SPK}Hear the question</button><div class="message" id="msg"></div><div id="lsSay"></div><div id="io"></div>`;
+      const sq = () => say((d.passage ? d.passage + ' ' : '') + q.q + ' ' + q.choices.join(', or '), 0.9); $('hearQ').onclick = sq;
       if (q.say) {   // say it first, then pick
         say(q.q + ' Say your answer out loud first.', 0.9); setMsg('Say your answer out loud first! 🗣️');
         await L_mic(); const r = await L_read({ minMs: 1800, label: 'I said my answer 🗣️', nudge: 'I’m listening… say your answer!' }); stopMic();
@@ -350,8 +373,8 @@ LT.quiz.run = () => {
         $('lsSay').innerHTML = ''; setMsg('Now tap the best answer.');
       } else sq();
       const choices = L_shuf(q.choices), first = await new Promise(rr => {
-        $('io').innerHTML = `<div class="ls-choices${choices.length <= 3 && choices.every(c => c.length < 24) ? ' row2' : ''}" id="ch">${choices.map((c, j) => { const p = S_choicePic(c); return `<button data-c="${j}">${p ? `<span class="s-cp">${S_art(p, 64)}</span>` : ''}${L_esc(c)}</button>`; }).join('')}</div>`;
-        $('ch').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; $('ch').onclick = null; rr({ b, c: choices[+b.dataset.c] }); };
+        $('io').innerHTML = `<div class="ls-choices${choices.length <= 3 && choices.every(c => c.length < 24) ? ' row2' : ''}" id="ch">${choices.map((c, j) => { const p = S_choicePic(c); return `<button data-c="${j}"><span class="s-chsnd" data-s="${j}" title="Hear it">🔊</span>${p ? `<span class="s-cp">${S_art(p, 64)}</span>` : ''}${L_esc(c)}</button>`; }).join('')}</div>`;
+        $('ch').onclick = e => { const hs = e.target.closest('.s-chsnd'); if (hs) { say(choices[+hs.dataset.s], 0.9); return; } const b = e.target.closest('[data-c]'); if (!b) return; $('ch').onclick = null; rr({ b, c: choices[+b.dataset.c] }); };
       });
       const ok = first.c === q.answer;
       if (d.moon && !ok) {   // Dec 2 moon fun: show his pick next to the moon, then he tries again (stars = first try only)
@@ -360,7 +383,7 @@ LT.quiz.run = () => {
         const pk = S_choicePic(first.c), cmp = `<div class="s-mcmp"><span class="s-roll">${S_art(tgt, 90)}</span><b>≠</b><span class="s-roll">${pk ? S_art(pk, 90) : ''}</span></div>`;
         const why = d.phases ? 'Not that one. Think about how the moon changes: new moon, crescent moon, half moon, and last, the full moon.' : /crescent/i.test(q.q) && pk && !/moon/.test(pk) ? `A crescent moon is thin and curved. Does ${/^[aeiou]/i.test(first.c) ? 'an' : 'a'} ${first.c} look thin and curved? Not quite!` : `Not that one. Look again!`;
         setMsg(why + ' Try again!', 'try'); $('io').insertAdjacentHTML('afterbegin', cmp); say(why + ' Try again!', 0.9);
-        await new Promise(rr => { $('ch').onclick = e => { const b = e.target.closest('[data-c]'); if (!b || b.disabled) return; const c = choices[+b.dataset.c]; if (c === q.answer) { $('ch').onclick = null; rr(); } else { b.classList.add('wrong'); b.disabled = true; say('Not that one. Try again!', 0.9); } }; });
+        await new Promise(rr => { $('ch').onclick = e => { const hs = e.target.closest('.s-chsnd'); if (hs) { say(choices[+hs.dataset.s], 0.9); return; } const b = e.target.closest('[data-c]'); if (!b || b.disabled) return; const c = choices[+b.dataset.c]; if (c === q.answer) { $('ch').onclick = null; rr(); } else { b.classList.add('wrong'); b.disabled = true; say('Not that one. Try again!', 0.9); } }; });
         app.querySelector('.s-mcmp')?.remove();
       }
       $('ch').querySelectorAll('button').forEach(x => { x.disabled = true; if (choices[+x.dataset.c] === q.answer) x.classList.add('right'); });

@@ -255,3 +255,119 @@ if (L_IN_DO) { const st = document.createElement('style'); st.textContent = `
   .ln-key svg { display:block; }
   .ln-key.good { border-color:var(--good); box-shadow:0 0 0 5px rgba(34,197,94,.3); } .ln-key.nope { opacity:.45; }
 `; document.head.appendChild(st); }
+
+/* =====================================================================
+   📏 Measure with Units (Math). Added Dec 9, 2026 for the 12/9/26 school day: Stride "Work with Length (C): Measure with Different
+   Units" and the school quiz "4.03 Quiz: Measuring with Different Units". One problem per line:
+     count: bicycle | 6 shoes     = the bicycle with 6 shoes lined up under it, end to end; he types how many shoes long it is
+     way: carrot | 7 beans        = 3 ways to measure the carrot with beans (gaps / overlapping / end to end); he taps the right way
+     gaps: ribbon | 5 dimes       = the ribbon with 5 dimes under it with gaps; is it 5 dimes long? he picks the answer and why
+   Things: bicycle, feather, bat, towel, toothbrush, ribbon, carrot. Units: shoes, paper clips, balls, shells, buttons, beans, dimes.
+   Our own drawings. Graded = right the first time (a wrong answer shows why, then he tries again).
+   ===================================================================== */
+const MS_one = u => u.replace(/s$/, '');   // shoes → shoe, paper clips → paper clip
+function MS_parse(s) {
+  return L_lines(s).map(l => {
+    const m = l.match(/^\s*(count|way|gaps)\s*:\s*(.+?)\s*\|\s*(\d+)\s+(.+?)\s*$/i); if (!m) return null;
+    const units = m[4].trim().toLowerCase();
+    return { kind: m[1].toLowerCase(), thing: m[2].trim().toLowerCase(), n: +m[3], units, unit: MS_one(units) };
+  }).filter(x => x && x.n >= 2 && x.n <= 16);
+}
+/* one unit, w wide (all units the same size) */
+function MS_unit(u, w) {
+  const A = (h, body) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;flex:none">${body}</svg>`;
+  if (/shoe/.test(u)) { const h = w * 0.55; return A(h, `<path d="M${w * 0.04} ${h * 0.7} V${h * 0.2} Q${w * 0.1} ${h * 0.08} ${w * 0.3} ${h * 0.14} L${w * 0.5} ${h * 0.38} Q${w * 0.9} ${h * 0.42} ${w * 0.96} ${h * 0.7} Z" fill="#E64980"/><rect x="${w * 0.02}" y="${h * 0.7}" width="${w * 0.96}" height="${h * 0.22}" rx="${h * 0.08}" fill="#F1F3F5" stroke="#ADB5BD"/><path d="M${w * 0.3} ${h * 0.3} l${w * 0.1} ${h * 0.12} M${w * 0.36} ${h * 0.26} l${w * 0.1} ${h * 0.12}" stroke="#fff" stroke-width="2"/>`); }
+  if (/clip/.test(u)) { const h = w * 0.34; return A(h, `<path d="M${w * 0.92} ${h * 0.3} H${w * 0.15} a${h * 0.3} ${h * 0.3} 0 0 0 0 ${h * 0.6} H${w * 0.85} a${h * 0.22} ${h * 0.22} 0 0 0 0 ${-h * 0.44} H${w * 0.25} a${h * 0.1} ${h * 0.1} 0 0 0 0 ${h * 0.2} H${w * 0.75}" fill="none" stroke="#868E96" stroke-width="${Math.max(2, h * 0.1)}" stroke-linecap="round"/>`); }
+  if (/ball/.test(u)) { const r = w / 2 - 1; return A(w, `<circle cx="${w / 2}" cy="${w / 2}" r="${r}" fill="#E9E2D0" stroke="#CFC6AE"/><path d="M${w * 0.28} ${w * 0.12} Q${w * 0.42} ${w * 0.5} ${w * 0.18} ${w * 0.85} M${w * 0.78} ${w * 0.15} Q${w * 0.58} ${w * 0.5} ${w * 0.82} ${w * 0.88}" fill="none" stroke="#E03131" stroke-width="2" stroke-dasharray="3 2"/>`); }
+  if (/shell/.test(u)) { const h = w * 0.6; return A(h, `<path d="M${w * 0.02} ${h * 0.5} Q${w * 0.4} ${h * 0.02} ${w * 0.82} ${h * 0.1} Q${w} ${h * 0.4} ${w * 0.84} ${h * 0.7} Q${w * 0.45} ${h * 0.85} ${w * 0.02} ${h * 0.5} Z" fill="#FFA8A8" stroke="#F08C8C"/><path d="M${w * 0.66} ${h * 0.12} V${h * 0.7} M${w * 0.76} ${h * 0.14} V${h * 0.66}" stroke="#F08C8C" stroke-width="2"/><path d="M${w * 0.1} ${h * 0.52} Q${w * 0.4} ${h * 0.95} ${w * 0.6} ${h * 0.74}" fill="#FFE3E3" stroke="#F08C8C"/>`); }
+  if (/button/.test(u)) { const r = w / 2 - 1; return A(w, `<circle cx="${w / 2}" cy="${w / 2}" r="${r}" fill="#B08060" stroke="#7F5539" stroke-width="2"/><circle cx="${w / 2}" cy="${w / 2}" r="${r * 0.72}" fill="none" stroke="#7F5539"/><circle cx="${w * 0.4}" cy="${w / 2}" r="${w * 0.06}" fill="#fff"/><circle cx="${w * 0.6}" cy="${w / 2}" r="${w * 0.06}" fill="#fff"/>`); }
+  if (/bean/.test(u)) { const h = w * 0.55; return A(h, `<path d="M${w * 0.06} ${h * 0.5} Q${w * 0.04} ${h * 0.08} ${w * 0.4} ${h * 0.14} Q${w * 0.5} ${h * 0.26} ${w * 0.62} ${h * 0.12} Q${w * 0.98} ${h * 0.1} ${w * 0.94} ${h * 0.55} Q${w * 0.9} ${h * 0.95} ${w * 0.5} ${h * 0.9} Q${w * 0.1} ${h * 0.95} ${w * 0.06} ${h * 0.5} Z" fill="#A61E4D" stroke="#7A1538"/><ellipse cx="${w * 0.32}" cy="${h * 0.4}" rx="${w * 0.1}" ry="${h * 0.08}" fill="#fff" opacity=".35"/>`); }
+  if (/dime|coin/.test(u)) { const r = w / 2 - 1; return A(w, `<circle cx="${w / 2}" cy="${w / 2}" r="${r}" fill="#CED4DA" stroke="#868E96" stroke-width="2"/><circle cx="${w / 2}" cy="${w / 2}" r="${r * 0.8}" fill="none" stroke="#ADB5BD"/><text x="${w / 2}" y="${w * 0.6}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="${w * 0.3}" font-weight="700" fill="#868E96">10¢</text>`); }
+  return A(w * 0.5, `<rect width="${w}" height="${w * 0.5}" rx="6" fill="#748FFC"/>`);
+}
+/* the thing to measure, W wide */
+function MS_thing(t, W) {
+  const A = (h, body) => `<svg width="${W}" height="${h}" viewBox="0 0 ${W} ${h}" style="display:block">${body}</svg>`;
+  if (/bicycle|bike/.test(t)) { const h = W * 0.62, r = W * 0.19, y = h - r - 2;
+    return A(h, `<circle cx="${r + 2}" cy="${y}" r="${r}" fill="none" stroke="#343A40" stroke-width="${W * 0.03}"/><circle cx="${W - r - 2}" cy="${y}" r="${r}" fill="none" stroke="#343A40" stroke-width="${W * 0.03}"/><path d="M${r + 2} ${y} L${W * 0.4} ${y - r * 1.05} L${W * 0.72} ${y - r * 1.05} L${W - r - 2} ${y} M${W * 0.4} ${y - r * 1.05} L${W * 0.5} ${y} L${W * 0.72} ${y - r * 1.05} M${r + 2} ${y} L${W * 0.5} ${y} M${W * 0.4} ${y - r * 1.05} L${W * 0.36} ${y - r * 1.5} M${W * 0.72} ${y - r * 1.05} L${W * 0.74} ${y - r * 1.5}" fill="none" stroke="#74B816" stroke-width="${W * 0.025}" stroke-linejoin="round"/><path d="M${W * 0.28} ${y - r * 1.55} h${W * 0.12}" stroke="#343A40" stroke-width="${W * 0.035}" stroke-linecap="round"/><path d="M${W * 0.66} ${y - r * 1.6} q${W * 0.08} -${W * 0.05} ${W * 0.16} 0" stroke="#ADB5BD" stroke-width="${W * 0.02}" fill="none" stroke-linecap="round"/><circle cx="${W * 0.5}" cy="${y}" r="${W * 0.035}" fill="#ADB5BD"/>`); }
+  if (/feather/.test(t)) { const h = W * 0.3; return A(h, `<path d="M2 ${h * 0.75} Q${W * 0.3} ${h * 0.6} ${W * 0.45} ${h * 0.2} Q${W * 0.8} ${-h * 0.05} ${W - 2} ${h * 0.45} Q${W * 0.7} ${h * 0.95} ${W * 0.3} ${h * 0.8} Z" fill="#D0EBFF" stroke="#74C0FC"/><path d="M2 ${h * 0.78} Q${W * 0.5} ${h * 0.6} ${W - 4} ${h * 0.46}" stroke="#4DABF7" stroke-width="2" fill="none"/>`); }
+  if (/bat/.test(t)) { const h = Math.max(18, W * 0.09); return A(h, `<path d="M0 ${h * 0.2} Q0 2 ${h * 0.3} 2 L${W * 0.55} ${h * 0.12} Q${W * 0.75} ${h * 0.3} ${W * 0.92} ${h * 0.36} L${W - 4} ${h * 0.3} Q${W} ${h * 0.5} ${W - 4} ${h * 0.7} L${W * 0.92} ${h * 0.64} Q${W * 0.75} ${h * 0.7} ${W * 0.55} ${h * 0.88} L${h * 0.3} ${h - 2} Q0 ${h - 2} 0 ${h * 0.8} Z" fill="#D4B483" stroke="#A68A5B"/>${[0.78, 0.82, 0.86].map(f => `<line x1="${W * f}" y1="${h * 0.3}" x2="${W * f}" y2="${h * 0.7}" stroke="#8C6A3F" stroke-width="2"/>`).join('')}`); }
+  if (/towel|blanket/.test(t)) { const h = W * 0.42, f = 8; return A(h, `${Array.from({ length: 7 }, (_, j) => `<path d="M0 ${h * (0.1 + j * 0.13)} h${f} M${W - f} ${h * (0.1 + j * 0.13)} h${f}" stroke="#FFA94D" stroke-width="3"/>`).join('')}<rect x="${f}" y="0" width="${W - 2 * f}" height="${h}" fill="#FFC078"/><rect x="${f + W * 0.08}" y="${h * 0.12}" width="${W - 2 * f - W * 0.16}" height="${h * 0.76}" fill="#FFEC99"/><rect x="${f + W * 0.12}" y="${h * 0.22}" width="${W - 2 * f - W * 0.24}" height="${h * 0.56}" fill="none" stroke="#FFC078" stroke-width="3"/>`); }
+  if (/toothbrush|brush/.test(t)) { const h = W * 0.2; return A(h, `<path d="M0 ${h * 0.7} Q${W * 0.3} ${h * 0.55} ${W * 0.75} ${h * 0.6} L${W - 2} ${h * 0.6} V${h * 0.85} L${W * 0.75} ${h * 0.85} Q${W * 0.3} ${h * 0.85} 0 ${h * 0.95} Z" fill="#2FB36B"/>${Array.from({ length: 9 }, (_, j) => `<line x1="${W * 0.76 + j * W * 0.026}" y1="${h * 0.6}" x2="${W * 0.76 + j * W * 0.026}" y2="${h * 0.25}" stroke="#74C0FC" stroke-width="2"/>`).join('')}<path d="M${W * 0.75} ${h * 0.28} Q${W * 0.85} ${-h * 0.05} ${W - 2} ${h * 0.2} L${W - 2} ${h * 0.3} Q${W * 0.85} ${h * 0.15} ${W * 0.75} ${h * 0.35} Z" fill="#FF922B"/>`); }
+  if (/ribbon/.test(t)) { const h = Math.max(22, W * 0.07); return A(h, `<path d="M0 0 H${W} L${W - h * 0.5} ${h / 2} L${W} ${h} H0 L${h * 0.5} ${h / 2} Z" fill="#F783AC"/>`); }
+  if (/carrot/.test(t)) { const h = Math.max(30, W * 0.16); return A(h, `<path d="M0 ${h * 0.2} l${W * 0.1} ${h * 0.25} M0 ${h * 0.5} h${W * 0.1} M0 ${h * 0.8} l${W * 0.1} -${h * 0.25}" stroke="#40C057" stroke-width="4" stroke-linecap="round"/><path d="M${W * 0.1} ${h * 0.12} Q${W * 0.2} 0 ${W * 0.3} ${h * 0.1} L${W} ${h * 0.5} L${W * 0.3} ${h * 0.9} Q${W * 0.2} ${h} ${W * 0.1} ${h * 0.88} Z" fill="#FD7E14"/>${[0.4, 0.55, 0.7].map(f => `<line x1="${W * f}" y1="${h * 0.25}" x2="${W * f}" y2="${h * 0.42}" stroke="#E8590C" stroke-width="2"/>`).join('')}`); }
+  return A(24, `<rect width="${W}" height="24" rx="8" fill="#748FFC"/>`);
+}
+/* the thing over a row of units, between two dashed lines. how: 'end' (end to end), 'gaps' (spread out), 'over' (overlapping) */
+function MS_board(x, how = 'end', uw = 0) {
+  const n = x.n, spread = how === 'gaps' && x.kind === 'gaps'; uw = uw || Math.max(26, Math.min(64, Math.floor((spread ? 420 : 600) / n))); const W = Math.round(n * uw * (spread ? 1.45 : 1));
+  let row;
+  if (how === 'gaps') { const k = spread ? n : Math.max(2, n - 2), g = (W - k * uw) / (k - 1); row = `<div style="display:flex;gap:${g}px">${Array.from({ length: k }, () => MS_unit(x.unit, uw)).join('')}</div>`; }
+  else if (how === 'over') { const k = n + 3, step = (W - uw) / (k - 1); row = `<div style="position:relative;height:${uw * 0.62}px;width:${W}px">${Array.from({ length: k }, (_, j) => `<span style="position:absolute;left:${j * step}px;top:${j % 2 ? 0 : uw * 0.08}px">${MS_unit(x.unit, uw)}</span>`).join('')}</div>`; }
+  else row = `<div style="display:flex">${Array.from({ length: n }, () => MS_unit(x.unit, uw)).join('')}</div>`;
+  return `<div style="display:inline-flex;flex-direction:column;gap:6px;padding:4px 10px;border-left:3px dashed #868E96;border-right:3px dashed #868E96;background:#fff;border-radius:6px">${MS_thing(x.thing, W)}${row}</div>`;
+}
+const MS_q = x => x.kind === 'count' ? `How many ${x.units} long is the ${x.thing}?` : x.kind === 'way' ? `Which is the correct way to measure the ${x.thing} using ${x.units}?` : `Is the ${x.thing} ${x.n} ${x.units} long?`;
+Object.assign(LT, {
+  measure: {
+    name: 'Measure with Units', cls: 'math',
+    help: 'Measure things with units like shoes, paper clips or beans. On screen he counts how many units long something is and types the number, picks the correct way to measure (end to end: no gaps, no overlaps), or says whether a measurement with gaps is right.',
+    schools: {
+      '2026-12-09': { note: 'Same problems as the school sheet “Work with Length (C): Measure with Different Units”: first, is the ribbon 5 dimes long? (no, there are gaps between the dimes); then how many shoes long is the bicycle (6), paper clips long is the feather (5), balls long is the bat (9), shells long is the towel (10). The pictures are our own drawings, with the same counts as the sheet.', set: () => ({ heading: 'Measure with Different Units', probs: 'gaps: ribbon | 5 dimes\ncount: bicycle | 6 shoes\ncount: feather | 5 paper clips\ncount: bat | 9 balls\ncount: towel | 10 shells' }) }
+    },
+    own: () => ({ heading: 'Measure with Units', probs: 'count: toothbrush | 8 buttons\nway: carrot | 7 beans' }),
+    fields: () => [
+      { k: 'heading', label: 'Title', type: 'text', help: 'Put “Quiz” in the title to make it a quiz on his day (after the worksheets).' },
+      { k: 'probs', label: 'Problems', type: 'area', rows: 6, help: 'One per line. count: bicycle | 6 shoes (he types how many). way: carrot | 7 beans (he picks the end-to-end way, not gaps or overlaps). gaps: ribbon | 5 dimes (the units have gaps: is it 5 long?). Things: bicycle, feather, bat, towel, toothbrush, ribbon, carrot. Units: shoes, paper clips, balls, shells, buttons, beans, dimes.' }
+    ],
+    acts: () => [],
+    title: c => (c.heading || '').trim() || 'Measure with Units',
+    data: c => ({ heading: LT.measure.title(c), probs: MS_parse(c.probs), schoolQ: L_lines(c.schoolQ || '') }),
+    check: d => d.probs.length ? '' : 'Type a problem, like “count: bicycle | 6 shoes”.'
+  }
+});
+L_IDS.push('measure');
+L_CLASS_OF.measure = 'math';
+
+LT.measure.print = (d, exact) => L_sheetOf(nameDate() + title(d.heading, 'Measure.', star('#2563EB'), star('#F59E0B'))
+  + `<div style="display:flex;flex-direction:column;gap:26px;padding:6px 20px">${d.probs.map((x, i) => `<div><div style="font:600 22px Andika,sans-serif;margin-bottom:8px"><b style="color:#2563EB">${i + 1}.</b> ${L_esc(MS_q(x))} ${x.kind === 'count' ? `<span style="display:inline-block;width:60px;border-bottom:2px solid #2563EB"></span> ${L_esc(x.units)}` : ''}</div>${x.kind === 'way' ? ['gaps', 'over', 'end'].map(h => `<div style="margin:6px 0 6px 30px">○ ${MS_board(x, h, 40)}</div>`).join('') : `<div style="padding-left:30px">${MS_board(x, x.kind === 'gaps' ? 'gaps' : 'end', 44)}</div>`}</div>`).join('')}</div>`, exact, { gap: 12 });
+
+LT.measure.run = () => {
+  const d = SD, P = /quiz/i.test(d.heading) ? 'Quiz' : 'Measure';
+  const doOne = async (x, i, n) => {
+    const q = MS_q(x);
+    if (x.kind === 'count') {
+      app.innerHTML = L_exactTag() + head(L_esc(q)) + L_count(i, n, 'Problem') + `<div style="text-align:center;margin:10px 0">${MS_board(x)}</div><button class="btn" id="hearQ">${SPK}Hear it again</button><div id="io"></div>`;
+      const sq = () => say(`${q} Count the ${x.units}, then type the number.`, 0.9); $('hearQ').onclick = sq; sq();
+      const r = await L_numpad(x.n, { hint: `Not quite. Touch each one of the ${x.units} as you count.` });
+      mark(P, q, r.ok, r.typed, String(x.n), null, { text: `${q} (${x.n} ${x.units} lined up end to end under it.)`, html: MS_board(x, 'end', 30) }, r.attempts);
+      return;
+    }
+    const opts = x.kind === 'way' ? L_shuf(['end', 'gaps', 'over']) : L_shuf(['gaps', 'yes', 'past']);
+    const right = x.kind === 'way' ? 'end' : 'gaps';
+    const TXT = { end: 'End to end: no gaps, no overlaps', gaps: x.kind === 'way' ? 'With gaps between them' : `No. There are gaps between the ${x.units}.`, over: 'Overlapping (on top of each other)', yes: `Yes. There are ${x.n} ${x.units}.`, past: `No. The ${x.units} go past the end.` };
+    const WHY = { gaps: `There are gaps between the ${x.units}. When we measure, the ${x.units} have to touch, with no gaps.`, over: `The ${x.units} are on top of each other. When we measure, they can’t overlap.`, yes: `Look closely: there are gaps between the ${x.units}, so we can’t count them as the length.`, past: `Look at the dashed lines: the ${x.units} don’t go past the end. The problem is the gaps between them.` };
+    const card = o => x.kind === 'way' ? `<button class="ms-opt" data-o="${o}"><span class="s-chsnd" data-s="${o}">🔊</span>${MS_board(x, o, Math.max(24, Math.min(48, Math.floor(420 / x.n))))}</button>` : `<button class="ms-opt txt" data-o="${o}"><span class="s-chsnd" data-s="${o}">🔊</span>${L_esc(TXT[o])}</button>`;
+    app.innerHTML = L_exactTag() + head(L_esc(q)) + L_count(i, n, 'Problem') + (x.kind === 'gaps' ? `<div style="text-align:center;margin:10px 0">${MS_board(x, 'gaps')}</div>` : '') + `<button class="btn" id="hearQ">${SPK}Hear it again</button><div class="message" id="msg"></div><div class="ms-opts" id="msO">${opts.map(card).join('')}</div>`;
+    const sayOpt = o => say(x.kind === 'way' ? { end: `This one: the ${x.units} are end to end.`, gaps: `This one: there are gaps between the ${x.units}.`, over: `This one: the ${x.units} overlap.` }[o] : TXT[o], 0.9);
+    const sq = () => say(x.kind === 'way' ? `${q} Tap the speaker to hear about each one.` : `Look at the ${x.thing} and the ${x.units}. ${q} ${opts.map(o => TXT[o]).join(' Or, ')}`, 0.9); $('hearQ').onclick = sq; sq();
+    const tp = [];
+    await new Promise(res => { $('msO').onclick = e => { const hs = e.target.closest('.s-chsnd'); if (hs) return sayOpt(hs.dataset.s); const b = e.target.closest('.ms-opt'); if (!b || b.classList.contains('nope')) return; const o = b.dataset.o; tp.push(o);
+      if (o === right) { b.classList.add('good'); $('msO').onclick = null; const m = x.kind === 'way' ? `Yes! The ${x.units} go end to end: no gaps and no overlaps. The ${x.thing} is ${x.n} ${x.units} long.` : `Yes! The ${x.thing} is not ${x.n} ${x.units} long, because there are gaps between the ${x.units}.`; setMsg(m, 'good'); fb(m, 0.95); nextUp(3200).then(res); }
+      else { b.classList.add('nope'); shakeEl(b); setMsg(WHY[o] + ' Try again.', 'try'); fb(WHY[o] + ' Try again.', 0.95); } }; });
+    mark(P, q, tp.length === 1, tp.map(o => (x.kind === 'way' ? { end: 'end to end', gaps: 'gaps', over: 'overlapping' }[o] : TXT[o]) + (o === right ? '' : ' ✗')).join(' → '), x.kind === 'way' ? 'end to end' : TXT.gaps, null,
+      { text: q, html: x.kind === 'way' ? `<div>${opts.map(o => `<div style="margin:4px 0;padding:4px;border:3px solid ${o === right ? '#40C057' : tp.includes(o) ? '#FA5252' : '#CED4DA'};border-radius:10px">${MS_board(x, o, 26)}</div>`).join('')}</div>` : MS_board(x, 'gaps', 30), choices: opts.map(o => TXT[o]) }, tp.map(o => TXT[o]));
+  };
+  PARTS = [{ name: P, run: async () => {
+    await each(d.probs.length, i => new Promise(async done => { await doOne(d.probs[i], i, d.probs.length); done(); }));
+    partDone(firstTry(P) + '.');
+  } }];
+  return { intro: `${d.heading}! Count the units, and remember: when we measure, the units go end to end, with no gaps and no overlaps.` };
+};
+if (L_IN_DO) { const st = document.createElement('style'); st.textContent = `
+  .ms-opts { display:flex; flex-direction:column; gap:14px; align-items:center; margin:12px auto; width:min(760px,94vw); }
+  .ms-opt { display:flex; align-items:center; gap:12px; padding:10px 14px; background:#fff; color:#1F2937; border:4px solid #CBD5E1; border-radius:16px; cursor:pointer; touch-action:manipulation; font:inherit; }
+  .ms-opt.txt { font:600 22px Andika,sans-serif; width:100%; max-width:640px; text-align:left; }
+  .ms-opt .s-chsnd { display:inline-grid; place-items:center; width:40px; height:40px; border-radius:50%; background:#1E3A5F; color:#fff; font-size:20px; flex:none; }
+  .ms-opt.good { border-color:var(--good); box-shadow:0 0 0 5px rgba(34,197,94,.3); } .ms-opt.nope { opacity:.45; }
+`; document.head.appendChild(st); }

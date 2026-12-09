@@ -51,7 +51,7 @@
     fixups.forEach(f => { const ws = (f.words || []).map(w => w.w || w).filter(Boolean); if (f.grade && f.grade.pct < 100 && ws.length) missed.push({ title: 'Spelling Fix-Up', list: [{ q: `Practiced: ${ws.join(', ')}`, his: '', ans: '', note: `${f.grade.letter} (${f.grade.pct}%)` }] }); });
     /* Dec 8 (Dylan: "break his grades down. Overall grade yes but also per assignment / class"): his work grouped by class
        (today.html SUBJECTS / subjectOf), each with its own % right the first time; 📚 book quizzes count as ELA (reading) */
-    const SUBJ = (typeof SUBJECTS !== 'undefined' ? SUBJECTS : []), subj = r => /^📚 Book quiz/.test(r.title || '') ? 'ELA' : (typeof subjectOf === 'function' ? subjectOf('sheet', r.tool) : 'More');
+    const SUBJ = (typeof SUBJECTS !== 'undefined' ? SUBJECTS : []), subj = r => /^📚 Book quiz/.test(r.title || '') ? 'ELA' : r.tool === 'quiz' && /Spelling List/i.test(r.title || '') ? 'Phonics' : (typeof subjectOf === 'function' ? subjectOf('sheet', r.tool) : 'More');
     const groups = new Map();
     work.forEach(r => { const n = subj(r); if (!groups.has(n)) groups.set(n, []); groups.get(n).push({ title: cleanTitle(r.title), school: isSchool(r), right: +r.right || 0, of: +r.of || 0, grade: r.grade, aid: r.aid || r.id }); });
     if (chk) { if (!groups.has('Phonics')) groups.set('Phonics', []); groups.get('Phonics').push({ title: '🔤 Today’s sight words', right: chkRes.filter(z => z.ok).length, of: chkRes.length, aid: '__check' }); }
