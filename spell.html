@@ -3474,6 +3474,7 @@ async function endTestDay() {
   daily = null; renderTestBar();
   if (!window.TEST_CLOCK) await cloudPull();   // with the clock moved, skip it (this device's copy was just put back anyway)
   const back = sessionStorage.getItem('study-testday-back'); sessionStorage.removeItem('study-testday-back');
+  if (window.parent !== window && sessionStorage.getItem('study-testday-embed')) { try { window.parent.postMessage({ studyTestEnd: true }, location.origin); } catch (e) { } return; }   // Dec 9: Test day in the Today page's panel: it closes the panel
   if (fromParent) { location.href = back || 'index.html'; return; }   // ▶ Try it from the Today page goes back there (Dec 1)   // started from Review Child's Day: back there
   show('kidhome'); window.scrollTo(0, 0);
 }

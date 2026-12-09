@@ -206,7 +206,7 @@ let drawnDay = '';
    starts a 🧪 Test day on this device (his start screen, nothing saved, ⏭ Skip this part on every part) and opens that item. */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-try]'); if (!t) return; e.preventDefault(); e.stopPropagation();
-  location.href = `spell.html?tryid=${encodeURIComponent(t.dataset.try)}#testday${day !== ymd(Date.now()) ? '=' + day : ''}`;
+  openTestDay(`spell.html?embed=testday&tryid=${encodeURIComponent(t.dataset.try)}#testday${day !== ymd(Date.now()) ? '=' + day : ''}`);   // Dec 9: in the panel on this page too
 }, true);
 document.addEventListener('click', e => {
   const row = e.target.closest('#timeline .row[data-rv]'); if (!row || e.target.closest('button, a')) return;
@@ -504,10 +504,41 @@ document.getElementById('tryDay').onclick = () => {
   document.body.appendChild(w);
   w.onclick = e => {
     const b = e.target.closest('[data-k]'); if (!b && e.target !== w) return; w.remove(); if (!b || b.dataset.k === 'no') return;
-    try { sessionStorage.setItem('study-testday-back', 'today.html' + (other ? '?d=' + day : '')); } catch (e2) { }
-    location.href = `spell.html#testday${other ? '=' + day : ''}&k=${b.dataset.k}`;
+    openTestDay(`spell.html?embed=testday#testday${other ? '=' + day : ''}&k=${b.dataset.k}`);
   };
 };
+/* Dec 9, 2026, 12:28 PM (Dylan: "I don't want to leave the Today page at all in that process"): the test day runs in a full-screen
+   panel on top of the Today page (spell.html in a frame; same tab, so it shares the test-day copy in sessionStorage). End test or ✕
+   puts this device's copy back and closes the panel; the Today page never goes anywhere. */
+const TD_SKIP = k => k === 'spell-voice' || k === 'study-cloud-queue' || k === 'study-role' || /auth|^sb-/.test(k);   // same as spell.html TEST_SKIP
+function testDayRestore() {   // spell.html endTestDay's put-back, for when the panel is closed from here
+  let snap = null; try { snap = JSON.parse(sessionStorage.getItem('study-testday-snap') || 'null'); } catch (e) { }
+  if (snap) {
+    const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+    keys.forEach(k => { if (!TD_SKIP(k) && !(k in snap)) localStorage.removeItem(k); });
+    Object.entries(snap).forEach(([k, v]) => { try { localStorage.setItem(k, v); } catch (e) { } });
+  }
+  ['study-testday', 'study-testday-snap', 'study-testday-date', 'study-testday-parent', 'study-bookquiz-test', 'study-testday-open', 'study-testday-back', 'study-testday-embed', 'study-try-solo'].forEach(k => sessionStorage.removeItem(k));
+}
+function closeTestDay() {
+  const w = document.getElementById('tdPanel'); if (w) { try { w.querySelector('iframe').contentWindow.speechSynthesis.cancel(); } catch (e) { } w.remove(); }
+  try { speechSynthesis.cancel(); } catch (e) { }
+  testDayRestore(); document.documentElement.style.overflow = ''; loadDay();
+}
+function openTestDay(src) {
+  try { sessionStorage.setItem('study-testday-embed', '1'); sessionStorage.setItem('study-testday-back', 'today.html'); } catch (e) { }
+  const w = document.createElement('div'); w.id = 'tdPanel';
+  w.style.cssText = 'position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;background:#0E151D';
+  w.innerHTML = `<div style="display:flex;align-items:center;gap:12px;padding:8px 14px;background:#33270C;border-bottom:2px solid #CA8A04;font:600 16px Fredoka,sans-serif;color:#FDE68A">
+    <span>🧪 Test day: you’re seeing his day the way he does. Nothing is saved.</span><span style="flex:1"></span>
+    <button class="btn" id="tdEnd" style="background:#3A1618;border-color:#F87171;color:#FCA5A5">✕ End test, back to Today</button></div>
+    <iframe src="${src}" title="Test day" allow="microphone; autoplay" style="flex:1;width:100%;border:0;background:#0E151D"></iframe>`;
+  document.body.appendChild(w); document.documentElement.style.overflow = 'hidden';
+  document.getElementById('tdEnd').onclick = closeTestDay;
+}
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.studyTestEnd) closeTestDay(); });
+// a test day left open (this page was reloaded in the middle of one): put this device's copy back
+try { if (sessionStorage.getItem('study-testday-embed')) testDayRestore(); } catch (e) { }
 const go = d => { const u = new URL(location.href); if (d === ymd(Date.now())) u.searchParams.delete('d'); else u.searchParams.set('d', d); history.replaceState(null, '', u); day = d; loadDay(); };
 $('prevDay').onclick = () => { const x = new Date(day + 'T12:00:00'); x.setDate(x.getDate() - 1); go(ymd(x)); };
 $('nextDay').onclick = () => { const x = new Date(day + 'T12:00:00'); x.setDate(x.getDate() + 1); if (ymd(x) <= ymd(Date.now())) go(ymd(x)); };
