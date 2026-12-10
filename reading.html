@@ -159,7 +159,7 @@ body.embed main { padding-top: 4px; }
   <section class="card" id="kRead">
     <h2>📚 What I’ve read <button class="say" data-say="Here are your reading stars, and everything you read. A grown-up adds a star when you read something new!" aria-label="Hear it">🔊</button></h2>
     <p class="sub">A grown-up adds a star when you read something <b>new</b>. Pass its book quiz to keep it. Reading a book again is great practice, but stars are for new ones!</p>
-    <p class="sub" id="kSurprise">🎁 Reading earns surprises!</p>
+    <p class="sub" id="kSurprise" hidden>🎁 Reading earns surprises!</p>
     <div id="kCoupons"></div>
     <div class="today-line" id="todayLine"></div>
     <div class="kread" id="kReadList"></div>
@@ -190,7 +190,7 @@ body.embed main { padding-top: 4px; }
 <script src="study-ui.js?v=23"></script>
 <script src="v2.js?v=11"></script>
 <script src="bookquiz.js?v=8"></script>
-<script src="rewards.js?v=1"></script>
+<script src="rewards.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -325,7 +325,7 @@ function renderGate() {
 let RWS = null;
 async function rwLoad() { if (!sb || !window.RW) return; try { const { data } = await sb.from('study_state').select('data').eq('key', 'rewards').maybeSingle(); RWS = (data && data.data) || {}; } catch (e) { } }
 function renderCoupons() { const el = $('kCoupons'); if (!el || !window.RW || TESTDAY_ON()) return;
-  const C = RW.compute(R, RWS || {}).coupons;
+  const X = RW.compute(R, RWS || {}), C = X.coupons; const sp = $('kSurprise'); if (sp) sp.hidden = !X.on;
   el.innerHTML = C.map(x => `<div class="coupon"><b>🎟️ ${esc(x.name)}</b><span>Use it any weekday. Tell a grown-up <b>before dinner</b>!</span><small>Good until ${esc(new Date(RW.monthEnd(x.given) - 1).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }))}</small></div>`).join(''); }
 function renderKid(popAt) {
   if (renderGate()) return;

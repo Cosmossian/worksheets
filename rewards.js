@@ -13,7 +13,11 @@
    - Counts start over each week / month. A reward he earned but hasn't been given stays owed until a grown-up marks it Given.
    - 🍟 coupon: after Given, his Reading Stars page shows it until a grown-up marks it Used, or the month it was given ends.
    Saved: study_state "rewards" = { given: { <rid>: t }, used: { <rid>: t } }. rid = w:<sunday>:<n> or m:<YYYY-MM>:<n>.
-   Starts with the week of Sun Dec 6, 2026 (stars read before that don't count). */
+   Starts with the week of Sun Dec 6, 2026 (stars read before that don't count).
+   Dec 10, 4:29 PM (Dylan: "build in a disable / enable feature for the rewards. Idk if i want this enabled atm"): rewards.on (off until a
+   grown-up turns it on on the Today page → ⭐ Optional → 🎁 Earned Rewards). While off: no surprise pop-ups, nothing about rewards on his
+   screen (coupons hidden too), nothing in the day summary, and nothing to give. Turning it on sets onAt: only rewards earned after that
+   count, so stars he kept while it was off never set off a pile of surprises at once. Stars still count toward his totals either way. */
 (function () {
   const FROM = '2026-12-06';
   const WEEK = [
@@ -35,7 +39,7 @@
 
   /* R = study_state "reading", S = study_state "rewards", now = ms */
   function compute(R, S, now = Date.now()) {
-    S = S || {}; const given = S.given || {}, used = S.used || {};
+    S = S || {}; const given = S.given || {}, used = S.used || {}, on = !!S.on, onAt = S.onAt || 0;
     const all = Object.entries((R && R.log) || {}).filter(([, e]) => isStar(e)).map(([id, e]) => ({ id, ...e }));
     const kept = all.filter(e => keptAt(e)).map(e => ({ ...e, at: keptAt(e) }));
     const waiting = all.filter(e => !keptAt(e) && !(e.quiz && !e.quiz.ok));
@@ -44,6 +48,7 @@
       tiers.forEach(T => { if (L.length < T.n) return; const rid = `${p}:${key}:${T.n}`;
         const x = { rid, ...T, period: key, kind: p, at: L[T.n - 1].at, given: given[rid] || 0, used: used[rid] || 0 };
         if (T.coupon && x.given && !x.used && now >= monthEnd(x.given)) x.expired = monthEnd(x.given);
+        if (!x.given && (!on || x.at < onAt)) return;   // off, or earned before it was turned on: not a reward
         earned.push(x); }); };
     const byW = {}, byM = {};
     kept.forEach(e => { (byW[sunOf(e.d)] = byW[sunOf(e.d)] || []).push(e); (byM[monOf(e.d)] = byM[monOf(e.d)] || []).push(e); });
@@ -56,9 +61,9 @@
       keptW: cnt(kept, e => sunOf(e.d) === wk), waitW: cnt(waiting, e => sunOf(e.d) === wk),
       keptM: cnt(kept, e => monOf(e.d) === mo), waitM: cnt(waiting, e => monOf(e.d) === mo) };
     cur.nextW = WEEK.find(T => cur.keptW < T.n) || null; cur.nextM = MONTH.find(T => cur.keptM < T.n) || null;
-    return { kept, waiting, earned, cur,
+    return { on, onAt, kept, waiting, earned, cur,
       owed: earned.filter(x => !x.given),
-      coupons: earned.filter(x => x.coupon && x.given && !x.used && !x.expired) };
+      coupons: on ? earned.filter(x => x.coupon && x.given && !x.used && !x.expired) : [] };
   }
   async function loadState(sb) {
     const { data, error } = await sb.from('study_state').select('key,data').in('key', ['reading', 'rewards']); if (error) throw error;
@@ -78,5 +83,10 @@
     const t = Date.now(); R.log[id] = { ...e, u: t }; if (on) R.log[id].count = t; else delete R.log[id].count;
     const r = await sb.from('study_state').upsert({ key: 'reading', data: R, updated_at: new Date().toISOString() }); if (r.error) throw r.error; return R;
   }
-  window.RW = { FROM, WEEK, MONTH, compute, loadState, mark, countStar, sunOf, monOf, tierOf, monthEnd };
+  async function setOn(sb, on) {
+    const { data, error } = await sb.from('study_state').select('data').eq('key', 'rewards').maybeSingle(); if (error) throw error;
+    const S = (data && data.data) || {}; S.on = !!on; if (on) S.onAt = Date.now(); else S.offAt = Date.now();
+    const r = await sb.from('study_state').upsert({ key: 'rewards', data: S, updated_at: new Date().toISOString() }); if (r.error) throw r.error; return S;
+  }
+  window.RW = { setOn, FROM, WEEK, MONTH, compute, loadState, mark, countStar, sunOf, monOf, tierOf, monthEnd };
 })();
