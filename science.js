@@ -599,7 +599,9 @@ Object.assign(LT, {
     acts: () => [['today', '📥 Load his quiz mistakes from today'], ['week', '📥 From the last 7 days']],
     act: (a, c) => S_loadQuizMisses(a === 'today' ? 0 : 6, c),
     title: () => S_RL_TITLE,
-    data: c => ({ qs: String(c.questions || '').split('\n').map(l => { const [main, after = ''] = l.split('>>'), [his = '', hisWhy = ''] = after.split('//'); const q = S_quizParse(main)[0]; return q ? { q: q.q, choices: q.choices, answer: q.answer, why: q.why, his: his.trim(), ...(hisWhy.trim() ? { hisWhy: hisWhy.trim() } : {}) } : null; }).filter(Boolean).slice(0, 8) }),
+    data: c => { const sq = L_lines(c.schoolQ || '').map(x => x.toLowerCase());   // Dec 10: schoolQ = school questions (no answer shown; lesson + warm-ups from the school quiz's retake)
+      const qs = String(c.questions || '').split('\n').map(l => { const [main, after = ''] = l.split('>>'), [his = '', hisWhy = ''] = after.split('//'); const q = S_quizParse(main)[0]; return q ? { q: q.q, choices: q.choices, answer: q.answer, why: q.why, his: his.trim(), ...(hisWhy.trim() ? { hisWhy: hisWhy.trim() } : {}), ...(sq.includes(q.q.toLowerCase()) ? { school: true, tries: 0 } : {}) } : null; }).filter(Boolean).slice(0, 8);
+      return { qs, ...(qs.some(q => q.school) ? { schoolQ: qs.filter(q => q.school).map(q => q.q) } : {}) }; },
     check: d => d.qs.length ? '' : 'Type the questions, or tap 📥 to load his quiz mistakes.'
   }
 });
