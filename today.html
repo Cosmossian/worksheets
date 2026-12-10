@@ -224,10 +224,30 @@ window.addEventListener('message', e => {
 });
 /* Dec 5 (Dylan: "make a note… if he ignored the audio / cut it off and started working immediately"): taps made while the page was still talking */
 const overLine = r => { const T = (r.taps || []).filter(x => x.over && !x.blocked); if (!T.length) return ''; const parts = new Set(T.map(x => x.p).filter(Boolean)); return `<p style="color:var(--try)">🔇 Didn’t wait for the audio ${T.length} time${T.length > 1 ? 's' : ''}${parts.size ? ` (${esc([...parts].slice(0, 4).join(', '))})` : ''}</p>`; };
+/* Dec 10, 2026 (Dylan: "his day in order still has sight words first not what he's actually doing first plus the rest of his assignments
+   aren't there"): the list his iPad saved (day:<date>) only has what his start screen showed the last time it opened, so the school
+   work added this morning was missing until his iPad opened again. Now the Today page also adds everything assigned for that day
+   (study state "sheets": school sheets, quizzes, book quizzes; not optional or just-for-fun ones), then puts it all in the order his
+   start screen uses: worksheets by subject (ELA, Math, Phonics, Science, Social Studies, Music, PE, Every Day, More) → 🛠️ extra help →
+   📝 quiz → 🧪 test → sight words → ⭐ Mastered Words Test → 🪙 money and time → 📚 book quiz. */
+const KC_ORDER = [['question', 'letter', 'lines', 'sort', 'respond', 'compare', 'puppets', 'magazine', 'venn', 'seqorder'], ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton', 'make10', 'lenorder', 'measure'],
+  ['spellq', 'sight', 'master', 'mtest', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'syllables', 'warmup'], ['weather', 'seasons', 'seacycle', 'quiz', 'raingauge', 'raindraw', 'relearn'], ['pledge'], [], ['gym'], ['steps']];
+function dayList(agenda) {
+  const ag = ((agenda && agenda.items) || []).filter(it => !OFF[it.id]), list = [...ag];
+  const sDay = a => a.day || (a.data && a.data.schoolDay) || '';
+  SHEETS.forEach(a => { if (!a || !a.id || OFF[a.id] || sDay(a) !== day || (a.data && a.data.optional) || a.optional || a.tool === 'puppets' || list.some(x => x.id === a.id)) return; list.push({ id: a.id, tool: a.tool, title: a.title }); });
+  const full = it => SHEETS.find(x => x.id === it.id) || it;
+  const stage = it => { const a = full(it), t = a.title || '';
+    if (it.id === 'check') return 4; if (/^bookq:/.test(a.planned || '') || /^📚 Book quiz/.test(t)) return 7; if (/^(coins|clock)-auto-/.test(it.id) || a.dk) return 6;
+    if (a.tool === 'mtest') return 5; if (['fixit', 'relearn', 'fixup'].includes(a.tool) || a.extra || /^(fixit|relearn|fixup)-auto-/.test(it.id)) return 1;
+    if (a.tool === 'quiz' || /\bquiz(zes)?\b/i.test(t)) return 2; if (/\btests?\b/i.test(t)) return 3; return 0; };
+  const cls = it => { const k = KC_ORDER.findIndex(c => c.includes(it.tool)); return k < 0 ? 99 : k; };
+  return list.map((it, i) => ({ it, s: stage(it), c: cls(it), i })).sort((x, y) => x.s - y.s || (x.s === 0 ? x.c - y.c : 0) || x.i - y.i).map(x => x.it);
+}
 function draw(logs, agenda, S) {
   const by = k => logs.filter(r => r.kind === k).map(r => ({ ...r.data, _t: new Date(r.t).getTime(), _key: r.key }));
   const sheets = by('sheet').filter(r => !r.testing), fixups = by('fixup'), checks = by('check'), bugs = by('bug').filter(b => !b.testing), help = by('help').filter(h => !h.testing);
-  const items = ((agenda && agenda.items) || []).filter(it => !OFF[it.id]);   // Dec 5: disabled fix-ups aren't on his day
+  const items = dayList(agenda);   // Dec 10: his whole day, in the order it's assigned (not just what his iPad saved)
   const resultFor = it => it.tool === 'check' ? checks.at(-1) : [...sheets.filter(r => r.aid === it.id), ...fixups.filter(f => f.cid === it.id)].sort((a, b) => b._t - a._t)[0];
   const out = [];
   // finished work (in the order he did it)
@@ -551,7 +571,7 @@ function addPlanned() {
   f.src = 'do.html?autoschool=1&t=' + Date.now(); document.body.appendChild(f);
   setTimeout(() => { if (f.isConnected) f.remove(); }, 60000);
 }
-window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.studyAutoSchool != null) { const f = document.getElementById('autoSchoolFrame'); if (f) f.remove(); } });
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.studyAutoSchool != null) { const f = document.getElementById('autoSchoolFrame'); if (f) f.remove(); if (e.data.studyAutoSchool > 0) loadDay(); } });   // Dec 10: today's school work just got added → show it
 $('refresh').onclick = () => { loadDay(); addPlanned(); };
 /* Dec 8, 2026 (Dylan: "i don't need emailed about my child reading a book, just maybe a pop up on the parent portal or a notice… so i go
    to check it"): a yellow notice at the top while a book picture he sent hasn't been handled (Add ⭐ / Done on Reading Stars) */
