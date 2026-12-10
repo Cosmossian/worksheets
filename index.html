@@ -428,7 +428,7 @@ body.wsv2 .classes, body.wsv2 .folders, body.wsv2 .tabs { display: none !importa
   </div>
 </main>
 <script src="misspell.js?v=1"></script>
-<script src="study-ui.js?v=22"></script>
+<script src="study-ui.js?v=23"></script>
 <script src="v2.js?v=11"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -1443,7 +1443,7 @@ async function openDay(ds) {
       const sd = sheetDay(a), carried = false;
       const tries = L.filter(x => (x.aid || x.cid) === a.id && (RECUR.includes(a.tool) ? today(x) : dayOf(x.t) <= ds)).sort((x, y) => y.t - x.t), mine = tries[0];
       const g = mine && mine.grade, over = ds < td;
-      if (OFF[a.id] && !mine) { items.push({ stage: dayStage(a), off: true, title: esc(a.title), sub: 'Disabled on the Today page', st: 'off his device', ok: false }); return; }
+      if (STUDY_OFF(OFF, a.id) && !mine) { items.push({ stage: dayStage(a), off: true, title: esc(a.title), sub: 'Disabled on the Today page', st: 'off his device', ok: false }); return; }
       items.push({ stage: dayStage(a), title: esc(a.title), sub: `${esc(TOOL_NAMES[a.tool] || a.tool)} · ${esc(CLASSES.find(c => c.id === classOf(a.tool)).name)} · ${carried ? `<b style="color:var(--warn-ink)">left over from ${esc(dayName(sd))}</b>` : RECUR.includes(a.tool) ? 'every day' : `for ${esc(dayName(sd))}`} · assigned ${esc(checkDate(a.at))}`, st: mine ? `✓ done${g ? `: ${g.letter} (${g.pct}%)` : ''}${tries.length > 1 ? ` · ${tries.length} tries` : ''}` : OPTIONAL.includes(a.tool) ? 'extra (not required)' : future ? 'coming up' : over ? '✗ Not completed' : 'not done yet', ok: !!mine, miss: !mine && over && !OPTIONAL.includes(a.tool),
         acts: a.tool === 'fixup' ? '' : `<button class="btn btn-small" data-tryday="${k}">Try it</button>` });
     });
@@ -1491,7 +1491,7 @@ async function openDay(ds) {
       const by = MISSPELL.collect({ sheets: before.filter(x => x.kind === 'sheet'), checks: before.filter(x => x.kind === 'check'), fixups: before.filter(x => x.kind === 'fixup') });
       const ws = MISSPELL.nextDay(by, ds, mine.flatMap(a => ((a.data && a.data.words) || []).map(x => x.w)));
       const done = L.filter(x => x.kind === 'fixup' && x.cid === `fixup-auto-${ds}`).sort((a, b) => b.t - a.t), g = done[0] && done[0].grade;
-      if (OFF[`fixup-auto-${ds}`] && !done.length) { if (ws.length) items.push({ stage: 2, off: true, title: esc(MISSPELL.AUTO_TITLE), sub: 'Disabled on the Today page', st: 'off his device', ok: false }); }
+      if (STUDY_OFF(OFF, `fixup-auto-${ds}`) && !done.length) { if (ws.length) items.push({ stage: 2, off: true, title: esc(MISSPELL.AUTO_TITLE), sub: 'Disabled on the Today page', st: 'off his device', ok: false }); }
       else if (ws.length || done.length) items.push({ stage: 2, title: `${MISSPELL.AUTO_TITLE} · ${(done[0] ? done[0].words : ws).length}`, sub: `${(done[0] ? done[0].words : ws).map(m => m.his ? `${esc(m.w)} <s style="opacity:.7">${esc(m.his)}</s>` : esc(m.w)).join(', ')}<br>Added by itself: words he misspelled before this day and hasn’t fixed yet`,
         st: done.length ? `✓ done${g ? `: ${g.letter} (${g.pct}%)` : ''}` : 'not done yet', ok: !!done.length, acts: '' });
     }

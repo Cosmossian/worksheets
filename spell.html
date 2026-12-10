@@ -605,7 +605,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <script src="listen.js?v=5"></script>
 <script src="misspell.js?v=1"></script>
 <script src="learnw.js?v=5"></script>
-<script src="study-ui.js?v=22"></script>
+<script src="study-ui.js?v=23"></script>
 <script src="v2.js?v=11"></script>
 <script src="music.js?v=1"></script>
 <script src="brainbreak.js?v=8"></script>
@@ -4083,7 +4083,7 @@ function renderKidHome() {
   { const gy = autoGym(ymd(Date.now()), sheets); if (gy) sheets.push(gy); }   // Dec 4: 🏃 Gym Time (PE)
   }   // Dec 1: ✏️ yesterday's misspelled words
   { const rl = autoRelearn(ymd(Date.now()), sheets); if (rl) sheets.push(rl); }
-  { const off = window.STUDY_FIXOFF ? STUDY_FIXOFF() : {}; for (let i = sheets.length - 1; i >= 0; i--) if (off[sheets[i].id]) sheets.splice(i, 1); }   // Dec 5: fix-ups a grown-up disabled on the Today page
+  { const off = window.STUDY_FIXOFF ? STUDY_FIXOFF() : {}; for (let i = sheets.length - 1; i >= 0; i--) if (STUDY_OFF(off, sheets[i].id)) sheets.splice(i, 1); }   // Dec 5: fix-ups a grown-up disabled on the Today page
   const fun = sheets.filter(a => FUN_TOOLS.includes(a.tool)); fun.forEach(a => sheets.splice(sheets.indexOf(a), 1));
   // Dec 3, 2026: school sheets the teacher marked OPTIONAL (data.optional): not part of his day, not locked, not counted, no brain break
   const optSchool = sheets.filter(a => a.data && a.data.optional); optSchool.forEach(a => sheets.splice(sheets.indexOf(a), 1));   // ⭐ Just for fun (Dec 1): not part of his day

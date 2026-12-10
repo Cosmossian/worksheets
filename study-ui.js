@@ -24,6 +24,10 @@ window.STUDY_TRYING = () => { try { return /[?&]try=1\b/.test(location.search) |
 window.STUDY_STOP4 = a => STUDY_PAST4() && !STUDY_TRYING() && !STUDY_ISSCHOOL(a);
 /* Dec 5, 2026 (Dylan: "a 'disable' toggle… if I toggle disable it goes off his screen"): fix-ups a grown-up turned off on the Today page.
    study state "fixoff" (localStorage study-fixoff) = { <item id>: when }. Ids carry their day (fixup-auto-2026-12-07), so it's per day. */
+/* Dec 10, 2026 (Dylan: "i want these auto disabled every day, ill enable it if i need to"): the fix-ups that add themselves
+   (✏️ Spelling Fix-Up fixup-auto-<day>, 🧠 Let's learn it again relearn-auto-<day>) start OFF every day; a grown-up's "Turn back on"
+   saves { on: true } for that day's id. Everything else is off only when it's in the list. */
+window.STUDY_OFF = (map, id) => { const e = (map || {})[id]; return /^(fixup|relearn)-auto-/.test(String(id || '')) ? !(e && e.on) : !!e; };
 window.STUDY_FIXOFF = () => { try { return JSON.parse(localStorage.getItem('study-fixoff') || '{}') || {}; } catch (e) { return {}; } };
 /* The Study: shared bits for every page (Nov 20, 2026, Dylan's Study revamp).
    Loaded by index.html, spell.html, do.html, fixup.html and chores.html, right after listen.js.

@@ -147,7 +147,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     </div>
   </div>
 </main>
-<script src="study-ui.js?v=22"></script>
+<script src="study-ui.js?v=23"></script>
 <script src="daysum.js?v=7"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -233,9 +233,9 @@ const overLine = r => { const T = (r.taps || []).filter(x => x.over && !x.blocke
 const KC_ORDER = [['question', 'letter', 'lines', 'sort', 'respond', 'compare', 'puppets', 'magazine', 'venn', 'seqorder'], ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton', 'make10', 'lenorder', 'measure'],
   ['spellq', 'sight', 'master', 'mtest', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'syllables', 'warmup'], ['weather', 'seasons', 'seacycle', 'quiz', 'raingauge', 'raindraw', 'relearn'], ['pledge'], [], ['gym'], ['steps']];
 function dayList(agenda) {
-  const ag = ((agenda && agenda.items) || []).filter(it => !OFF[it.id]), list = [...ag];
+  const ag = ((agenda && agenda.items) || []).filter(it => !STUDY_OFF(OFF, it.id)), list = [...ag];
   const sDay = a => a.day || (a.data && a.data.schoolDay) || '';
-  SHEETS.forEach(a => { if (!a || !a.id || OFF[a.id] || sDay(a) !== day || (a.data && a.data.optional) || a.optional || a.tool === 'puppets' || list.some(x => x.id === a.id)) return; list.push({ id: a.id, tool: a.tool, title: a.title }); });
+  SHEETS.forEach(a => { if (!a || !a.id || STUDY_OFF(OFF, a.id) || sDay(a) !== day || (a.data && a.data.optional) || a.optional || a.tool === 'puppets' || list.some(x => x.id === a.id)) return; list.push({ id: a.id, tool: a.tool, title: a.title }); });
   const full = it => SHEETS.find(x => x.id === it.id) || it;
   const stage = it => { const a = full(it), t = a.title || '';
     if (it.id === 'check') return 4; if (/^bookq:/.test(a.planned || '') || /^📚 Book quiz/.test(t)) return 7; if (/^(coins|clock)-auto-/.test(it.id) || a.dk) return 6;
@@ -409,7 +409,7 @@ function drawExtras(logs, agenda, monthRows) {
     : '<p class="empty">No graded work yet.</p>';
 
   // ⏰ what was left when it closed
-  const items = ((agenda && agenda.items) || []).filter(it => !OFF[it.id]);
+  const items = ((agenda && agenda.items) || []).filter(it => !STUDY_OFF(OFF, it.id));
   const done = it => it.id === 'check' ? dayRes.some(r => r.kind === 'check') : dayRes.some(r => (r.aid || r.cid) === it.id);
   const stopped = dayRes.filter(r => r.stopped4 || (r.extra && r.extra.stopped4));
   const past = !td || (window.STUDY_PAST4 && STUDY_PAST4());
@@ -437,10 +437,10 @@ function drawExtras(logs, agenda, monthRows) {
   const add = (id, title, sub) => { if (!list.some(x => x.id === id)) list.push({ id, title, sub }); };
   ((agenda && agenda.items) || []).filter(isFix).forEach(it => add(it.id, it.title || it.tool, 'On his day'));
   SHEETS.filter(a => isFix(a) && (a.day || ymd(a.at || 0)) === day).forEach(a => add(a.id, a.title, 'Added for today'));
-  add(`fixup-auto-${day}`, '✏️ Spelling Fix-Up', 'Adds itself when he has misspelled words to fix');
-  add(`relearn-auto-${day}`, '🧠 Let’s learn it again', 'Adds itself when he misses quiz questions');
+  add(`fixup-auto-${day}`, '✏️ Spelling Fix-Up', 'Off every day unless you turn it on (adds itself when he has misspelled words to fix)');
+  add(`relearn-auto-${day}`, '🧠 Let’s learn it again', 'Off every day unless you turn it on (adds itself when he misses quiz questions)');
   $('fixBox').innerHTML = `<p class="help" style="margin:0 0 6px">Disable takes it off his screen today (his iPad catches up within about a minute). Turn it back on any time today.</p>` + list.map(x => {
-    const fin = dayRes.find(r => (r.aid || r.cid) === x.id), off = !!OFF[x.id];
+    const fin = dayRes.find(r => (r.aid || r.cid) === x.id), off = STUDY_OFF(OFF, x.id);
     return `<div class="fx${off ? ' off' : ''}"><div class="bd"><b>${esc(x.title)}</b><p>${fin ? `✓ Done${fin.grade && fin.grade.letter ? `: ${esc(fin.grade.letter)} (${fin.grade.pct}%)` : ''}` : off ? 'Disabled: not on his screen' : esc(x.sub)}</p></div>${fin ? '' : `<button type="button" class="btn${off ? '' : ' on'}" data-fixoff="${esc(x.id)}">${off ? '↺ Turn back on' : '⛔ Disable'}</button>`}</div>`;
   }).join('');
 }
@@ -457,7 +457,8 @@ document.addEventListener('click', async e => {
   try {
     const { data: cur } = await client().from('study_state').select('data').eq('key', 'fixoff').maybeSingle();
     const next = { ...((cur && cur.data) || {}) }, id = b.dataset.fixoff, cut = Date.now() - 14 * 864e5;
-    if (next[id]) delete next[id]; else next[id] = { day, t: Date.now() };
+    if (/^(fixup|relearn)-auto-/.test(id)) { if (next[id] && next[id].on) delete next[id]; else next[id] = { day, t: Date.now(), on: true }; }   // Dec 10: these start off every day; on = turned back on
+    else if (next[id]) delete next[id]; else next[id] = { day, t: Date.now() };
     Object.keys(next).forEach(k => { if (!next[k] || (next[k].t || 0) < cut) delete next[k]; });   // keep two weeks
     const { error } = await client().from('study_state').upsert({ key: 'fixoff', data: next, updated_at: new Date().toISOString() });
     if (error) throw error;
