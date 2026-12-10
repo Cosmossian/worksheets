@@ -63,6 +63,20 @@ function S_quizParse(t) {
 /* Dec 9, 2026 (Dylan: he missed the Eagle on the Moon text-structure question, "some help… before the quiz… nothing long"): optional
    Learn It First cards, shown and read before the quiz. A plain line is a card ("**word**" = bold); a line with | is a practice tap
    (question | choice | choice | answer // why): a wrong tap says why and he tries again. Practice isn't graded (L_free). */
+// Dec 10, 2026 (Dylan: "I don't want him to memorize the answer… I want him to learn"): the school quiz's own questions
+function S_isSchoolQ(d, q) { const k = String(q || '').trim().toLowerCase(); return L_lines((d && d.schoolQ || []).join('\n')).some(s => s.toLowerCase() === k); }
+// the retake written with a school quiz: retake: { 'question': { teach: learn lines (cards + practice taps), warm: quiz lines (NEW questions on the same skill) } }
+// The lesson and warm-ups never give away the school question's answer.
+function S_retakeFor(q, answer) {
+  const k = String(q || '').trim().toLowerCase(), a = String(answer || '').trim().toLowerCase();
+  for (const sc of Object.values(LT.quiz.schools || {})) {
+    const c = sc.set(), r = c.retake && Object.entries(c.retake).find(([x]) => x.trim().toLowerCase() === k);
+    if (!r) continue;
+    const f = S_quizParse(c.questions).find(x => x.q.toLowerCase() === k); if (f && a && f.answer.toLowerCase() !== a) continue;
+    return { teach: S_learnParse(r[1].teach || ''), warm: S_quizParse(r[1].warm || '') };
+  }
+  return null;
+}
 function S_learnParse(t) {
   return String(t || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
     if (!l.includes('|')) return { card: l };
@@ -134,7 +148,22 @@ Object.assign(LT, {
         'Jupiter is the biggest planet. What does “biggest” mean? | the most big | a little big | the least big | the most big // Biggest means the most big. Jupiter is bigger than all the other planets.',
         'Which word means the most cold? | cold | colder | coldest | coldest // –est means the most. Coldest means the most cold.'
       ].join('\n') }) },
-      '2026-12-10': { note: 'For the school quiz “7.06 Check-In: The Eagle on the Moon (B)” (What happens first? The Eagle lands on the moon / Buzz and Neil put up an American flag / Neil Armstrong opens the hatch). Question 1 is the school’s question with its own choices (answer: The Eagle lands on the moon; it has to land before anyone can open the hatch or go outside); the other two are ours, from today’s Make Connections sheet.', set: () => ({ heading: 'The Eagle on the Moon Check-In Quiz (B)', schoolQ: 'What happens first?', questions: [
+      '2026-12-10': { note: 'For the school quiz “7.06 Check-In: The Eagle on the Moon (B)” (What happens first? The Eagle lands on the moon / Buzz and Neil put up an American flag / Neil Armstrong opens the hatch). Question 1 is the school’s question with its own choices (answer: The Eagle lands on the moon; it has to land before anyone can open the hatch or go outside); the other two are ours, from today’s Make Connections sheet.', set: () => ({ heading: 'The Eagle on the Moon Check-In Quiz (B)', schoolQ: 'What happens first?', retake: {   // Dec 10, 2:xx PM: he heard this answer (before the no-answer change), so the warm-ups ask about the whole order: last, and right after
+        'What happens first?': {
+          teach: [
+            'When a question asks **what happens first**, think: **what has to happen before the other things can happen?**',
+            'Getting ready to go outside: first you put on your **socks**, then your **shoes**, then you **go outside**. You can’t put on shoes before socks!',
+            'Mia wants some cereal. What happens first? | She eats the cereal. | She pours the cereal in a bowl. | She gets out a bowl. | She gets out a bowl. // She needs a bowl before she can pour cereal in it, and she has to pour it before she can eat it.',
+            'Sam builds a snowman. What happens first? | He puts on the hat. | He rolls a big snowball. | He adds a carrot nose. | He rolls a big snowball. // He needs the big snowball first. Then he can add the nose and the hat.',
+            'Now think about the Eagle on the Moon. Ask yourself: **what has to happen before the other things can happen?**'
+          ].join('\n'),
+          warm: [
+            'What happens last? | The Eagle lands on the moon. | Buzz and Neil put up an American flag. | Neil Armstrong opens the hatch. | Buzz and Neil put up an American flag. // They can only put up the flag after the Eagle lands and Neil opens the hatch, so they can go outside.',
+            'Which happens first? | The Eagle lands on the moon. | Neil steers the Eagle away from the rocks. | Neil Armstrong opens the hatch. | Neil steers the Eagle away from the rocks. // Neil had to steer away from the rocks to find a safe spot. Only then could the Eagle land, and after that Neil opened the hatch.',
+            'What happens right after the Eagle lands on the moon? | Buzz and Neil put up an American flag. | Neil Armstrong opens the hatch. | Neil and Buzz climb into the Eagle. | Neil Armstrong opens the hatch. // After the Eagle lands, Neil opens the hatch. Then they can go outside and put up the flag. They climbed into the Eagle way back at the start.'
+          ].join('\n')
+        }
+      }, questions: [
         'What happens first? | The Eagle lands on the moon. | Buzz and Neil put up an American flag. | Neil Armstrong opens the hatch. | The Eagle lands on the moon. // First the Eagle lands on the moon. Then Neil opens the hatch, and after that they go outside and put up the flag.',
         'What did Neil do when the Eagle was heading for the rocks? | He steered the ship away from the rocks. | He went back to Earth. | He took a nap. | He steered the ship away from the rocks. // Neil took charge and steered the Eagle away from the rocks.',
         'Why did Neil have to hurry? | The Eagle was running out of fuel. | It was getting dark. | Buzz was hungry. | The Eagle was running out of fuel. // The Eagle was running out of fuel, so Neil had to find a safe spot to land fast.'
@@ -392,8 +421,8 @@ LT.quiz.run = () => {
         $('io').innerHTML = `<div class="ls-choices${choices.length <= 3 && choices.every(c => c.length < 24) ? ' row2' : ''}" id="ch">${choices.map((c, j) => { const p = S_choicePic(c); return `<button data-c="${j}"><span class="s-chsnd" data-s="${j}" title="Hear it">🔊</span>${p ? `<span class="s-cp">${S_art(p, 64)}</span>` : ''}${L_esc(c)}</button>`; }).join('')}</div>`;
         $('ch').onclick = e => { const hs = e.target.closest('.s-chsnd'); if (hs) { say(choices[+hs.dataset.s], 0.9); return; } const b = e.target.closest('[data-c]'); if (!b) return; $('ch').onclick = null; rr({ b, c: choices[+b.dataset.c] }); };
       });
-      const ok = first.c === q.answer;
-      if (d.moon && !ok) {   // Dec 2 moon fun: show his pick next to the moon, then he tries again (stars = first try only)
+      const ok = first.c === q.answer, hide = !ok && S_isSchoolQ(d, q.q);   // Dec 10 (Dylan): a missed school question never shows the answer; the retake teaches the skill instead
+      if (d.moon && !ok && !hide) {   // Dec 2 moon fun: show his pick next to the moon, then he tries again (stars = first try only)
         first.b.classList.add('wrong'); first.b.disabled = true;
         const ap0 = S_choicePic(q.answer), tgt = ['crescent', 'halfmoon', 'fullmoon', 'newmoon'].includes(ap0) ? ap0 : 'crescent';   // Dec 3: compare with the answer's moon
         const pk = S_choicePic(first.c), cmp = `<div class="s-mcmp"><span class="s-roll">${S_art(tgt, 90)}</span><b>≠</b><span class="s-roll">${pk ? S_art(pk, 90) : ''}</span></div>`;
@@ -402,13 +431,19 @@ LT.quiz.run = () => {
         await new Promise(rr => { $('ch').onclick = e => { const hs = e.target.closest('.s-chsnd'); if (hs) { say(choices[+hs.dataset.s], 0.9); return; } const b = e.target.closest('[data-c]'); if (!b || b.disabled) return; const c = choices[+b.dataset.c]; if (c === q.answer) { $('ch').onclick = null; rr(); } else { b.classList.add('wrong'); b.disabled = true; say('Not that one. Try again!', 0.9); } }; });
         app.querySelector('.s-mcmp')?.remove();
       }
+      if (hide) {   // no green, no red, no why: he only learns it was not right
+        $('ch').querySelectorAll('button').forEach(x => { x.disabled = true; });
+        setMsg('Not this time. You’ll get to try this one again later. 💪', 'try');
+        fb('Not this time. You will get to try this one again later.', 0.9);
+      } else {
       $('ch').querySelectorAll('button').forEach(x => { x.disabled = true; if (choices[+x.dataset.c] === q.answer) x.classList.add('right'); });
       if (!ok) first.b.classList.add('wrong'); else stars++;
       if (d.moon) { const ap = S_choicePic(q.answer); $('io').insertAdjacentHTML('afterbegin', `<div class="s-mcmp s-yay">${/crescent/i.test(q.q) && ap === 'banana' ? `<span class="s-morph"><span>${S_art('crescent', 96)}</span><span>${S_art('banana', 96)}</span></span>` : ap ? S_art(ap, 96) : ''}</div>`); confetti(); }
       setMsg(ok ? 'Yes! You got it! ⭐' : d.moon ? `You found it: ${q.answer}! 🌙` : `The answer is: ${q.answer}.`, ok || d.moon ? 'good' : 'try');
       if (q.why) $('io').insertAdjacentHTML('beforeend', `<div class="s-why">💡 ${L_esc(q.why)}</div>`);
       fb((ok ? 'Yes! ' : d.moon ? `You found it! ${q.answer}! ` : `The answer is ${q.answer}. `) + (q.why || ''), 0.9);
-      mark('Quiz', q.q, ok, first.c, q.answer, null, { text: q.q, why: q.why, choices: q.choices, choiceHtml: Object.fromEntries(q.choices.map(c => [c, S_choicePic(c) ? S_art(S_choicePic(c), 60) : ''])) }, [first.c]);
+      }
+      mark('Quiz', q.q, ok, first.c, q.answer, null, { text: q.q, why: q.why, ...(hide ? { noReveal: true } : {}), choices: q.choices, choiceHtml: Object.fromEntries(q.choices.map(c => [c, S_choicePic(c) ? S_art(S_choicePic(c), 60) : ''])) }, [first.c]);
       $('io').insertAdjacentHTML('beforeend', `<div class="row acts"><button class="btn big primary" id="nx">${i < d.qs.length - 1 ? 'Next question →' : 'See my stars →'}</button></div>`);
       await new Promise(rr => { $('nx').onclick = rr; });
       res();
@@ -623,8 +658,59 @@ if (L_IN_DO) { const st = document.createElement('style'); st.textContent = `
 LT.relearn.run = () => {
   const d = SD, QS = (d.qs || []).map(q => { const f = !q.why || !q.choices ? S_whyFor(q.q) : null; return { ...q, why: q.why || (f && f.why) || '', choices: q.choices && q.choices.length ? q.choices : (f ? f.choices : [q.answer]) }; });
   const pic = (c, s = 56) => { const p = S_choicePic(c); return p ? S_art(p, s) : ''; };
+  QS.forEach(q => { if (q.school) q.rt = S_retakeFor(q.q, q.answer); });
+  const plain = t => String(t).replace(/\*\*/g, ''), rich = t => L_esc(t).replace(/\*\*(.+?)\*\*/g, '<b style="color:#FDE68A">$1</b>');
+  /* Dec 10, 2026: a school question. No "you picked", no answer: a lesson on the skill with new examples, then a NEW warm-up question he
+     has to get right on the first try (a miss = the why for that one, then another new one), then the school question (Check It). */
+  const schoolLearn = async (q, i) => {
+    const rt = q.rt || { teach: [], warm: [] };
+    const teach = rt.teach.length ? rt.teach : [{ card: 'Let’s look at this question again. This time, listen to the question and **every** answer before you tap. Think about it first!' }];
+    for (let k = 0; k < teach.length; k++) {
+      const c = teach[k];
+      if (c.card) {
+        app.innerHTML = L_exactTag() + head('Learn it 💡') + L_count(k, teach.length, 'Step') + `<div class="s-card s-passage" style="font-size:28px">${rich(c.card)}</div><div class="message" id="msg"></div><div class="row acts"><button class="btn" id="hearL">${SPK}Hear it again</button><button class="btn big primary" id="lnx" disabled>Got it →</button></div>`;
+        const h = () => say(plain(c.card), 0.9); $('hearL').onclick = () => { if (canTalk) speechSynthesis.cancel(); h(); };
+        await Promise.race([h(), wait(12000)]); $('lnx').disabled = false;
+        await new Promise(rr => { $('lnx').onclick = rr; }); if (canTalk) speechSynthesis.cancel();
+        mark('Learn the Skill', plain(c.card).slice(0, 90), true, '', '', null, { text: plain(c.card) }, ['read it']); L_free();
+        continue;
+      }
+      app.innerHTML = L_exactTag() + head('Practice 🧠') + L_count(k, teach.length, 'Step') + `<div class="s-card s-passage">${rich(c.q)}</div><button class="btn" id="hearQ">${SPK}Hear it</button><div class="message" id="msg"></div><div id="io"></div>`;
+      const choices = L_shuf(c.choices), sq = () => say(plain(c.q) + ' ' + c.choices.join(', or '), 0.9); $('hearQ').onclick = sq; sq();
+      $('io').innerHTML = `<div class="ls-choices row2" id="ch">${choices.map((x, j) => `<button data-c="${j}"><span class="s-chsnd" data-s="${j}" title="Hear it">🔊</span>${L_esc(x)}</button>`).join('')}</div>`;
+      const picks = [];
+      await new Promise(rr => { $('ch').onclick = e => { const hs = e.target.closest('.s-chsnd'); if (hs) { say(choices[+hs.dataset.s], 0.9); return; } const b = e.target.closest('[data-c]'); if (!b || b.disabled) return; const x = choices[+b.dataset.c]; picks.push(x);
+        if (x === c.answer) { $('ch').onclick = null; b.classList.add('right'); rr(); } else { b.classList.add('wrong'); b.disabled = true; const m = `Not that one. ${c.why || ''} Try again!`; setMsg(m, 'try'); say(m, 0.9); } }; });
+      const a0 = c.answer.replace(/[.!?]$/, ''); setMsg(`Yes! ${a0}! ⭐`, 'good'); fb(`Yes! ${a0}! ` + (c.why || ''), 0.9);
+      if (c.why) $('io').insertAdjacentHTML('beforeend', `<div class="s-why">💡 ${L_esc(c.why)}</div>`);
+      mark('Learn the Skill', `Practice: ${plain(c.q)}`, picks.length === 1, picks[0], c.answer, null, { text: plain(c.q), why: c.why, choices: c.choices }, picks); L_free();
+      $('io').insertAdjacentHTML('beforeend', `<div class="row acts"><button class="btn big primary" id="lnx">Next →</button></div>`);
+      await new Promise(rr => { $('lnx').onclick = rr; });
+    }
+    // Warm-up: new questions on the same skill, each asked once (one he was told the answer to never comes back). Graded first try.
+    // He moves on to the real question after one right on the first try, or when the new questions run out.
+    const pool = L_shuf(rt.warm || []);
+    for (let n = 0; n < pool.length; n++) {
+      const w = pool[n], choices = L_shuf(w.choices);
+      app.innerHTML = L_exactTag() + head(L_esc(w.q)) + `<div class="s-card" style="text-align:center"><b>Warm-up ${n + 1}</b> · a new question to show you know how</div>${w.passage ? `<div class="s-card s-passage">${L_esc(w.passage)}</div>` : ''}<button class="btn" id="hearQ">${SPK}Hear the question</button><div class="message" id="msg"></div><div id="io"></div>`;
+      const sq = () => say(w.q + ' ' + w.choices.join(', or '), 0.9); $('hearQ').onclick = sq; sq();
+      $('io').innerHTML = `<div class="ls-choices${choices.length <= 3 && choices.every(c => c.length < 24) ? ' row2' : ''}" id="ch">${choices.map((c, j) => `<button data-c="${j}"><span class="s-chsnd" data-s="${j}" title="Hear it">🔊</span>${L_esc(c)}</button>`).join('')}</div>`;
+      const first = await new Promise(rr => { $('ch').onclick = e => { const hs = e.target.closest('.s-chsnd'); if (hs) { say(choices[+hs.dataset.s], 0.9); return; } const b = e.target.closest('[data-c]'); if (!b) return; $('ch').onclick = null; rr({ b, c: choices[+b.dataset.c] }); }; });
+      const ok = first.c === w.answer;
+      $('ch').querySelectorAll('button').forEach(x => { x.disabled = true; if (choices[+x.dataset.c] === w.answer) x.classList.add('right'); });
+      if (!ok) first.b.classList.add('wrong'); else confetti();
+      setMsg(ok ? 'Yes! You got it on the first try! ⭐ Now the real question.' : `Not that one. The answer is: ${w.answer.replace(/[.!?]$/, '')}.${n < pool.length - 1 ? ' Let’s try another one!' : ''}`, ok ? 'good' : 'try');
+      if (w.why) $('io').insertAdjacentHTML('beforeend', `<div class="s-why">💡 ${L_esc(w.why)}</div>`);
+      fb((ok ? 'Yes! ' : `The answer is ${w.answer.replace(/[.!?]$/, '')}. `) + (w.why || ''), 0.9);
+      mark('Warm-Up', w.q, ok, first.c, w.answer, null, { text: w.q, why: w.why, choices: w.choices, warmFor: q.q }, [first.c]);
+      $('io').insertAdjacentHTML('beforeend', `<div class="row acts"><button class="btn big primary" id="nx">${ok || n === pool.length - 1 ? 'Next →' : 'Try another one →'}</button></div>`);
+      await new Promise(rr => { $('nx').onclick = rr; });
+      if (ok) break;
+    }
+  };
   const learn = async () => {
     await each(QS.length, i => new Promise(async done => {
+      if (QS[i].school) { await schoolLearn(QS[i], i); return done(); }
       const askWhy = S_whyPick(QS[i]);
       if (askWhy) {   // first find out why he picked it (Nov 13, Dylan: he picked the same wrong answer twice)
         const q0 = QS[i];
@@ -841,13 +927,23 @@ LT.relearn.run = () => {
       $('io').innerHTML = `<div class="ls-choices${choices.length <= 3 && choices.every(c => c.length < 24) ? ' row2' : ''}" id="ch">${choices.map((c, j) => `<button data-c="${j}">${pic(c, 64) ? `<span class="s-cp">${pic(c, 64)}</span>` : ''}${L_esc(c)}</button>`).join('')}</div>`;
       const first = await new Promise(rr => { $('ch').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; $('ch').onclick = null; rr({ b, c: choices[+b.dataset.c] }); }; });
       const ok = first.c === q.answer;
+      if (q.school && !ok && !(q.tries >= 1)) {   // Dec 10: a school question missed on its first retake: still no answer; it comes back next school day
+        $('ch').querySelectorAll('button').forEach(x => { x.disabled = true; });
+        setMsg('Not yet. We’ll learn more and try this one again on your next school day. 💪', 'try');
+        fb('Not yet. We will try this one again on your next school day.', 0.9);
+        mark('Check It', q.q, false, first.c, q.answer, null, { text: q.q, why: q.why, choices: q.choices, v: 2, noReveal: true }, [first.c]);
+        $('io').insertAdjacentHTML('beforeend', `<div class="row acts"><button class="btn big primary" id="nx">${i < QS.length - 1 ? 'Next question →' : 'All done →'}</button></div>`);
+        await new Promise(rr => { $('nx').onclick = rr; });
+        return res();
+      }
+      const flag = q.school && !ok;   // second retake miss: show the answer with the why, and flag it for a grown-up
       $('ch').querySelectorAll('button').forEach(x => { x.disabled = true; if (choices[+x.dataset.c] === q.answer) x.classList.add('right'); });
       if (!ok) first.b.classList.add('wrong');
-      setMsg(ok ? 'Yes! You remembered! ⭐' : `The answer is: ${q.answer.replace(/[.!?]$/, '')}. We’ll practice it again next time.`, ok ? 'good' : 'try');
+      setMsg(ok ? (q.school ? 'Yes! You got it! ⭐' : 'Yes! You remembered! ⭐') : flag ? `The answer is: ${q.answer.replace(/[.!?]$/, '')}. Let’s go over this one with a grown-up.` : `The answer is: ${q.answer.replace(/[.!?]$/, '')}. We’ll practice it again next time.`, ok ? 'good' : 'try');
       if (!ok && q.why) $('io').insertAdjacentHTML('beforeend', `<div class="s-why">💡 ${L_esc(q.why)}</div>`);
       if (ok) confetti();
-      fb(ok ? 'Yes! You remembered!' : `The answer is ${q.answer.replace(/[.!?]$/, '')}. ${q.why || ''} We’ll practice it again next time.`, 0.9);
-      mark('Check It', q.q, ok, first.c, q.answer, null, { text: q.q, why: q.why, choices: q.choices, choiceHtml: Object.fromEntries(q.choices.map(c => [c, pic(c, 60)])) }, [first.c]);
+      fb(ok ? (q.school ? 'Yes! You got it!' : 'Yes! You remembered!') : `The answer is ${q.answer.replace(/[.!?]$/, '')}. ${q.why || ''} ${flag ? 'Let’s go over this one with a grown-up.' : 'We’ll practice it again next time.'}`, 0.9);
+      mark('Check It', q.q, ok, first.c, q.answer, null, { text: q.q, why: q.why, choices: q.choices, ...(q.school ? { v: 2 } : {}), ...(flag ? { flag: true } : {}), choiceHtml: Object.fromEntries(q.choices.map(c => [c, pic(c, 60)])) }, [first.c]);
       $('io').insertAdjacentHTML('beforeend', `<div class="row acts"><button class="btn big primary" id="nx">${i < QS.length - 1 ? 'Next question →' : 'All done →'}</button></div>`);
       await new Promise(rr => { $('nx').onclick = rr; });
       res();
@@ -857,5 +953,6 @@ LT.relearn.run = () => {
   PARTS = [{ name: 'Learn It', run: learn }];
   if (QS.some(q => S_demosFor(q).length)) PARTS.push({ name: 'Show Me', run: showMe });
   PARTS.push({ name: 'Check It', run: check });
+  if (QS.length && QS.every(q => q.school)) return { intro: `Extra help! Let’s get ready to try ${QS.length === 1 ? 'a quiz question' : `${QS.length} quiz questions`} again. First a little lesson, then a warm-up, then the real question.` };
   return { intro: `Extra help! Let’s learn ${QS.length === 1 ? 'a quiz question' : `${QS.length} quiz questions`} again. First you’ll learn the answer${QS.some(q => S_demosFor(q).some(x => x !== 'clara')) ? ', then you’ll show it with the Earth and the sun' : QS.some(q => S_demosFor(q).includes('clara')) ? ', then you’ll play some games about it' : ''}, then you’ll answer it again.` };
 };

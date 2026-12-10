@@ -3024,7 +3024,10 @@ function answerRow2(r, school) {
   const gotLater = !r.ok && picks.some(isRight);
   const verdict = r.ok ? '<div class="a2v g">✓ Right the first time</div>' : `<div class="a2v b">✗ Wrong the first time${gotLater ? ` · got it on the ${ordN[picks.findIndex(isRight)] || 'next'} try` : ''}</div>`;
   const img = r.shown && r.shown.img ? `<div class="traces"><figure><img src="${r.shown.img}" alt="What he wrote"><figcaption>written by hand</figcaption></figure></div>` : '';
-  return `<div class="ans2 ${r.ok ? 'ok' : 'no'}${school ? ' sch' : ''}"><div class="a2q">${tag}<span class="pt">${esc(r.part)}</span>${at}</div><div class="a2text">${esc(q)}</div>${choices}${tries}${img}${verdict}${!r.ok && r.answer ? `<div class="a2right">Right answer: <b>${esc(r.answer)}</b></div>` : ''}</div>`;
+  const sh = r.shown || {}, note = sh.flag ? '<div class="a2v b">🚩 Missed it again after the extra help. It showed him the answer now. Please go over this one with him.</div>'
+    : sh.noReveal ? `<div class="a2v" style="color:var(--muted)">🙈 He was not shown the answer${r.part === 'Check It' ? ' · it comes back on his next school day' : ' · he gets a retake in 🛠️ Extra help'}</div>`
+    : sh.warmFor ? `<div class="a2v" style="color:var(--muted)">Warm-up for: ${esc(sh.warmFor)}</div>` : '';   // Dec 10: school questions don't show him the answer
+  return `<div class="ans2 ${r.ok ? 'ok' : 'no'}${school ? ' sch' : ''}"><div class="a2q">${tag}<span class="pt">${esc(r.part)}</span>${at}</div><div class="a2text">${esc(q)}</div>${choices}${tries}${img}${verdict}${!r.ok && r.answer ? `<div class="a2right">Right answer: <b>${esc(r.answer)}</b></div>` : ''}${note}</div>`;
 }
 /* 🕒 Every tap, in order (Nov 20, 2026, Dylan: "I want to see literally what he picked and when he picked it. (ie first second third
    fourth etc etc)"). Each result saved since then carries `taps` (study-ui.js): the time, the part and question he was on, what he
@@ -3967,19 +3970,37 @@ function autoFixit(ds, assigned) {
 const RELEARN_TITLE = '🧠 Let’s learn it again';
 function autoRelearn(ds, assigned) {
   if (assigned.some(a => a.tool === 'relearn')) return null;
-  const log = withToday('sheet-log', store('sheet-log') || []).filter(r => ymd(r.t) === ds), fixes = log.filter(r => r.tool === 'relearn'), miss = new Map();
-  const qsOf = aid => ((((store('study-sheets') || {}).list || []).find(a => a.id === aid) || {}).data || {}).qs || [];
-  log.filter(r => r.tool === 'quiz' && !/^📚 Book quiz/.test(r.title || '') && !/^book-/.test(r.aid || '')).sort((a, b) => a.t - b.t).forEach(r => (r.items || []).forEach(it => {   // Dec 8: not 📚 book quizzes (re-reading the book is the fix)
+  /* Dec 10, 2026 (Dylan: he memorizes answers; a missed school question gets redone at least once). School quiz questions: the quiz no
+     longer shows their answer. The retake comes the same day. If he misses the retake, it comes back on his next school day (not the
+     same day). A second retake miss shows the answer and flags it, and it's done. Their Check It tries from before today's change
+     (no shown.v) don't count, since that retake showed the answer first. Other quiz questions work as before (same day only). */
+  const back = n => { const x = new Date(ds + 'T12:00:00'); x.setDate(x.getDate() - n); return ymd(x); }, from = back(10);
+  const all = withToday('sheet-log', store('sheet-log') || []).filter(r => { const y = ymd(r.t); return y >= from && y <= ds; });
+  const fixes = all.filter(r => r.tool === 'relearn'), miss = new Map();
+  const sheetOf = aid => (((store('study-sheets') || {}).list || []).find(a => a.id === aid) || {}).data || {};
+  all.filter(r => r.tool === 'quiz' && !/^📚 Book quiz/.test(r.title || '') && !/^book-/.test(r.aid || '')).sort((a, b) => a.t - b.t).forEach(r => (r.items || []).forEach(it => {   // Dec 8: not 📚 book quizzes (re-reading the book is the fix)
     if (it.part !== 'Quiz' || it.ok || !it.answer) return;
-    const sh = it.shown || {}, src = qsOf(r.aid).find(x => x.q === it.label) || {}, choices = sh.choices || src.choices || [];
-    miss.set(it.label, { q: it.label, choices, answer: it.answer, why: sh.why || src.why || '', his: it.typed || '', t: r.t });
+    const sd = sheetOf(r.aid), school = !!it.school || (sd.schoolQ || []).includes(it.label);
+    if (!school && ymd(r.t) !== ds) return;
+    const sh = it.shown || {}, src = (sd.qs || []).find(x => x.q === it.label) || {}, choices = sh.choices || src.choices || [];
+    miss.set(it.label + '\u0001' + it.answer, { q: it.label, choices, answer: it.answer, why: sh.why || src.why || '', his: it.typed || '', t: r.t, ...(school ? { school: true } : {}) });
   }));
-  const fixedAfter = (q, t) => { const tries = fixes.filter(f => f.t > t).sort((a, b) => a.t - b.t).flatMap(f => (f.items || []).filter(x => x.part === 'Check It' && x.label === q)); return tries.length > 0 && !!tries.at(-1).ok; };
-  const pending = [...miss.values()].filter(m => !fixedAfter(m.q, m.t)).map(({ t, ...q }) => q);
-  const last = fixes.filter(f => String(f.aid || '').startsWith('relearn-auto-')).sort((a, b) => b.t - a.t)[0];
-  if (!pending.length && !last) return null;
+  const triesAfter = m => fixes.filter(f => f.t > m.t).sort((a, b) => a.t - b.t).flatMap(f => (f.items || []).filter(x => x.part === 'Check It' && x.label === m.q && (!x.answer || x.answer === m.answer) && (!m.school || (x.shown || {}).v === 2)).map(x => ({ ...x, t: f.t })));
+  const pending = [];
+  [...miss.values()].forEach(m => {
+    const tries = triesAfter(m);
+    if (tries.some(x => x.ok)) return;
+    if (!m.school) { if (!tries.length || !tries.at(-1).ok) pending.push(m); return; }
+    if (tries.length >= 2) return;   // missed twice after help: the answer was shown and you were flagged
+    if (tries.length === 1 && ymd(tries[0].t) === ds) return;   // missed the retake today: back on his next school day
+    pending.push({ ...m, tries: tries.length });
+  });
+  const qs = pending.map(({ t, ...q }) => q);
+  const last = fixes.filter(f => String(f.aid || '').startsWith('relearn-auto-') && ymd(f.t) === ds).sort((a, b) => b.t - a.t)[0];
+  if (!qs.length && !last) return null;
   const prev = store('study-relearn-auto'), id = `relearn-auto-${ds}`;
-  const A = { id, tool: 'relearn', title: RELEARN_TITLE, day: ds, at: Date.now(), auto: true, pending: pending.length, data: { qs: pending.length ? pending : (prev && prev.id === id ? prev.data.qs : []) } };
+  const A = { id, tool: 'relearn', title: RELEARN_TITLE, day: ds, at: Date.now(), auto: true, pending: qs.length, data: { qs: qs.length ? qs : (prev && prev.id === id ? prev.data.qs : []) } };
+  const sq = A.data.qs.filter(q => q.school).map(q => q.q); if (sq.length) A.data.schoolQ = sq;
   if (!A.data.qs.length) return null;
   store('study-relearn-auto', A);
   return A;
