@@ -115,6 +115,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
   <p class="err" id="loadErr" hidden></p>
   <a class="picnote" id="picNote" href="reading.html" hidden></a>
   <div class="tiles" id="tiles"></div>
+  <section class="card" id="ytCard" hidden><h3>📺 YouTube time</h3><div id="ytBox"></div></section>
   <section class="card" id="spanCard"><h3>🕘 Start &amp; finish</h3><div id="spanBox"><p class="empty">Loading…</p></div></section>
   <section class="card msgcard" id="pauseCard"><h3>⏸️ Pause his work</h3><div class="mbox">
     <p class="hint">For lunch or anything else. Every screen on his iPad is covered with “Your work is paused” within a few seconds, and nothing counts as stuck. When you resume, he picks up right where he left off.</p>
@@ -148,7 +149,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
   </div>
 </main>
 <script src="study-ui.js?v=23"></script>
-<script src="daysum.js?v=7"></script>
+<script src="daysum.js?v=8"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -181,7 +182,7 @@ async function loadDay() {
   $('nextDay').disabled = day >= ymd(Date.now());
   try {
     let [{ data: logs, error }, { data: dayRow }, { data: state }, { data: monthRows }, { data: lookRows }] = await Promise.all([
-      client().from('study_log').select('key,kind,t,data').in('kind', ['sheet', 'fixup', 'check', 'bug', 'help', 'bookpic']).gte('t', from.toISOString()).lt('t', to.toISOString()).order('t'),
+      client().from('study_log').select('key,kind,t,data').in('kind', ['sheet', 'fixup', 'check', 'bug', 'help', 'bookpic', 'ytloss', 'msg']).gte('t', from.toISOString()).lt('t', to.toISOString()).order('t'),
       client().from('study_log').select('data').eq('key', 'day:' + day).maybeSingle(),
       client().from('study_state').select('key,data').in('key', ['points', 'ui', 'sightbank', 'sheets', 'fixoff', 'open4', 'profile', 'reading', 'rmsheets']),
       // Dec 5: this month's results (just the parts the grades need) for the month column
@@ -200,6 +201,7 @@ async function loadDay() {
     LOOK_TS = (lookRows || []).map(r => new Date(r.t).getTime());
     draw(logs || [], (dayRow && dayRow.data) || null, S);
     try { drawExtras(logs || [], (dayRow && dayRow.data) || null, monthRows || []); } catch (x) { console.warn('extras', x); }
+    try { drawYt(logs || []); } catch (x) { console.warn('yt', x); }
   } catch (e) { $('loadErr').hidden = false; $('loadErr').textContent = 'Couldn’t reach the Study database right now. Try ↻ Refresh.'; console.warn(e); }
 }
 let drawnDay = '';
@@ -306,6 +308,35 @@ function draw(logs, agenda, S) {
   try { drawSpan({ items, sheets, fixups, checks, help: [...hb.values()] }); } catch (x) { console.warn('span', x); }
 }
 let LOOK_TS = [];
+/* Dec 10, 2026 (Dylan: "If his rushing for the day gets to 25%… he has lost 15 minutes of youtube time… 50% - 30 minutes, and so on…
+   I need this also told to me on the website so we can follow through"): 📺 YouTube time card. His iPad (msg.js ytCheck) saves each
+   level once (study_log kind 'ytloss') and tells him out loud; this shows what he lost today, when, whether he saw it, and what he
+   has left of his 1 hour. ↩️ Give it back marks a loss undone (it stays saved so his iPad never takes it again that day). */
+const YT_FROM = '2026-12-11', YT_MAX = 60;
+let YT_ROWS = [];
+function ytLost(logs) {
+  const L = logs.filter(r => r.kind === 'ytloss').map(r => ({ ...r.data, _key: r.key })).sort((a, b) => a.level - b.level);
+  const live = L.filter(x => !x.undone);
+  return { all: L, live, mins: Math.min(YT_MAX, live.length * 15) };
+}
+window.YT_LOST = ytLost;
+function drawYt(logs) {
+  const card = $('ytCard'); if (day < YT_FROM) { card.hidden = true; return; } card.hidden = false;
+  const Y = ytLost(logs); YT_ROWS = Y.all;
+  const msgs = new Map(logs.filter(r => r.kind === 'msg' && r.data).map(r => [r.data.id, r.data]));
+  const left = Math.max(0, YT_MAX - Y.mins);
+  const groups = new Map(); Y.all.forEach(x => { if (!groups.has(x.msgId)) groups.set(x.msgId, []); groups.get(x.msgId).push(x); });
+  const rows = [...groups.values()].map(G => { const top = G[G.length - 1], m = msgs.get(top.msgId), off = G.every(x => x.undone);
+    return `<div class="row"><span class="tm">${new Date(top.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span><div class="bd"><b style="${off ? 'text-decoration:line-through;opacity:.6' : 'color:var(--bad)'}">−${G.length * 15} min</b> · rushing hit ${top.pct}% (${top.over} of ${top.taps} taps)${m ? `<small style="display:block">🤖 “${esc(m.text)}”</small>` : ''}${off ? '<small style="display:block">↩️ You gave it back</small>' : ''}</div>
+      <span class="st ${m && m.seen ? 'ok' : 'dim'}">${m && m.seen ? `✓ He saw it ${new Date(m.seen).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : m ? '⏳ Not seen yet' : ''}</span>${off ? '' : ` <button type="button" class="btn" data-ytback="${esc(top.msgId)}" title="Undo this loss (he won't lose it again today)">↩️ Give it back</button>`}</div>`; }).join('');
+  card.style.borderColor = Y.mins ? 'var(--bad)' : '';
+  $('ytBox').innerHTML = `<div style="padding:12px 16px"><div style="font:700 26px Fredoka,sans-serif;color:var(--${Y.mins ? 'bad' : 'good'})">${Y.mins ? (left ? `He lost ${Y.mins} min → he gets ${left} min of YouTube ${day === ymd(Date.now()) ? 'today' : 'that day'}` : 'He lost ALL of his YouTube time') : 'No YouTube time lost'}</div>
+    <p class="help" style="margin:6px 0 0">Every 25% of 🏃 Rushing = 15 min off his 1 hour (25% → 15, 50% → 30, 75% → 45, 100% → all). Counts once he has 20 taps. Once lost, it stays lost that day. His iPad tells him right away.</p></div>${rows}`;
+}
+$('ytBox').onclick = async e => { const b = e.target.closest('[data-ytback]'); if (!b) return;
+  if (!confirm('Give this YouTube time back? His iPad won’t take it again today.')) return; b.disabled = true;
+  try { const rs = YT_ROWS.filter(x => x.msgId === b.dataset.ytback).map(x => { const { _key, ...d } = x; return { key: _key, kind: 'ytloss', t: new Date(d.t).toISOString(), data: { ...d, undone: Date.now() } }; });
+    const r = await client().from('study_log').upsert(rs); if (r.error) throw r.error; loadDay(); } catch (x) { alert('Couldn’t save. Try again.'); b.disabled = false; } };
 /* Dec 8, 2026 (Dylan: "tells me when he started his day and when he finished his last assignment so he concluded his day"):
    Started = his first tap of the day on any assignment (every saved result keeps its taps with the time; also Look & Listen, Gym Time,
    breaks). Finished = when the LAST thing on his day got done the first time (a redo later doesn't move it). Took = the time between,

@@ -155,6 +155,45 @@
       document.body.prepend(bar); }
     bar.innerHTML = `📸 Your child added a book${n > 1 ? ` (${n} pictures)` : ''}! Tap to add his star →<small>Type the book’s name and tap Add ⭐, or Done (no star).</small>`;
   }
+  /* Dec 10, 2026 (Dylan: "If his rushing for the day gets to 25% I need an announcement made to him that he has lost 15 minutes of
+     youtube time. (He's been warned about the rushing so he doesn't need a warning) if he gets 50% - 30 minutes, and so on… I need this
+     also told to me on the website… and put on the daily summary"):
+     📺 YouTube loss. On his login, about once a minute, his iPad works out today's 🏃 Rushing exactly like the Today page (every saved
+     try today: sheet / fixup / check results, not testing, not removed; taps marked over ÷ taps not blocked). Every 25% = 15 min of his
+     1 hour gone (25% → 15, 50% → 30, 75% → 45, 100% → 60). Only once he has 20+ taps today (so 1 rushed tap out of 3 can't do it).
+     A level, once reached, stays lost for the day even if the % comes back down.
+     Each level saved once as study_log kind 'ytloss', key ytloss:<day>:<level>, data { day, level, mins (total lost), pct, over, taps, t,
+     msgId, undone? }. A grown-up's ↩️ Give it back sets undone (the row stays, so it never fires again that day).
+     The announcement is a normal 🤖 message (kind 'msg', bot) so it pops up the same way, reads out loud and shows "Seen" on the Today page. */
+  const YT = { from: '2026-12-11', step: 25, per: 15, max: 60, minTaps: 20 };
+  const ymdL = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  let ytAt = 0;
+  async function ytCheck(c) {
+    if (Date.now() - ytAt < 55000) return; ytAt = Date.now();
+    const day = ymdL(Date.now()); if (day < YT.from) return;
+    try { if (window.parent !== window || (window.STUDY_TRYING && STUDY_TRYING())) return; } catch (e) { }
+    const from = new Date(day + 'T00:00:00'), to = new Date(from); to.setDate(to.getDate() + 1);
+    const [{ data: rows, error }, { data: rm }, { data: had, error: e2 }] = await Promise.all([
+      c.from('study_log').select('kind,id:data->>id,testing:data->testing,taps:data->taps').in('kind', ['sheet', 'fixup', 'check']).gte('t', from.toISOString()).lt('t', to.toISOString()),
+      c.from('study_state').select('data').eq('key', 'rmsheets').maybeSingle(),
+      c.from('study_log').select('key').eq('kind', 'ytloss').gte('t', from.toISOString()).lt('t', to.toISOString())]);
+    if (error || e2) return;
+    const RM = new Set((rm && rm.data && rm.data.ids) || []);
+    let over = 0, taps = 0;
+    (rows || []).forEach(r => { if (r.testing || (r.kind === 'sheet' && RM.has(r.id))) return; const T = (Array.isArray(r.taps) ? r.taps : []).filter(x => x && !x.blocked); over += T.filter(x => x.over).length; taps += T.length; });
+    if (taps < YT.minTaps) return;
+    const pct = Math.round(100 * over / taps), level = Math.min(Math.floor(pct / YT.step), YT.max / YT.per);
+    const done = new Set((had || []).map(r => +String(r.key).split(':').pop()));
+    const todo = []; for (let L = 1; L <= level; L++) if (!done.has(L)) todo.push(L);
+    if (!todo.length) return;
+    const top = Math.max(...todo), mins = top * YT.per, more = todo.length * YT.per, t = Date.now(), id = 'yt' + t.toString(36);
+    const text = mins >= YT.max ? `You are still rushing. You did not wait for the iPad to finish talking. You lost all of your YouTube time today.`
+      : top === todo.length ? `You are rushing. You did not wait for the iPad to finish talking. You lost ${mins} minutes of YouTube time today.`
+      : `You are still rushing. You did not wait for the iPad to finish talking. You lost ${more} more minutes of YouTube time. That is ${mins} minutes gone today.`;
+    const loss = todo.map(L => ({ key: `ytloss:${day}:${L}`, kind: 'ytloss', t: new Date(t).toISOString(), data: { day, level: L, mins: L * YT.per, pct, over, taps, t, msgId: id } }));
+    const r1 = await c.from('study_log').upsert(loss, { onConflict: 'key', ignoreDuplicates: true }); if (r1.error) return;
+    await c.from('study_log').upsert({ key: 'msg:' + id, kind: 'msg', t: new Date(t).toISOString(), data: { id, t, text, bot: true, ytloss: top, ytMins: mins } });
+  }
   async function check() {
     if (busy || document.hidden) return; if (open) return undoneCheck(); busy = true;
     try {
@@ -163,6 +202,7 @@
       if (!kid) { await picBar(c); return; }   // Dec 10: grown-up → the 📸 book picture bar
       try { if (sessionStorage.getItem('study-testday')) return; } catch (e) { }
       await pauseCheck(c);
+      if (!window.STUDY_PAUSED) try { await ytCheck(c); } catch (e) { }   // Dec 10: 📺 YouTube loss for rushing
       const since = new Date(Date.now() - 6 * 3600e3).toISOString();
       const { data, error } = await c.from('study_log').select('data').eq('kind', 'msg').gte('t', since).order('t'); if (error) return;   // messages are small (the sound is saved apart, kind msgaudio)
       const here = seenHere(), m = (data || []).map(r => r.data).find(x => x && x.id && x.text && !x.seen && !here.includes(x.id));
