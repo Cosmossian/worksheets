@@ -22,6 +22,14 @@ const BOOK_QUIZZES = [
     'What is Frankenkitty? | a kitten stitched together from patches | a puppy with wings | a little gray mouse | a kitten stitched together from patches // Frankenkitty is a kitten sewn together from patches, like a little monster.',
     'Where does Frankenkitty live? | in a spooky castle | in a pet store | on a farm | in a spooky castle // He lives in a dark, haunted castle with ghosts and monsters.',
     'Who rescues Frankenkitty? | Olive | the skull | the cook | Olive // Olive saves him. She brings him in from the cold and cuddles him by the fire.'
+  ] },
+  /* Dec 10, 2026: from his 📸 picture (Wed 12/9, 1:15 PM). "Pete the Cat: I Love My White Shoes" by Eric Litwin, art by James Dean.
+     Pete's new white shoes turn red (strawberries), blue (blueberries) and brown (mud), then the water washes them and they're wet;
+     every time, he doesn't cry: he keeps walking along and singing his song. also = other names Dylan might type on Reading Stars. */
+  { key: 'pete-shoes', title: 'Pete the Cat: I Love My White Shoes', also: ['I Love My White Shoes', 'Pete the Cat White Shoes', 'Pete the Cat'], day: '2026-12-09', pass: 2, questions: [
+    'What does Pete step in that turns his shoes red? | strawberries | mud | blueberries | strawberries // Pete steps in a big pile of strawberries, and his white shoes turn red!',
+    'What color do his shoes turn when he steps in mud? | blue | brown | red | brown // The mud turns Pete’s shoes brown.',
+    'When his shoes change color, what does Pete do? | He cries. | He keeps walking and singing his song. | He goes home. | He keeps walking and singing his song. // Pete doesn’t cry. Goodness, no! He keeps walking along and singing his song.'
   ] }
 ];
 const BQ_norm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
@@ -34,8 +42,11 @@ function BQ_same(a, b) {
   for (let i = 1; i <= x.length; i++) { const cur = [i]; for (let j = 1; j <= y.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); prev = cur; }
   return prev[y.length] <= 2;
 }
+/* Dec 10, 2026: a book can have other names it might be typed as (q.also). "Pete the Cat" alone only counts when it's not another
+   quiz's book (BQ_same with "Pete the Cat’s Mars Mission" fails, so a Mars Mission star never opens the white shoes quiz). */
+const BQ_is = (t, q) => [q.title, ...(q.also || [])].some(x => BQ_same(t, x)) && !BOOK_QUIZZES.some(o => o !== q && BQ_same(t, o.title));
 function BQ_entry(R, q) {   // Dec 8: the newest Reading Stars entry for this book that has no quiz result yet (a re-read after a fail counts)
-  const L = Object.entries((R && R.log) || {}).filter(([, e]) => e && !e.del && !e.again && !e.quiz && e.title && BQ_same(e.title, q.title));
+  const L = Object.entries((R && R.log) || {}).filter(([, e]) => e && !e.del && !e.again && !e.quiz && e.title && BQ_is(e.title, q) && !(q.day && e.d && e.d < q.day));   // Dec 10: not a star from before the book's day
   L.sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
   return L[0] || null;
 }
@@ -52,7 +63,7 @@ function BQ_assignment(key) {   // do.html
 async function BQ_results(sb, q, since) {
   const { data, error } = await sb.from('study_log').select('t,data').eq('kind', 'sheet').gte('t', new Date(since || 0).toISOString()).order('t'); if (error) throw error;
   let RM = new Set(); try { const { data: rs } = await sb.from('study_state').select('data').eq('key', 'rmsheets').maybeSingle(); RM = new Set((rs && rs.data && rs.data.ids) || []); } catch (e) { }   // Dec 8: removed on the Today page
-  return (data || []).map(r => ({ ...r.data, _t: new Date(r.t).getTime() })).filter(r => !r.testing && !RM.has(r.id) && (/^book-/.test(r.aid || '') || /^📚 Book quiz/.test(r.title || '')) && BQ_same(String(r.title || '').replace(/^.*?“|”.*$/g, ''), q.title));
+  return (data || []).map(r => ({ ...r.data, _t: new Date(r.t).getTime() })).filter(r => !r.testing && !RM.has(r.id) && (/^book-/.test(r.aid || '') || /^📚 Book quiz/.test(r.title || '')) && BQ_is(String(r.title || '').replace(/^.*?“|”.*$/g, ''), q));
 }
 const BQ_quizOf = (r, q) => ({ ok: (+r.right || 0) >= (q.pass || 2), right: +r.right || 0, of: +r.of || 0, at: r._t || r.t });
 

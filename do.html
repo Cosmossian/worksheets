@@ -355,7 +355,7 @@ body.kid #tod-nav .tod-home { pointer-events: none; }
 <body>
 <script src="testclock.js?v=2"></script>
 <script src="listen.js?v=5"></script>
-<script src="study-ui.js?v=21"></script>
+<script src="study-ui.js?v=22"></script>
 <script src="v2.js?v=11"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
 <header class="app-header">
@@ -625,17 +625,18 @@ const seedOf = words => words.join('').split('').reduce((a, c) => a + c.charCode
 const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A', '#6366F1', '#D97706'];
 </script>
 <script src="handcheck.js?v=3"></script>
-<script src="lessons.js?v=61"></script>
+<script src="lessons.js?v=62"></script>
 <script src="learnw.js?v=5"></script>
-<script src="science.js?v=16"></script>
+<script src="science.js?v=17"></script>
 <script src="rain.js?v=1"></script>
 <script src="social.js?v=1"></script>
 <script src="dailyskills.js?v=3"></script>
 <script src="skills.js?v=5"></script>
 <script src="make10.js?v=7"></script>
-<script src="length.js?v=5"></script>
+<script src="length.js?v=6"></script>
 <script src="venn.js?v=1"></script>
-<script src="bookquiz.js?v=6"></script>
+<script src="seq.js?v=1"></script>
+<script src="bookquiz.js?v=7"></script>
 <script>
 /* ============ Talking, keys, little helpers (same as the Fix-Up page) ============ */
 const canTalk = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -2180,7 +2181,8 @@ async function readingQuizSend(r) {
   const R = (data && data.data && data.data.log) ? data.data : null; if (!R) return 'none';
   // Dec 8 (Dylan: "Does it tell him to re read the book… to get credit for the star some other day?"): the newest star for this book
   // that has no quiz result yet gets this one (a book he failed and read again is a new star with its own quiz); none left = 'already'
-  const same = Object.entries(R.log).filter(([, e]) => e && !e.del && !e.again && e.title && RQ_norm(e.title) === RQ_norm(r.title));
+  const bq = typeof BOOK_QUIZZES !== 'undefined' ? BOOK_QUIZZES.find(q => q.title === r.title) : null;   // Dec 10: the same title matching as the quiz (typos, other names)
+  const same = Object.entries(R.log).filter(([, e]) => e && !e.del && !e.again && e.title && (bq && typeof BQ_is === 'function' ? BQ_is(e.title, bq) && !(bq.day && e.d && e.d < bq.day) : RQ_norm(e.title) === RQ_norm(r.title)));
   if (!same.length) return 'none';
   const hit = same.filter(([, e]) => !e.quiz).sort((a, b) => (b[1].t || 0) - (a[1].t || 0))[0];
   if (!hit) return 'already';   // first try only

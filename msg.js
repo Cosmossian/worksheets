@@ -132,12 +132,35 @@
       if (!window.STUDY_PAUSED) try { window.dispatchEvent(new CustomEvent('study-hold', { detail: { on: false } })); } catch (e) { }
     } catch (e) { } finally { busy = false; }
   }
+  /* Dec 10, 2026 (Dylan: "When the child sends a picture and it hasn't been acknowledged (add * or done (no star)) I want a banner at the
+     top of the screen saying 'Your child added a book'"): on a grown-up login, every Study page (not in a frame, not his screens) gets a
+     yellow bar pinned to the top while a 📸 book picture he sent in the last 45 days isn't handled yet (Add ⭐ / Done (no star) on Reading
+     Stars). Tap = Reading Stars' 📸 list. Checked every 30 s. (Replaces the Today page's own notice.) */
+  let picAt = 0;
+  async function picBar(c) {
+    if (Date.now() - picAt < 29000) return; picAt = Date.now();
+    try { if (window.parent !== window || sessionStorage.getItem('study-testday') || (window.STUDY_TRYING && STUDY_TRYING())) return; } catch (e) { }
+    let n = 0;
+    try { const { data, error } = await c.from('study_log').select('t,done:data->>done').eq('kind', 'bookpic').gte('t', new Date(Date.now() - 45 * 864e5).toISOString()); if (error) return; n = (data || []).filter(r => !r.done).length; } catch (e) { return; }
+    let bar = document.getElementById('studyPicBar');
+    if (!n) { if (bar) bar.remove(); return; }
+    if (!document.getElementById('studyPicCss')) { const st = document.createElement('style'); st.id = 'studyPicCss';
+      st.textContent = `#studyPicBar { position:sticky; top:0; z-index:9000; display:block; margin:0; padding:12px 18px; background:#3B2A05; border-bottom:3px solid #FBBF24; color:#FDE68A; font:700 19px Fredoka,sans-serif; text-decoration:none; text-align:center; animation:studyPicPulse 2s ease-in-out infinite; }
+        #studyPicBar small { display:block; font:600 14px Andika,sans-serif; color:#FCD34D; }
+        @keyframes studyPicPulse { 0%,100% { background:#3B2A05; } 50% { background:#5A3F07; } }
+        body.kid #studyPicBar, body.onkid #studyPicBar, body.embed #studyPicBar, body.gated #studyPicBar, body.authwait #studyPicBar { display:none !important; }`;
+      document.head.appendChild(st); }
+    if (!bar) { bar = document.createElement('a'); bar.id = 'studyPicBar'; bar.href = 'reading.html#pPicsCard'; bar.setAttribute('role', 'status');
+      bar.addEventListener('click', e => { const card = document.getElementById('pPicsCard'); if (card && /reading\.html$/.test(location.pathname)) { e.preventDefault(); card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+      document.body.prepend(bar); }
+    bar.innerHTML = `📸 Your child added a book${n > 1 ? ` (${n} pictures)` : ''}! Tap to add his star →<small>Type the book’s name and tap Add ⭐, or Done (no star).</small>`;
+  }
   async function check() {
     if (busy || document.hidden) return; if (open) return undoneCheck(); busy = true;
     try {
       const c = client(); if (!c) return;
       if (kid === null) { const { data } = await c.auth.getSession(); const em = data && data.session && data.session.user && data.session.user.email || ''; if (!em) return; kid = /@kids\./i.test(em); }
-      if (!kid) return;
+      if (!kid) { await picBar(c); return; }   // Dec 10: grown-up → the 📸 book picture bar
       try { if (sessionStorage.getItem('study-testday')) return; } catch (e) { }
       await pauseCheck(c);
       const since = new Date(Date.now() - 6 * 3600e3).toISOString();

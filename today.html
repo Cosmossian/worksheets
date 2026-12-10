@@ -147,7 +147,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     </div>
   </div>
 </main>
-<script src="study-ui.js?v=21"></script>
+<script src="study-ui.js?v=22"></script>
 <script src="daysum.js?v=7"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -335,7 +335,7 @@ document.addEventListener('click', async e => {
    🛠️ "a disable toggle… all his fix ups that automatically show up there… if I toggle disable it goes off his screen": study state
       "fixoff". His iPad checks about once a minute. Today only (once he's finished one, it stays). */
 const SUBJECTS = [   // the same subjects as his start screen (spell.html KID_CLASSES)
-  ['ELA', '📖', ['question', 'letter', 'lines', 'sort', 'respond', 'compare', 'puppets', 'magazine', 'venn']],
+  ['ELA', '📖', ['question', 'letter', 'lines', 'sort', 'respond', 'compare', 'puppets', 'magazine', 'venn', 'seqorder']],
   ['Phonics', '🔤', ['spellq', 'sight', 'master', 'mtest', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'syllables', 'warmup', 'check']],
   ['Math', '🔢', ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton', 'make10', 'money', 'time', 'lenorder', 'measure']],
   ['Science', '🔬', ['weather', 'seasons', 'seacycle', 'quiz', 'raingauge', 'raindraw', 'relearn']],
@@ -560,7 +560,7 @@ async function picNote() {
     const n = (data || []).filter(r => !r.done).length;
     $('picNote').hidden = !n; if (n) $('picNote').innerHTML = `📸 He sent ${n === 1 ? 'a picture of a book he read' : `${n} pictures of books he read`}. Tap to add his star →<small>On Reading Stars: type the book’s name and tap Add ⭐ (or Done if it doesn’t get one).</small>`; } catch (e) { }
 }
-setInterval(() => { if (!document.hidden) picNote(); }, 30000);
+/* Dec 10: replaced by the 📸 bar every grown-up page gets from msg.js (#studyPicBar), so it isn't shown twice */
 /* Dec 8, 2026 (Dylan: "if it took my answers for the book quiz i would like that removed"): 🗑️ on a 📚 book quiz row deletes that result
    and clears the quiz on its Reading Stars star (the star counts again, and his iPad asks the quiz again: u = now beats his
    study-bookquiz-done mark in bookquiz.js). */
@@ -720,7 +720,7 @@ setInterval(() => { if (!document.hidden) msgLoad(); }, 8000);
   if (who === 'kid') { location.replace('spell.html'); return; }
   if (!who) { location.replace('spell.html?next=' + encodeURIComponent('today.html')); return; }
   document.body.classList.remove('authwait');
-  loadDay(); loadVoices(); addPlanned(); msgLoad(); pauseLoad(); picNote();
+  loadDay(); loadVoices(); addPlanned(); msgLoad(); pauseLoad();
   setInterval(() => { if (!document.hidden && day === ymd(Date.now())) loadDay(); }, 60000);
 })();
 </script>

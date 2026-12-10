@@ -605,7 +605,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <script src="listen.js?v=5"></script>
 <script src="misspell.js?v=1"></script>
 <script src="learnw.js?v=5"></script>
-<script src="study-ui.js?v=21"></script>
+<script src="study-ui.js?v=22"></script>
 <script src="v2.js?v=11"></script>
 <script src="music.js?v=1"></script>
 <script src="brainbreak.js?v=8"></script>
@@ -1704,12 +1704,18 @@ function monthCal(y, m, cell, navId) {
 const calMonth = { review: null, pts: null };
 const upDown = n => n > 0 ? `<span class="up"><i>▲</i>${n}</span>` : n < 0 ? `<span class="down"><i>▼</i>${-n}</span>` : '<span>0</span>';   // points went up (green) or down (red)
 /* His day each day: what was on his agenda (saved by his device as "day:<date>") and whether he finished it */
-function recordAgenda(words, sheets) {
+/* Dec 10, 2026 (Dylan, Today page "His day, in order": "I want it to actually be in order of how its assigned"): the list is saved in
+   the order his start screen gives it (worksheets by subject → extra help → quiz → test → sight words → Mastered Words Test → money and
+   time → book quiz). ordered = that order (renderKidHome passes it; 'check' = the sight words). Things that dropped off his list keep
+   their place at the end. Saved again whenever the order changes. */
+function recordAgenda(words, sheets, ordered) {
   if (cloud.role !== 'kid' || TESTDAY()) return;
   const day = ymd(Date.now()), cur = store('study-day-agenda');
-  const items = [...(words.length ? [{ id: 'check', tool: 'check', title: 'Today’s sight words' }] : []), ...sheets.map(a => ({ id: a.id, tool: a.tool, title: a.title }))];
-  const have = cur && cur.day === day ? cur.items : [], merged = [...have]; items.forEach(x => { if (!merged.some(y => y.id === x.id)) merged.push(x); });
-  if (cur && cur.day === day && merged.length === have.length) return;
+  const wItem = { id: 'check', tool: 'check', title: 'Today’s sight words' };
+  const items = ordered ? ordered.filter(a => a === 'check' ? words.length : true).map(a => a === 'check' ? wItem : { id: a.id, tool: a.tool, title: a.title })
+    : [...(words.length ? [wItem] : []), ...sheets.map(a => ({ id: a.id, tool: a.tool, title: a.title }))];
+  const have = cur && cur.day === day ? cur.items : [], merged = [...items]; have.forEach(x => { if (!merged.some(y => y.id === x.id)) merged.push(x); });
+  if (cur && cur.day === day && merged.length === have.length && merged.every((x, i) => have[i] && have[i].id === x.id)) return;
   const rec = { t: Date.now(), day, items: merged }; store('study-day-agenda', rec); cloudPutLog('day', day, rec.t, rec);
 }
 function dayStatus(ds, agendas) {
@@ -4030,7 +4036,7 @@ window.addEventListener('message', e => {
 });
 /* Subjects for his start screen (Nov 20: worksheets grouped by subject). A copy of CLASSES in index.html: add new worksheet tools to both. */
 const KID_CLASSES = [
-  { id: 'ela', name: 'ELA', icon: '📖', tools: ['question', 'letter', 'lines', 'sort', 'respond', 'compare', 'puppets', 'magazine', 'venn'] },   // Dec 8: venn (Venn Diagram)
+  { id: 'ela', name: 'ELA', icon: '📖', tools: ['question', 'letter', 'lines', 'sort', 'respond', 'compare', 'puppets', 'magazine', 'venn', 'seqorder'] },   // Dec 8: venn (Venn Diagram); Dec 10: seqorder (Put in Order)
   { id: 'math', name: 'Math', icon: '🔢', tools: ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton', 'make10', 'lenorder', 'measure'] },   // Dec 8: lenorder (Order by Length / Compare Lengths)
   { id: 'phonics', name: 'Phonics', icon: '🔤', tools: ['spellq', 'sight', 'master', 'mtest', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'syllables', 'warmup'] },
   { id: 'science', name: 'Science', icon: '🔬', tools: ['weather', 'seasons', 'seacycle', 'quiz', 'raingauge', 'raindraw', 'relearn'] },
@@ -4175,7 +4181,11 @@ function renderKidHome() {
   else if (present.length > 1) $('kidMsg').textContent = `Do them in order: ${present.map(st => st.short).join(' → ')}. Take your time and try your best!`;
   else if (nDone && present.length) $('kidMsg').textContent = 'Here’s what’s left for today. Take your time and try your best!';
   if (closed && total && nDone < total) $('kidMsg').textContent = todoAll.some(a => !shut(a)) ? 'It’s after 4:00. Just your school work is left. Then you’re done!' : 'It’s after 4:00, so you’re all done for today. Great job!';   // Dec 5
-  recordAgenda(words, sheets);
+  { const SK = STAGES.map(st => st.k), wi = SK.indexOf('words');   // Dec 10: his day in the order it's assigned (see recordAgenda)
+    const rk = a => { const k = stageOf(a); return [SK.indexOf(k), k === 'work' ? KID_CLASSES.indexOf(kidClassOf(a)) : 0]; };
+    const srt = sheets.map((a, i) => ({ a, r: rk(a), i })).sort((x, y) => x.r[0] - y.r[0] || x.r[1] - y.r[1] || x.i - y.i);
+    const ordered = [...srt.filter(x => x.r[0] < wi).map(x => x.a), 'check', ...srt.filter(x => x.r[0] > wi).map(x => x.a)];
+    recordAgenda(words, sheets, ordered); }
   // Dec 1 (Dylan, Today page: "a try it button… the way he'd see it, with my parent options to skip"): during a Test day started from
   // ▶ Try it, open that one item right away (his start screen's own button, so locks and links work like on his iPad)
   // Dec 1 (Dylan): "when im done with my try it from the today page… take me back to the today page, not… click 'end test'".
