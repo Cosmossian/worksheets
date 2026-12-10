@@ -69,8 +69,9 @@ function S_isSchoolQ(d, q) { const k = String(q || '').trim().toLowerCase(); ret
 // The lesson and warm-ups never give away the school question's answer.
 function S_retakeFor(q, answer) {
   const k = String(q || '').trim().toLowerCase(), a = String(answer || '').trim().toLowerCase();
-  for (const sc of Object.values(LT.quiz.schools || {})) {
-    const c = sc.set(), r = c.retake && Object.entries(c.retake).find(([x]) => x.trim().toLowerCase() === k);
+  const srcs = [...Object.values(LT.quiz.schools || {}), ...(typeof L_PLANNED === 'undefined' ? [] : L_PLANNED.filter(p => p.tool === 'quiz' && p.set))];   // Dec 10: a planned school quiz (📝 Making Fair Decisions) can carry its own retake
+  for (const sc of srcs) {
+    let c; try { c = sc.set(); } catch (e) { continue; } const r = c.retake && Object.entries(c.retake).find(([x]) => x.trim().toLowerCase() === k);
     if (!r) continue;
     const f = S_quizParse(c.questions).find(x => x.q.toLowerCase() === k); if (f && a && f.answer.toLowerCase() !== a) continue;
     return { teach: S_learnParse(r[1].teach || ''), warm: S_quizParse(r[1].warm || '') };
@@ -147,6 +148,13 @@ Object.assign(LT, {
         'The book of planets says Venus is the hottest planet. What does the word “hottest” mean? | the least hot | warm | the most hot | the most hot // When a word ends in –est, it means the MOST. Hottest means the most hot. Venus is hotter than all the other planets!',
         'Jupiter is the biggest planet. What does “biggest” mean? | the most big | a little big | the least big | the most big // Biggest means the most big. Jupiter is bigger than all the other planets.',
         'Which word means the most cold? | cold | colder | coldest | coldest // –est means the most. Coldest means the most cold.'
+      ].join('\n') }) },
+      '2026-12-11': { note: 'The 5 questions of the “Water in the Air” Lesson Assessment, with the answer key’s answers (evaporation; condensation; water droplets; it rains when the droplets get large and heavy enough; a glass of ice cubes and the condensation on its side). The wrong choices are ours.', set: () => ({ heading: 'Water in the Air Quiz', questions: [
+        'What process is happening as the water goes into the air? | condensation | evaporation | humidity | evaporation // Evaporation: liquid water warms up and goes into the air as water vapor.',
+        'What process is happening as the water forms clouds? | evaporation | melting | condensation | condensation // Condensation: up high where it is cold, water vapor cools and turns into tiny water droplets. That makes clouds!',
+        'What are the clouds made of? | water droplets | cotton | smoke | water droplets // Clouds are made of millions of tiny water droplets.',
+        'What will happen when the clouds get too heavy with water? | It will rain. | The clouds will float higher. | The clouds will turn into the sun. | It will rain. // When the droplets in the clouds get large and heavy enough, they fall to the ground as rain.',
+        'How is the humidity outside detected? | with a glass of ice cubes: look for water on the outside of the glass | with a ruler | by looking at the sun | with a glass of ice cubes: look for water on the outside of the glass // Put a glass of ice cubes outside and look at its side. Condensation (water droplets) means there is water vapor in the air. Lots of drips means very humid!'
       ].join('\n') }) },
       '2026-12-10': { note: 'For the school quiz “7.06 Check-In: The Eagle on the Moon (B)” (What happens first? The Eagle lands on the moon / Buzz and Neil put up an American flag / Neil Armstrong opens the hatch). Question 1 is the school’s question with its own choices (answer: The Eagle lands on the moon; it has to land before anyone can open the hatch or go outside); the other two are ours, from today’s Make Connections sheet.', set: () => ({ heading: 'The Eagle on the Moon Check-In Quiz (B)', schoolQ: 'What happens first?', retake: {   // Dec 10, 2:xx PM: he heard this answer (before the no-answer change), so the warm-ups ask about the whole order: last, and right after
         'What happens first?': {

@@ -604,6 +604,50 @@ const L_PLANNED = [
       questions: 'What is the text structure of this paragraph? | cause and effect | sequence | compare and contrast | sequence // Sequence means the order things happen. The words soon, at last and then tell us the order.' }) },
   { key: 'spellquiz-1209', day: '2026-12-09', tool: 'quiz', quiz: true, title: '📝 Spelling List 5 Quiz', why: 'The school quiz “7.05 Spelling List 5”, the same 9 questions in the same order: he hears each word and spells it; question 7 asks why “shell” goes under “sh” in a word sort.',
     set: () => ({ heading: 'Spelling List 5 Quiz', schoolQ: 'Spell: chop\nSpell: ship\nSpell: there\nSpell: what\nSpell: that\nSpell: when\nWhy does the word “shell” begin under the heading “sh” in a word sort?\nSpell: chip\nSpell: shop', questions: 'spell: chop\nspell: ship\nspell: there\nspell: what\nspell: that\nspell: when\nWhy does the word “shell” begin under the heading “sh” in a word sort? | The word shell begins with the letters sh. | The word shell begins with the letters th. | The word shell begins with the letters ch. | The word shell begins with the letters sh. // Shell starts with s and h: sh, like ship and shop. That’s why it goes under the sh heading.\nspell: chip\nspell: shop' }) },
+  /* Dec 10, 2026 (~2:40 PM, Dylan's screenshots for Fri 12/11): the school quiz "2.07 Quiz: Making Fair Decisions" (Why are there laws?
+     answer: to keep people safe; Which rule could be decided by children voting? answer: the pizza party or ice cream party), after the
+     3 review questions from the lesson "2.07 Resolving Conflicts" (their answers were hidden; ours). Retakes for both school questions. */
+  { key: 'fairquiz-1211', day: '2026-12-11', tool: 'quiz', quiz: true, title: '📝 Making Fair Decisions Quiz (Social Studies)', why: 'The school quiz “2.07 Making Fair Decisions” (2 questions), after the 3 review questions from “Resolving Conflicts”. A missed school question shows no answer and comes back with a short lesson.',
+    set: () => ({ heading: 'Making Fair Decisions Quiz', schoolQ: 'Why are there laws?\nWhich rule could be decided by children voting?', questions: [
+      'What is one way often used to resolve a conflict at home? | Talk it out and listen to each other. | Yell until the other person gives up. | Never talk to each other again. | Talk it out and listen to each other. // At home, families talk it out: each person says how they feel and listens, and sometimes a grown-up helps decide.',
+      'What is a way that schools and classrooms sometimes resolve conflict? | The class votes, or the teacher helps with fair rules. | Whoever is the biggest wins. | Everyone goes home. | The class votes, or the teacher helps with fair rules. // In school, a class can vote, follow the class rules, or ask the teacher to help solve the problem fairly.',
+      'When communities have conflict, what is one way they might use to resolve it? | People vote, and they follow the laws. | They stop being a community. | They ignore the problem. | People vote, and they follow the laws. // Communities vote, make laws, and have leaders and judges to help solve problems fairly.',
+      'Why are there laws? | to keep people happy | to keep people safe | to keep people friendly | to keep people safe // Laws keep people safe. A speed limit keeps cars from going too fast, so people don’t get hurt.',
+      'Which rule could be decided by children voting? | The team should have a pizza party or ice cream party. | The speed limit is 25 miles per hour or 35 miles per hour. | There are 6 days in a week or 7 days in a week. | The team should have a pizza party or ice cream party. // Kids can vote on a choice that is up to them, like which party to have. Speed limits are laws for safety, and a week always has 7 days.'
+    ].join('\n'), retake: {
+      'Why are there laws?': {
+        teach: [
+          'A **law** is a rule for everyone in a town or a country. Grown-ups have to follow laws too.',
+          'Laws are made so people **don’t get hurt**. Stop at a red light: that law stops cars from crashing.',
+          'Why do we wear a seat belt in the car? | so we look cool | so we don’t get hurt in a crash | so the car goes faster | so we don’t get hurt in a crash // A seat belt holds you in your seat so you don’t get hurt.',
+          'Now think: what do laws do for people?'
+        ].join('\n'),
+        warm: [
+          'Why is there a law that cars must stop at a red light? | so drivers can rest | so cars don’t crash into people | so the light can change color | so cars don’t crash into people // Stopping at red lights keeps people from getting hit.',
+          'Why must kids wear a helmet when they ride a bike? | to protect their head if they fall | to keep their hair neat | to look like a race car driver | to protect their head if they fall // A helmet protects your head.'
+        ].join('\n')
+      },
+      'Which rule could be decided by children voting?': {
+        teach: [
+          'Some things are **choices** a group can **vote** on. Everyone picks, and the choice with the most votes wins.',
+          'Some things are **not** choices. A law for safety is decided by grown-up leaders, and some things are just **facts**, like how many days are in a week.',
+          'Which one could your class vote on? | what game to play at recess | how many days are in a week | what color the sky is | what game to play at recess // The class can pick a game. The days in a week and the color of the sky are facts.',
+          'Now think: which one is a choice that kids can pick?'
+        ].join('\n'),
+        warm: [
+          'Which could kids vote on? | which movie to watch at the class party | how many legs a dog has | if cars stop at a red light | which movie to watch at the class party // Kids can pick a movie together. A dog’s legs are a fact, and stopping at red lights is a safety law.',
+          'Which could a family vote on? | what to eat for dinner tonight | how many hours are in a day | if you wear a seat belt | what to eat for dinner tonight // Dinner is a choice. Hours in a day are a fact, and seat belts are a safety law.'
+        ].join('\n')
+      }
+    } }) },
+  /* Dec 10, 2026 (~2:35 PM, Dylan's screenshots for Fri 12/11): the school quiz "4.05 Quiz: Work with Length", 6 questions, split by tool:
+     1 of 2 (lenorder): the plants in order shortest to tallest (pick the group), is the spoon or the knife longer (each next to the same
+     fork: the spoon is shorter than the fork, the knife longer), order the logs longest to shortest (longest on top).
+     2 of 2 (measure): the correct way to measure the screwdriver with screws (end to end, 5), the comb = 7 pennies, the scissors = 3 erasers. */
+  { key: 'lengthquiz-1211', day: '2026-12-11', tool: 'lenorder', quiz: true, title: '📝 Work with Length Quiz (1 of 2)', why: 'The school quiz “4.05 Work with Length”, questions 1, 2 and 5: the plants from shortest to tallest, is the spoon or the knife longer (both next to the same fork), the logs from longest to shortest.',
+    set: () => ({ heading: 'Work with Length Quiz', schoolQ: 'Which group is shortest to tallest?\nWhich is longer: the spoon or the knife?\nWhich is longer: the knife or the spoon?\nOrder brown log, red log, orange log', probs: 'pick: shortest to tallest | red flower 4, pink flower 5.5, sunflower 7.5\nkey: longer | fork 6 | spoon 5, knife 7.5\ntop: longest to shortest | brown log 7, red log 4.5, orange log 9' }) },
+  { key: 'measurequiz-1211', day: '2026-12-11', tool: 'measure', quiz: true, title: '📝 Work with Length Quiz (2 of 2)', why: 'The school quiz “4.05 Work with Length”, questions 3, 4 and 6: the correct way to measure the screwdriver using screws (end to end, 5), how many pennies long is the comb (7), how many erasers long are the scissors (3).',
+    set: () => ({ heading: 'Work with Length Quiz', schoolQ: 'Which is the correct way to measure the screwdriver using screws?\nHow many pennies long is the comb?\nHow many erasers long are the scissors?', probs: 'way: screwdriver | 5 screws\ncount: comb | 7 pennies\ncount: scissors | 3 erasers' }) },
   /* Dec 10, 2026 (~2:20 PM, Dylan: "auto add it" to his day): the Eagle school question retake as a real Extra help item, so it's on his
      list and the Today page. Lesson + new warm-ups (science.js LT.quiz.schools['2026-12-10'].retake), then the school question; no answer shown. */
   { key: 'eagle-retake-1210', day: '2026-12-10', tool: 'relearn', title: '🛠️ The Eagle on the Moon: what happens first?', why: 'He missed the school’s “What happens first?” on The Eagle on the Moon Check-In Quiz (B) (picked “Neil Armstrong opens the hatch”). A short lesson on finding what happens first, warm-up questions about the order (which happens first, right after landing, last), then the school question again. No answer shown if he misses it; it comes back next school day.',

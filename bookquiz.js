@@ -30,9 +30,16 @@ const BOOK_QUIZZES = [
     'What does Pete step in that turns his shoes red? | strawberries | mud | blueberries | strawberries // Pete steps in a big pile of strawberries, and his white shoes turn red!',
     'What color do his shoes turn when he steps in mud? | blue | brown | red | brown // The mud turns Pete’s shoes brown.',
     'When his shoes change color, what does Pete do? | He cries. | He keeps walking and singing his song. | He goes home. | He keeps walking and singing his song. // Pete doesn’t cry. Goodness, no! He keeps walking along and singing his song.'
+  ] },
+  /* Dec 10, 2026 (~2:40 PM): from Dylan's picture of the cover. "First Grade, Here I Come!" by D.J. Steinberg, illustrated by Tracy Bishop
+     (Grosset & Dunlap, 2016): short funny poems about a whole year of first grade, first day to last. The poems' own text wasn't
+     available to check, so these ask about the book as a whole and the cover; swap in questions about his favorite poems if you like. */
+  { key: 'first-grade-here', title: 'First Grade, Here I Come!', also: ['First Grade Here I Come', 'First Grade'], day: '2026-12-10', pass: 2, questions: [
+    'What kind of book is First Grade, Here I Come? | a book of short, funny poems | a book of recipes | a book about dinosaurs | a book of short, funny poems // It is full of short, funny poems that rhyme, all about first grade!',
+    'What are the poems all about? | a year of first grade | a trip to the zoo | a pirate ship | a year of first grade // The poems go from the first day of first grade all the way to the last day.',
+    'On the cover, what is the boy doing? | raising his hand and smiling | sleeping in bed | eating lunch | raising his hand and smiling // The boy on the cover is happy and raising his hand. He is ready for first grade!'
   ] }
-];
-const BQ_norm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
+];const BQ_norm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
 /* Dec 9, 2026 (Dylan: no Frankenkitty quiz on his day): the title he types on Reading Stars may have a space or a typo in it
    ("Franken Kitty", "Frakenkitty"). Same book = same letters with spaces ignored, or (6+ letters) at most 2 letters off. */
 function BQ_same(a, b) {

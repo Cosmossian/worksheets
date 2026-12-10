@@ -233,7 +233,7 @@ const overLine = r => { const T = (r.taps || []).filter(x => x.over && !x.blocke
    start screen uses: worksheets by subject (ELA, Math, Phonics, Science, Social Studies, Music, PE, Every Day, More) → 🛠️ extra help →
    📝 quiz → 🧪 test → sight words → ⭐ Mastered Words Test → 🪙 money and time → 📚 book quiz. */
 const KC_ORDER = [['question', 'letter', 'lines', 'sort', 'respond', 'compare', 'puppets', 'magazine', 'venn', 'seqorder'], ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton', 'make10', 'lenorder', 'measure'],
-  ['spellq', 'sight', 'master', 'mtest', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'syllables', 'warmup'], ['weather', 'seasons', 'seacycle', 'quiz', 'raingauge', 'raindraw', 'relearn'], ['pledge'], [], ['gym'], ['steps']];
+  ['spellq', 'sight', 'master', 'mtest', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'syllables', 'warmup'], ['weather', 'seasons', 'seacycle', 'quiz', 'raingauge', 'raindraw', 'waterair', 'relearn'], ['pledge'], [], ['gym'], ['steps']];
 function dayList(agenda) {
   const ag = ((agenda && agenda.items) || []).filter(it => !STUDY_OFF(OFF, it.id)), list = [...ag];
   const sDay = a => a.day || (a.data && a.data.schoolDay) || '';
@@ -389,7 +389,7 @@ const SUBJECTS = [   // the same subjects as his start screen (spell.html KID_CL
   ['ELA', '📖', ['question', 'letter', 'lines', 'sort', 'respond', 'compare', 'puppets', 'magazine', 'venn', 'seqorder']],
   ['Phonics', '🔤', ['spellq', 'sight', 'master', 'mtest', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'syllables', 'warmup', 'check']],
   ['Math', '🔢', ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton', 'make10', 'money', 'time', 'lenorder', 'measure']],
-  ['Science', '🔬', ['weather', 'seasons', 'seacycle', 'quiz', 'raingauge', 'raindraw', 'relearn']],
+  ['Science', '🔬', ['weather', 'seasons', 'seacycle', 'quiz', 'raingauge', 'raindraw', 'waterair', 'relearn']],
   ['Social Studies', '🌎', ['pledge']]
 ];
 const subjectOf = (kind, tool) => kind === 'check' || kind === 'fixup' ? 'Phonics' : ((SUBJECTS.find(s => s[2].includes(tool)) || [])[0] || 'More');
