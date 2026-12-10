@@ -134,6 +134,9 @@ body.embed main { padding-top: 4px; }
 .pic { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--line); } .pic img { width: 160px; max-height: 220px; object-fit: contain; border-radius: 10px; border: 2px solid var(--line); background: #000; cursor: zoom-in; }
 .pic .pf { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 220px; } .pic .pf .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .bq { padding: 8px 0; border-top: 1px solid var(--line); } .bq summary { cursor: pointer; } .bq ol { margin: 8px 0 10px 20px; } .bq li { margin: 6px 0; }
+.coupon { display: grid; gap: 4px; margin: 10px 0; padding: 14px 18px; border-radius: 16px; border: 3px dashed #F59E0B; background: #3B2A05; color: #FDE68A; font: 600 18px Andika, sans-serif; }
+.coupon b { font: 700 22px Fredoka, sans-serif; } .coupon small { opacity: .8; }
+#kSurprise { color: #C4B5FD; font-weight: 700; }
 </style>
 </head>
 <body class="authwait">
@@ -155,7 +158,9 @@ body.embed main { padding-top: 4px; }
   </section>
   <section class="card" id="kRead">
     <h2>📚 What I’ve read <button class="say" data-say="Here are your reading stars, and everything you read. A grown-up adds a star when you read something new!" aria-label="Hear it">🔊</button></h2>
-    <p class="sub">You can earn <b>1 star a day</b>. A grown-up adds it when you read something <b>new</b>. Reading a book again is great practice, but stars are for new ones!</p>
+    <p class="sub">A grown-up adds a star when you read something <b>new</b>. Pass its book quiz to keep it. Reading a book again is great practice, but stars are for new ones!</p>
+    <p class="sub" id="kSurprise">🎁 Reading earns surprises!</p>
+    <div id="kCoupons"></div>
     <div class="today-line" id="todayLine"></div>
     <div class="kread" id="kReadList"></div>
   </section>
@@ -169,7 +174,7 @@ body.embed main { padding-top: 4px; }
   <section class="card"><h2>📅 This week</h2><div class="week" id="pWeek"></div><p class="help" id="pWeekLine" style="margin-top:10px"></p></section>
   <section class="card">
     <h2>➕ Add a star for him</h2>
-    <p class="help">For each story, article or poem he reads on his own. Type its name: one he already read is saved as “read again” and gets no star, so stars are for something new. Only 1 star a day: a second new one that day is saved as read with no star. He can see his stars and the list on his iPad, but only grown-ups add them. It’s extra and never counts toward his day.</p>
+    <p class="help">For each story, article or poem he reads on his own. Type its name: one he already read is saved as “read again” and gets no star, so stars are for something new. Each new one gets its own star (more than one a day is fine) and its own book quiz; he keeps the star by passing it, and kept stars count toward his 🎁 rewards (Today page → Optional → Earned Rewards). He can see his stars and the list on his iPad, but only grown-ups add them. It’s extra and never counts toward his day.</p>
     <div class="addrow"><input type="date" id="addDay" aria-label="Day"><select id="addKind" aria-label="What he read"><option value="story">📖 Story</option><option value="article">📰 Article</option><option value="poem">🎵 Poem</option></select><input type="text" id="addTitle" placeholder="Name of the book or story" aria-label="Title"><button class="btn primary" id="addBtn">Add ⭐</button></div>
     <div class="field"><label for="goalIn" style="font:600 15px Fredoka,sans-serif">Stars on the chart</label><input type="number" id="goalIn" min="10" max="500" step="5"><button class="btn small" id="goalSave">Save</button></div>
     <div class="status" id="saveStatus"></div>
@@ -185,6 +190,7 @@ body.embed main { padding-top: 4px; }
 <script src="study-ui.js?v=23"></script>
 <script src="v2.js?v=11"></script>
 <script src="bookquiz.js?v=8"></script>
+<script src="rewards.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -210,7 +216,7 @@ const TESTDAY_ON = () => { try { return sessionStorage.getItem('study-testday') 
 window.LISTEN_ON = () => role === 'kid';
 const lost = e => !!(e && e.quiz && !e.quiz.ok);   // Dec 8: failed the 📚 book quiz (do.html readingQuizDone) = no star
 const stars = () => Object.entries(R.log || {}).filter(([, e]) => e && !e.del && !e.again && !lost(e)).map(([id, e]) => ({ id, ...e })).sort((a, b) => a.t - b.t);
-const quizTag = e => !e.quiz ? '' : e.quiz.ok ? ` <small class="qz ok">✅ passed the book quiz (${e.quiz.right} of ${e.quiz.of})</small>` : ` <small class="qz no">❌ book quiz ${e.quiz.right} of ${e.quiz.of} · no star (read it again to try for it)</small>`;
+const quizTag = e => !e.quiz ? (window.RW && !e.again && !e.count && e.d >= RW.FROM ? (typeof BOOK_QUIZZES !== 'undefined' && typeof BQ_is === 'function' && BOOK_QUIZZES.some(q => BQ_is(e.title || '', q)) ? ' <small class="qz">⏳ quiz next school day</small>' : ' <small class="qz">⏳ waiting</small>') : e.count ? ' <small class="qz ok">✅ counted</small>' : '') : e.quiz.ok ? ` <small class="qz ok">✅ passed the book quiz (${e.quiz.right} of ${e.quiz.of})</small>` : ` <small class="qz no">❌ book quiz ${e.quiz.right} of ${e.quiz.of} · no star (read it again to try for it)</small>`;
 /* Dec 4, 2026 (Dylan: "can it say what book he read already. So if he reads the same book again it doesn't count for a star to encourage
    reading something new"): he types the name; one he already read (or one he taps under "Did you read one of these again?") is kept as
    "read again" (again: true): it shows for grown-ups but colors no star. Names match loosely (case, "the", small spelling slips). */
@@ -315,8 +321,15 @@ function renderGate() {
   if (!renderGate.said) { renderGate.said = 1; try { if (window.say) say(`Quiz time! You read ${q.title} ${yday}. Are you ready for a quiz on it?`); else if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(`Quiz time! You read ${q.title} ${yday}. Are you ready for a quiz on it?`)); } catch (e) { } }
   return true;
 }
+/* Dec 10, 2026: 🎁 rewards. He never sees what a reward is until a grown-up gives it; a 🍟 coupon that was given shows here until it's used. */
+let RWS = null;
+async function rwLoad() { if (!sb || !window.RW) return; try { const { data } = await sb.from('study_state').select('data').eq('key', 'rewards').maybeSingle(); RWS = (data && data.data) || {}; } catch (e) { } }
+function renderCoupons() { const el = $('kCoupons'); if (!el || !window.RW || TESTDAY_ON()) return;
+  const C = RW.compute(R, RWS || {}).coupons;
+  el.innerHTML = C.map(x => `<div class="coupon"><b>🎟️ ${esc(x.name)}</b><span>Use it any weekday. Tell a grown-up <b>before dinner</b>!</span><small>Good until ${esc(new Date(RW.monthEnd(x.given) - 1).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }))}</small></div>`).join(''); }
 function renderKid(popAt) {
   if (renderGate()) return;
+  renderCoupons();
   const t = todayS(), mine = stars().filter(x => x.d === t);
   $('todayLine').innerHTML = mine.length ? `Today: <span class="st">${'⭐'.repeat(Math.min(mine.length, 8))}</span> ${mine.length} new thing${mine.length > 1 ? 's' : ''} read!` : '';
   const all = readAll().reverse(), num = Object.fromEntries(stars().map((x, i) => [x.id, i + 1]));
@@ -328,13 +341,11 @@ function renderKid(popAt) {
   try { localStorage.setItem('reading-seen', String(n)); } catch (e) { }
   if (fresh && $('party').hidden) celebrate(n, fresh.k);
 }
-/* Dec 8, 2026 (Dylan: "lets make it to where he can only get 1 star a day"): a second new book on a day that already has his star
-   is saved as read (daily: true, no star), like "read again". If that day's star is later lost on its book quiz, this doesn't replace it. */
-const dayStar = d => stars().find(x => x.d === d);
+/* Dec 8, 2026 (Dylan: "lets make it to where he can only get 1 star a day") → Dec 10, 2026: taken out for 🎁 rewards (Dylan: "he can
+   read more than one book a day… If he wants to read more than one book a day though, he can"). Every new book gets its own star and
+   its own quiz. Older "daily" entries (saved as read, no star) stay as they were. */
 function addStar(d, k, title) {
-  const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), has = dayStar(d);
-  if (has) { if (!confirm(`He already got his star for that day${has.title ? ` (“${has.title}”)` : ''}. It’s 1 star a day, so this one is saved as read with no star. OK?`)) return false;
-    change(p => { p.log[id] = { d, t: Date.now(), k, ...(title ? { title } : {}), again: true, daily: true, by: me }; }); status(`Saved as read: no star (he already got today’s star).`); return true; }
+  const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   change(p => { p.log[id] = { d, t: Date.now(), k, ...(title ? { title } : {}), by: me }; }); return true;
 }
 function addAgain(d, prev, title) {
@@ -499,9 +510,9 @@ if (EMBED) new ResizeObserver(() => { try { parent.postMessage({ studyH: documen
   document.body.classList.toggle('kid', role === 'kid');
   if (role === 'kid') { $('backBtn').dataset.href = 'spell.html'; $('backBtn').textContent = 'My Agenda'; }
   try { await pull(); } catch (e) { status(`Couldn’t load the latest stars (${e.message || e}).`, true); }
-  if (role === 'kid') { $('kid').style.visibility = 'hidden'; try { await bqCheck(); } catch (e) { } $('kid').style.visibility = ''; }
+  if (role === 'kid') { $('kid').style.visibility = 'hidden'; try { await bqCheck(); } catch (e) { } await rwLoad(); $('kid').style.visibility = ''; }
   showOnly(role === 'kid' ? 'kid' : 'parent'); render(); loadPics(); if (role === 'kid') setTimeout(() => picFlush().catch(() => 0), 1500);
-  const refresh = async () => { if (document.hidden || saving || !$('party').hidden) return; try { await pull(); render(); } catch (e) { } if (role === 'grownup' && !document.activeElement.matches('[data-title]')) loadPics(); };
+  const refresh = async () => { if (document.hidden || saving || !$('party').hidden) return; try { await pull(); if (role === 'kid') await rwLoad(); render(); } catch (e) { } if (role === 'grownup' && !document.activeElement.matches('[data-title]')) loadPics(); };
   document.addEventListener('visibilitychange', refresh);
   setInterval(refresh, 60000);
 })();

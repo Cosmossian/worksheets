@@ -44,7 +44,7 @@
     #studyMsg .mb { width:min(720px,94vw); background:#F8FAFC; color:#0F172A; border-radius:26px; border:6px solid #3B82F6; box-shadow:0 18px 60px rgba(0,0,0,.6); padding:26px 28px; text-align:center; animation:msgIn .5s cubic-bezier(.2,1.4,.4,1); }
     #studyMsg .mh { font:700 26px Fredoka,sans-serif; color:#1D4ED8; display:flex; align-items:center; justify-content:center; gap:10px; }
     #studyMsg .mh span { font-size:44px; animation:msgPlane 2.2s ease-in-out infinite; display:inline-block; }
-    #studyMsg.bot .mb { border-color:#F59E0B; } #studyMsg.bot .mh { color:#B45309; }
+    #studyMsg.bot .mb { border-color:#F59E0B; } #studyMsg.bot .mh { color:#B45309; } #studyMsg.rw .mb { border-color:#A855F7; } #studyMsg.rw .mh { color:#7E22CE; }
     #studyMsg .mt { font:700 clamp(26px,4.4vw,40px) Andika,Fredoka,sans-serif; margin:18px 0 22px; line-height:1.25; white-space:pre-wrap; word-break:break-word; }
     #studyMsg .mbt { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
     #studyMsg button { font:700 24px Fredoka,sans-serif; padding:14px 26px; border-radius:18px; border:4px solid #0F172A; cursor:pointer; touch-action:manipulation; }
@@ -64,12 +64,12 @@
     try { window.dispatchEvent(new CustomEvent('study-hold', { detail: { on: true } })); } catch (e) { }
     const from = (m.from || 'your grown-up').trim(), bot = !!m.bot;   // Dec 8: bot = looks like The Study noticed it itself (no name)
     const w = document.createElement('div'); w.id = 'studyMsg'; if (bot) w.className = 'bot'; w.setAttribute('data-free', ''); w.setAttribute('role', 'alertdialog');
-    w.innerHTML = `<div class="mb"><div class="mh">${bot ? '<span>🤖</span>The Study noticed something' : `<span>✈️</span>Ding! A message from ${esc(from)}`}</div><div class="mt">${esc(m.text)}</div>
+    w.innerHTML = `<div class="mb"><div class="mh">${m.rw ? '<span>🎁</span>Surprise!' : bot ? '<span>🤖</span>The Study noticed something' : `<span>✈️</span>Ding! A message from ${esc(from)}`}</div><div class="mt">${esc(m.text)}</div>
       <div class="mbt"><button type="button" class="again" data-free>🔊 Hear it again</button><button type="button" class="ok" data-free>👍 OK, got it!</button></div></div>`;
     document.body.appendChild(w);
     const said = bot ? m.text : `A message from ${from}. ${m.text}`;
     const aP = m.audioKey ? fetchAudio(m.audioKey) : Promise.resolve(null); let aUrl = null;
-    ding(); setTimeout(async () => { aUrl = await aP; if (open) playOr(aUrl, said); }, 1300);
+    ding(); if (m.rw) w.classList.add('rw'); setTimeout(async () => { aUrl = await aP; if (open) playOr(aUrl, said); }, 1300);
     w.querySelector('.again').onclick = () => playOr(aUrl, aUrl ? said : m.text);
     w.querySelector('.ok').onclick = async () => {
       try { speechSynthesis.cancel(); } catch (e) { } stopAudio();
@@ -194,6 +194,22 @@
     const r1 = await c.from('study_log').upsert(loss, { onConflict: 'key', ignoreDuplicates: true }); if (r1.error) return;
     await c.from('study_log').upsert({ key: 'msg:' + id, kind: 'msg', t: new Date(t).toISOString(), data: { id, t, text, bot: true, ytloss: top, ytMins: mins } });
   }
+  /* Dec 10, 2026: 🎁 reading rewards (rewards.js). When a kept star makes a new reward, his iPad tells him there's a surprise, never
+     what it is ("I don't want him to know what the reward is, just that there is a reward"). One 🤖 message per reward
+     (key msg:rw-<rid>, so it's said once on any device). Only rewards earned in the last 7 days and not given yet. */
+  let rwAt = 0;
+  async function rwCheck(c) {
+    if (Date.now() - rwAt < 55000 || !window.RW) return; rwAt = Date.now();
+    try { if (window.parent !== window || (window.STUDY_TRYING && STUDY_TRYING())) return; } catch (e) { }
+    const { R, S } = await RW.loadState(c), X = RW.compute(R, S);
+    const fresh = X.owed.filter(x => x.at > Date.now() - 7 * 864e5).sort((a, b) => a.at - b.at); if (!fresh.length) return;
+    const keys = fresh.map(x => 'msg:rw-' + x.rid.replace(/:/g, '-'));
+    const { data: had, error } = await c.from('study_log').select('key').in('key', keys); if (error) return;
+    const have = new Set((had || []).map(r => r.key));
+    for (const x of fresh) { const key = 'msg:rw-' + x.rid.replace(/:/g, '-'); if (have.has(key)) continue;
+      const t = Date.now(), id = key.slice(4);
+      await c.from('study_log').upsert({ key, kind: 'msg', t: new Date(t).toISOString(), data: { id, t, bot: true, rw: x.rid, text: 'You earned a surprise for reading! 🎁 Tell a grown-up.' } }, { onConflict: 'key', ignoreDuplicates: true }); }
+  }
   async function check() {
     if (busy || document.hidden) return; if (open) return undoneCheck(); busy = true;
     try {
@@ -203,6 +219,7 @@
       try { if (sessionStorage.getItem('study-testday')) return; } catch (e) { }
       await pauseCheck(c);
       if (!window.STUDY_PAUSED) try { await ytCheck(c); } catch (e) { }   // Dec 10: 📺 YouTube loss for rushing
+      if (!window.STUDY_PAUSED) try { await rwCheck(c); } catch (e) { }   // Dec 10: 🎁 reading reward surprise
       const since = new Date(Date.now() - 6 * 3600e3).toISOString();
       const { data, error } = await c.from('study_log').select('data').eq('kind', 'msg').gte('t', since).order('t'); if (error) return;   // messages are small (the sound is saved apart, kind msgaudio)
       const here = seenHere(), m = (data || []).map(r => r.data).find(x => x && x.id && x.text && !x.seen && !here.includes(x.id));

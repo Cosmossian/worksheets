@@ -94,6 +94,25 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
 .msgcard .mi { display: flex; gap: 10px; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; } .msgcard .mi .s { white-space: nowrap; font-weight: 700; } .msgcard .mi .s.ok { color: #34D399; } .msgcard .mi .s.wait { color: #FBBF24; } .msgcard .mi .undo { margin-left: 8px; padding: 3px 10px; font-size: 13px; }
 .picnote { display: block; margin: 0 0 12px; padding: 14px 18px; border-radius: 14px; background: #3B2A05; border: 2px solid #FBBF24; color: #FDE68A; font: 700 18px Fredoka, sans-serif; text-decoration: none; animation: picpulse 2s ease-in-out infinite; } .picnote small { display: block; font: 600 14px Andika, sans-serif; color: #FCD34D; }
 @keyframes picpulse { 50% { box-shadow: 0 0 0 6px rgba(251,191,36,.25); } }
+#optBadge { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #A855F7; color: #fff; font: 700 13px Fredoka, sans-serif; }
+#optPanel { position: fixed; inset: 0; z-index: 1900; display: flex; flex-direction: column; background: #0E151D; }
+#optPanel .ophead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; background: #1E1533; border-bottom: 2px solid #A855F7; }
+#optPanel .ophead h2 { margin: 0 8px 0 0; font: 700 20px Fredoka, sans-serif; color: #E9D5FF; }
+#optPanel .ophead .btn.on { background: #A855F7; border-color: #A855F7; color: #fff; }
+#optPanel .opbody { flex: 1; overflow: auto; }
+#optPanel iframe { width: 100%; height: 100%; border: 0; display: block; background: #0E151D; }
+#rwBox { max-width: 960px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+#rwBox .card { margin: 0; }
+#rwBox .rwrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--line); }
+#rwBox .rwrow:first-of-type { border-top: 0; }
+#rwBox .rwrow .grow { flex: 1; min-width: 220px; }
+#rwBox .rwrow small { display: block; color: var(--muted, #94A3B8); }
+#rwBox .lad { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; padding: 12px 16px; }
+#rwBox .lad > div { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+#rwBox .lad > div.got { border-color: #34D399; background: rgba(52, 211, 153, .08); }
+#rwBox .lad b { font: 700 18px Fredoka, sans-serif; display: block; }
+#rwBox .lad small { display: block; margin-top: 2px; }
+#rwBox .big { font: 700 24px Fredoka, sans-serif; }
 </style>
 </head>
 <body class="authwait">
@@ -109,6 +128,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     <span class="sp"></span>
     <button type="button" class="btn" id="tryDay" title="Do his whole day exactly as he sees it, step by step. Nothing is saved." style="background:#0E2A28;border-color:#0F9F8F">▶ Try full day</button>
     <a class="btn" style="text-decoration:none" href="brainbreak.html" title="See the break he gets between subjects">🧠 Brain break</a>
+    <button type="button" class="btn" id="optBtn" title="Reading Stars, Earned Rewards and his other extras" style="background:#1E293B;border-color:#A855F7">⭐ Optional<span id="optBadge" hidden></span></button>
     <button type="button" class="btn" id="daySum" title="A picture and a text of his day for his mom" style="background:#3B0764;border-color:#9333EA">📤 Day summary</button>
     <button type="button" class="btn" id="refresh">↻ Refresh</button>
   </div>
@@ -149,7 +169,9 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
   </div>
 </main>
 <script src="study-ui.js?v=23"></script>
-<script src="daysum.js?v=8"></script>
+<script src="daysum.js?v=9"></script>
+<script src="bookquiz.js?v=8"></script>
+<script src="rewards.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL = 'https://wpgclwmssnmiidvnekml.supabase.co';
@@ -184,7 +206,7 @@ async function loadDay() {
     let [{ data: logs, error }, { data: dayRow }, { data: state }, { data: monthRows }, { data: lookRows }] = await Promise.all([
       client().from('study_log').select('key,kind,t,data').in('kind', ['sheet', 'fixup', 'check', 'bug', 'help', 'bookpic', 'ytloss', 'msg']).gte('t', from.toISOString()).lt('t', to.toISOString()).order('t'),
       client().from('study_log').select('data').eq('key', 'day:' + day).maybeSingle(),
-      client().from('study_state').select('key,data').in('key', ['points', 'ui', 'sightbank', 'sheets', 'fixoff', 'open4', 'profile', 'reading', 'rmsheets']),
+      client().from('study_state').select('key,data').in('key', ['points', 'ui', 'sightbank', 'sheets', 'fixoff', 'open4', 'profile', 'reading', 'rmsheets', 'rewards']),
       // Dec 5: this month's results (just the parts the grades need) for the month column
       client().from('study_log').select('kind,t,id:data->>id,tool:data->>tool,aid:data->>aid,cid:data->>cid,title:data->>title,grade:data->grade,right:data->right,of:data->of,school:data->school,testing:data->testing,results:data->results,taps:data->taps').in('kind', ['sheet', 'fixup', 'check']).gte('t', new Date(from.getFullYear(), from.getMonth(), 1).toISOString()).lt('t', to.toISOString()),
       client().from('study_log').select('t').eq('kind', 'look').gte('t', from.toISOString()).lt('t', to.toISOString())   // Dec 8: 🕘 Start & finish (Look & Listen is often first)
@@ -198,6 +220,7 @@ async function loadDay() {
     const RM = new Set((S.rmsheets && S.rmsheets.ids) || []);
     logs = (logs || []).filter(r => !(r.kind === 'sheet' && r.data && RM.has(r.data.id))); monthRows = (monthRows || []).filter(r => !(r.kind === 'sheet' && RM.has(r.id)));
     window.DAYSUM_DATA = { day, logs: logs || [], agenda: (dayRow && dayRow.data) || null, S, off: OFF };   // Dec 8: 📤 Day summary (daysum.js)
+    try { optBadge(S.reading, S.rewards); } catch (x) { }
     LOOK_TS = (lookRows || []).map(r => new Date(r.t).getTime());
     draw(logs || [], (dayRow && dayRow.data) || null, S);
     try { drawExtras(logs || [], (dayRow && dayRow.data) || null, monthRows || []); } catch (x) { console.warn('extras', x); }
@@ -308,6 +331,72 @@ function draw(logs, agenda, S) {
   try { drawSpan({ items, sheets, fixups, checks, help: [...hb.values()] }); } catch (x) { console.warn('span', x); }
 }
 let LOOK_TS = [];
+/* Dec 10, 2026 (Dylan: "add a button to the Today page for the 'Optional' assignments… that way I don't have to go into worksheets and
+   find this all. Inside of there as well make a button for 'Earned Rewards'"): ⭐ Optional opens a full-screen panel: 📚 Reading Stars
+   (reading.html, the grown-up screen), 🎁 Earned Rewards (rewards.js), and links to his other extras on Worksheets. The button shows
+   a count of rewards waiting to be given. */
+let OPT_TAB = 'reading';
+function optBadge(R, S) { if (!window.RW) return; const X = RW.compute(R || {}, S || {}); const n = X.owed.length;
+  $('optBadge').hidden = !n; $('optBadge').textContent = n ? `🎁 ${n}` : ''; }
+function openOpt(tab) {
+  closeOpt(); OPT_TAB = tab || OPT_TAB;
+  const w = document.createElement('div'); w.id = 'optPanel';
+  w.innerHTML = `<div class="ophead"><h2>⭐ Optional</h2>
+    <button type="button" class="btn" data-opt="reading">📚 Reading Stars</button>
+    <button type="button" class="btn" data-opt="rewards">🎁 Earned Rewards</button>
+    <a class="btn" style="text-decoration:none" href="index.html#steps">👣 Daily Steps</a>
+    <a class="btn" style="text-decoration:none" href="index.html#weather">🌦️ Weather Watch</a>
+    <a class="btn" style="text-decoration:none" href="index.html#puppets">🎭 Puppet Show</a>
+    <span style="flex:1"></span><button type="button" class="btn" id="optClose">✕ Close</button></div><div class="opbody" id="optBody"></div>`;
+  document.body.appendChild(w); document.documentElement.style.overflow = 'hidden';
+  $('optClose').onclick = () => { closeOpt(); loadDay(); };
+  w.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => optTab(b.dataset.opt));
+  optTab(OPT_TAB);
+}
+function closeOpt() { const w = $('optPanel'); if (w) w.remove(); document.documentElement.style.overflow = ''; }
+function optTab(t) {
+  OPT_TAB = t; document.querySelectorAll('#optPanel [data-opt]').forEach(b => b.classList.toggle('on', b.dataset.opt === t));
+  if (t === 'reading') $('optBody').innerHTML = '<iframe src="reading.html?embed=1" title="Reading Stars"></iframe>';
+  else { $('optBody').innerHTML = '<div id="rwBox"><p class="help">Loading…</p></div>'; rwRender(); }
+}
+$('optBtn').onclick = () => openOpt();
+const rwDay = s => new Date(s + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const rwWhen = t => new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const rwPeriod = x => x.kind === 'w' ? `week of ${rwDay(x.period)}` : new Date(x.period + '-15T12:00:00').toLocaleDateString(undefined, { month: 'long' });
+async function rwRender() {
+  const box = $('rwBox'); if (!box || !window.RW) return;
+  let R, S; try { ({ R, S } = await RW.loadState(client())); } catch (e) { box.innerHTML = `<p class="err">Couldn’t load rewards (${esc(e.message || e)}).</p>`; return; }
+  const X = RW.compute(R, S), C = X.cur;
+  const hasQuiz = e => typeof BOOK_QUIZZES !== 'undefined' && BOOK_QUIZZES.some(q => (typeof BQ_is === 'function' ? BQ_is(e.title || '', q) : false));
+  const lad = (T, kept) => T.map(t => `<div class="${kept >= t.n ? 'got' : ''}"><b>${t.em} ${t.n} stars</b>${esc(t.name)}<small>${kept >= t.n ? '✓ earned' : `${t.n - kept} more`}</small></div>`).join('');
+  const sat = new Date(C.week + 'T12:00:00'); sat.setDate(sat.getDate() + 6);
+  const owed = X.owed.map(x => `<div class="rwrow"><span class="big">${x.em}</span><div class="grow"><b>${esc(x.name)}</b> · ${x.n} stars, ${esc(rwPeriod(x))}<small>${esc(x.what)}</small><small>Earned ${esc(rwWhen(x.at))}${Date.now() - x.at < 7 * 864e5 ? ' · his iPad told him there’s a surprise' : ''}</small></div><button type="button" class="btn" style="background:#14532D;border-color:#22C55E" data-rwgive="${esc(x.rid)}">✓ Given</button></div>`).join('');
+  const coup = X.coupons.map(x => `<div class="rwrow"><span class="big">🎟️</span><div class="grow"><b>${esc(x.name)}</b> · given ${esc(rwWhen(x.given))}<small>He sees it on his Reading Stars. He tells you before dinner on a weekday. Good until ${esc(new Date(RW.monthEnd(x.given) - 1).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }))}.</small></div><button type="button" class="btn" style="background:#14532D;border-color:#22C55E" data-rwused="${esc(x.rid)}">🍟 Used it</button></div>`).join('');
+  const wait = X.waiting.slice().sort((a, b) => a.d < b.d ? -1 : 1).map(e => `<div class="rwrow"><span class="big">⏳</span><div class="grow"><b>“${esc(e.title || 'Untitled')}”</b> · read ${esc(rwDay(e.d))}<small>${hasQuiz(e) ? 'Its book quiz comes on his next school day. Passing it counts the star.' : 'No book quiz for this one yet. Ask Claude for one, or count it without a quiz.'}</small></div>${hasQuiz(e) ? '' : `<button type="button" class="btn" data-rwcount="${esc(e.id)}">Count it</button>`}</div>`).join('');
+  const done = X.earned.filter(x => x.given && Date.now() - x.given < 60 * 864e5).sort((a, b) => b.given - a.given).map(x => `<div class="rwrow"><span class="big">${x.em}</span><div class="grow"><b>${esc(x.name)}</b> · ${esc(rwPeriod(x))}<small>Given ${esc(rwWhen(x.given))}${x.coupon ? (x.used ? ` · used ${esc(rwWhen(x.used))}` : x.expired ? ' · ran out (not used)' : ' · not used yet') : ''}</small></div><button type="button" class="btn small" data-rwundo="${esc(x.rid)}">↩️ Undo</button></div>`).join('');
+  box.innerHTML = `
+    <section class="card"><h3>🎁 To give him</h3>${owed || '<p class="help" style="padding:0 16px 12px">Nothing waiting. When a kept star makes a reward, it shows up here and his iPad tells him he earned a surprise (never what it is).</p>'}</section>
+    ${coup ? `<section class="card"><h3>🎟️ His coupons</h3>${coup}</section>` : ''}
+    <section class="card"><h3>📅 This week · ${esc(rwDay(C.week))} – ${esc(sat.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}</h3>
+      <p style="padding:0 16px;margin:0"><span class="big">⭐ ${C.keptW}</span> kept${C.waitW ? ` · ⏳ ${C.waitW} waiting for a quiz` : ''} · starts over Sunday</p><div class="lad">${lad(RW.WEEK, C.keptW)}</div></section>
+    <section class="card"><h3>🗓️ ${esc(new Date(C.month + '-15T12:00:00').toLocaleDateString(undefined, { month: 'long' }))}</h3>
+      <p style="padding:0 16px;margin:0"><span class="big">⭐ ${C.keptM}</span> kept${C.waitM ? ` · ⏳ ${C.waitM} waiting for a quiz` : ''} · starts over on the 1st</p><div class="lad">${lad(RW.MONTH, C.keptM)}</div></section>
+    ${wait ? `<section class="card"><h3>⏳ Stars waiting</h3>${wait}</section>` : ''}
+    ${done ? `<section class="card"><h3>✅ Given (last 60 days)</h3>${done}</section>` : ''}
+    <p class="help">A star counts once he passes its book quiz (or you tap Count it). It counts for the week and month he read the book, so a Friday book quizzed Monday still counts for last week. Rewards he earned stay here until you tap Given. He never sees what a reward is; a 🍟 coupon shows on his Reading Stars after you give it.</p>`;
+  optBadge(R, S);
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-rwgive],[data-rwused],[data-rwundo],[data-rwcount]'); if (!b || !$('rwBox')) return;
+  b.disabled = true;
+  try {
+    if (b.dataset.rwgive) await RW.mark(client(), 'given', b.dataset.rwgive);
+    else if (b.dataset.rwused) await RW.mark(client(), 'used', b.dataset.rwused);
+    else if (b.dataset.rwundo) { if (!confirm('Undo “Given”? It goes back to “To give him”.')) { b.disabled = false; return; } await RW.mark(client(), 'given', b.dataset.rwundo, false); }
+    else if (b.dataset.rwcount) { if (!confirm('Count this star toward his rewards without a quiz?')) { b.disabled = false; return; } await RW.countStar(client(), b.dataset.rwcount); }
+    rwRender();
+  } catch (x) { alert(`Couldn’t save (${x.message || x}). Try again.`); b.disabled = false; }
+});
 /* Dec 10, 2026 (Dylan: "If his rushing for the day gets to 25%… he has lost 15 minutes of youtube time… 50% - 30 minutes, and so on…
    I need this also told to me on the website so we can follow through"): 📺 YouTube time card. His iPad (msg.js ytCheck) saves each
    level once (study_log kind 'ytloss') and tells him out loud; this shows what he lost today, when, whether he saw it, and what he

@@ -7,6 +7,7 @@
    "Wrong" = anything not right on his FIRST try (that's how grades work), from the first time he did each assignment; Look & Say and
    other practice/lesson parts that aren't graded are left out. */
 (function () {
+  const ymdOf = t => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const tm = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -73,7 +74,11 @@
     /* Dec 10 (Dylan: "this needs to be put on the daily summary so his mom knows it happens too"): 📺 YouTube time lost for rushing */
     const yt = typeof window.YT_LOST === 'function' && D.day >= (typeof YT_FROM !== 'undefined' ? YT_FROM : '9999') ? window.YT_LOST(D.logs) : null;
     if (yt) yt.first = yt.live[0] || null;
-    return { yt, look, chkTries: checks.length, rush: rp(rush.all), rushN: rush.all, subjects, day: D.day, name, items: items.length, done, work, gym, gymLine, avg, rightAll, ofAll, chk, chkRes, bb, breaks, asks, rd, missed, redos, letter: avg == null ? '' : avg >= 90 ? 'A' : avg >= 80 ? 'B' : avg >= 70 ? 'C' : avg >= 60 ? 'D' : 'F' };
+    /* Dec 10: 🎁 reading rewards earned or given that day (rewards.js), so his mom knows too */
+    let rw = null; try { if (window.RW && D.S && D.S.reading) { const RX = RW.compute(D.S.reading, D.S.rewards || {}), inDay = t => t && ymdOf(t) === D.day;
+      rw = { earned: RX.earned.filter(x => inDay(x.at)), given: RX.earned.filter(x => inDay(x.given)), used: RX.earned.filter(x => inDay(x.used)) };
+      if (!rw.earned.length && !rw.given.length && !rw.used.length) rw = null; } } catch (e) { }
+    return { rw, yt, look, chkTries: checks.length, rush: rp(rush.all), rushN: rush.all, subjects, day: D.day, name, items: items.length, done, work, gym, gymLine, avg, rightAll, ofAll, chk, chkRes, bb, breaks, asks, rd, missed, redos, letter: avg == null ? '' : avg >= 90 ? 'A' : avg >= 80 ? 'B' : avg >= 70 ? 'C' : avg >= 60 ? 'D' : 'F' };
   }
 
   function text(X) {
@@ -81,6 +86,10 @@
     const L = [`📚 ${X.name}'s school day · ${dt}`, ''];
     if (X.items) L.push(`✅ Done: ${X.done} of ${X.items} on his list`);
     if (X.avg != null) L.push(`📊 ${X.avg}% right the first time (${X.rightAll} of ${X.ofAll} answers) · ${X.letter}`);
+    if (X.rw) { const nm = x => `${x.em} ${x.name}`;
+      if (X.rw.earned.length) L.push(`🎁 Reading reward earned: ${X.rw.earned.map(x => `${nm(x)} (${x.n} stars ${x.kind === 'w' ? 'this week' : 'this month'})${x.given ? ', given ✓' : ''}`).join('; ')}`);
+      const g = X.rw.given.filter(x => !X.rw.earned.includes(x)); if (g.length) L.push(`🎁 Reward given today: ${g.map(nm).join(', ')}`);
+      if (X.rw.used.length) L.push(`🎟️ Coupon used today: ${X.rw.used.map(nm).join(', ')}`); }
     if (X.yt) L.push(X.yt.mins ? `📺 YouTube: lost ${X.yt.mins} min of his 1 hour for rushing${X.yt.mins >= 60 ? ' (all of it)' : ` (he gets ${60 - X.yt.mins} min)`}. His iPad told him at ${tm(X.yt.first.t)} when his rushing hit ${X.yt.first.pct}%.` : '📺 YouTube: no time lost for rushing today');
     if (X.rush != null) L.push(`🏃 Rushed: ${X.rush}% of his taps came before the page finished talking (${X.rushN[0]} of ${X.rushN[1]}; lower is better)`);
     if (X.chk) L.push(`🔤 Sight words: ${X.chkRes.filter(z => z.ok).length} of ${X.chkRes.length} spelled right: ${X.chkRes.map(z => z.ok ? `${z.word} ✓` : `${z.word} ✗ (“${z.typed || '—'}”)`).join(', ')}${X.look && X.look.total ? ` · said them out loud ${X.look.heard || 0} of ${X.look.total}` : ''}${X.chkTries > 1 ? ` · first try (did it ${X.chkTries} times)` : ''}`);
@@ -111,6 +120,7 @@
     if (X.chk) { const ok = X.chkRes.filter(z => z.ok).length; tiles.push(['🔤', `${ok}/${X.chkRes.length}`, 'sight words', ok === X.chkRes.length ? '#16A34A' : '#D97706']); }
     const rcol = p => p <= 10 ? '#16A34A' : p <= 25 ? '#D97706' : '#DC2626';
     if (X.rush != null) tiles.push(['🏃', `${X.rush}%`, `rushed · ${X.rushN[0]} of ${X.rushN[1]} taps`, rcol(X.rush)]);
+    if (X.rw && X.rw.earned.length) tiles.push(['🎁', X.rw.earned.map(x => x.em).join(' '), 'Reading reward earned', '#7E22CE']);
     if (X.yt) tiles.push(['📺', X.yt.mins ? `−${X.yt.mins} min` : '0 lost', X.yt.mins ? (X.yt.mins >= 60 ? 'YouTube · all lost' : `YouTube · ${60 - X.yt.mins} min left`) : 'YouTube lost', X.yt.mins ? '#DC2626' : '#16A34A']);
     if (X.gym.length) { const g0 = (X.gym[0].extra && X.gym[0].extra.gym) || {}; tiles.push(['🏃', `${g0.min || ''} min`, g0.pauses && g0.pauses.length ? `gym · paused ${g0.pauses.length}×` : 'gym', '#0891B2']); }
     if (X.rd.length) tiles.push(['⭐', String(X.rd.filter(e => !e.again).length), 'reading stars', '#CA8A04']);
