@@ -66,7 +66,7 @@
           fix = hits.length ? (hits[0].ok ? 'fixed' : 'missed') : fixOff ? 'off' : 'notyet';
         }
         list.push({ q: cut(plain((it.shown && it.shown.text) || lab), 80), ok: !!it.ok, fix }); });
-      if (list.length) sqQuiz.push({ title: cleanTitle(r.title), list });
+      if (list.length) sqQuiz.push({ aid: r.aid || r.id, title: cleanTitle(r.title), list });
     });
     const sqAll = sqQuiz.flatMap(z => z.list), sqC = k => sqAll.filter(x => x.fix === k).length;
     const sq = sqAll.length ? { quizzes: sqQuiz, of: sqAll.length, right: sqAll.filter(x => x.ok).length, missed: sqAll.filter(x => !x.ok).length, fixed: sqC('fixed'), fixMissed: sqC('missed'), notyet: sqC('notyet'), off: sqC('off') } : null;
@@ -93,6 +93,10 @@
       const ak = 'a:' + (r.tool === 'check' ? '__check' : (r.aid || r.cid || r.id)); rush[ak] = rush[ak] || [0, 0]; rush[ak][0] += o; rush[ak][1] += R.n; });   // Dec 8: each assignment too
     const rp = v => v && v[1] ? Math.round(100 * v[0] / v[1]) : null;
     subjects.forEach(g => { g.rush = rp(rush[g.name]); g.rushN = rush[g.name] || [0, 0]; g.items.forEach(x => { x.rush = rp(rush['a:' + x.aid]); x.rushN = rush['a:' + x.aid] || [0, 0]; }); });
+    /* Dec 11 (Dylan: "some way to show if he got an actual quiz assignment corrected on a fix up?"): each school quiz's own row in
+       Grades by class shows what it came to after 🎯 Fix it (its grade stays first-try) */
+    subjects.forEach(g => g.items.forEach(x => { const z = sqQuiz.find(q => q.aid === x.aid); if (!z) return; const m = z.list.filter(q => !q.ok); if (!m.length) return;
+      const f = m.filter(q => q.fix === 'fixed').length; x.fx = { of: z.list.length, end: z.list.filter(q => q.ok).length + f, fixed: f, missed: m.length, again: m.filter(q => q.fix === 'missed').length, notyet: m.filter(q => q.fix === 'notyet').length, off: m.filter(q => q.fix === 'off').length }; }));
     const look = chk && chk.look ? chk.look : null;
     /* Dec 10 (Dylan: "this needs to be put on the daily summary so his mom knows it happens too"): 📺 YouTube time lost for rushing */
     const yt = typeof window.YT_LOST === 'function' && D.day >= (typeof YT_FROM !== 'undefined' ? YT_FROM : '9999') ? window.YT_LOST(D.logs) : null;
@@ -109,7 +113,8 @@
     const L = [`📚 ${X.name}'s school day · ${dt}`, ''];
     if (X.items) L.push(`✅ Done: ${X.done} of ${X.items} on his list`);
     if (X.avg != null) L.push(`📊 ${X.avg}% right the first time (${X.rightAll} of ${X.ofAll} answers) · ${X.letter}`);
-    if (X.sq) L.push(`🎯 Actual school quiz questions: ${X.sq.right} of ${X.sq.of} right the first time${X.sq.missed ? ` · ${X.sq.end} of ${X.sq.of} right after Fix it` : ''}`);
+    if (X.sq) L.push(`🎯 Actual school quiz questions: ${X.sq.right} of ${X.sq.of} right the first time`);
+    if (X.sq && X.sq.missed) L.push(`🛠️ Corrected on Fix it: ${X.sq.fixed} of ${X.sq.missed}${X.sq.fixMissed ? ` (${X.sq.fixMissed} missed again)` : ''}${X.sq.notyet ? ` (${X.sq.notyet} not done yet)` : ''} · ${X.sq.end} of ${X.sq.of} right in the end`);
     if (X.rw) { const nm = x => `${x.em} ${x.name}`;
       if (X.rw.earned.length) L.push(`🎁 Reading reward earned: ${X.rw.earned.map(x => `${nm(x)} (${x.n} stars ${x.kind === 'w' ? 'this week' : 'this month'})${x.given ? ', given ✓' : ''}`).join('; ')}`);
       const g = X.rw.given.filter(x => !X.rw.earned.includes(x)); if (g.length) L.push(`🎁 Reward given today: ${g.map(nm).join(', ')}`);
@@ -121,8 +126,9 @@
     if (X.rd.length) L.push(`⭐ Read on his own: ${X.rd.map(e => `“${e.title || 'a story'}”${e.again ? ' (again)' : ''}`).join(', ')}`);
     if (X.bb.length) L.push(`🧠 Brain breaks: ${X.bb.length}${X.bb.some(b => b.skipped) ? ` (skipped ${X.bb.filter(b => b.skipped).length})` : ''}`);
     if (X.asks.length) L.push(`🙋 Asked for help ${X.asks.length} time${X.asks.length > 1 ? 's' : ''}`);
+    const FXL = f => `🎯 ${f.end === f.of ? '✅ Corrected on Fix it' : f.fixed ? '🟠 Partly corrected on Fix it' : f.notyet || f.off ? '⏳ Not corrected yet' : '❌ Not corrected on Fix it'}: ${f.end}/${f.of} after Fix it (${f.fixed} of ${f.missed} fixed${f.again ? `, ${f.again} missed again` : ''}${f.notyet ? `, ${f.notyet} not done yet` : ''}${f.off ? `, ${f.off} Fix it off` : ''})`;
     const gr = x => x.grade && x.grade.letter ? `${x.grade.letter} (${x.grade.pct}%)` : x.of ? `${x.right} of ${x.of}${x.of ? ` (${Math.round(100 * x.right / x.of)}%)` : ''}` : 'done';
-    if (X.subjects.length) { L.push('', 'Grades by class:'); X.subjects.forEach(g => { L.push(`${g.icon} ${g.name}: ${g.pct == null ? 'done' : `${g.letter} (${g.pct}%)`}${g.rush != null ? ` · rushed ${g.rush}%` : ''}`); g.items.forEach(x => L.push(`   • ${x.school ? '📄 ' : ''}${plain(x.title)}: ${gr(x)}${x.rush != null ? ` · rushed ${x.rush}% (${x.rushN[0]} of ${x.rushN[1]} taps)` : ''}`)); }); }
+    if (X.subjects.length) { L.push('', 'Grades by class:'); X.subjects.forEach(g => { L.push(`${g.icon} ${g.name}: ${g.pct == null ? 'done' : `${g.letter} (${g.pct}%)`}${g.rush != null ? ` · rushed ${g.rush}%` : ''}`); g.items.forEach(x => { L.push(`   • ${x.school ? '📄 ' : ''}${plain(x.title)}: ${gr(x)}${x.rush != null ? ` · rushed ${x.rush}% (${x.rushN[0]} of ${x.rushN[1]} taps)` : ''}`); if (x.fx) L.push(`      ${FXL(x.fx)}`); }); }); }
     L.push('');
     if (X.sq) { const S2 = X.sq, FX = { fixed: '🎯 Fix it: ✓ got it right', missed: '🎯 Fix it: ✗ missed it again (a grown-up should go over it)', notyet: '🎯 Fix it: ⏳ not done yet', off: '🎯 Fix it: turned off today' };
       L.push(`📄 ACTUAL SCHOOL QUIZ QUESTIONS: ${S2.right}/${S2.of} right the first time`);
@@ -147,6 +153,7 @@
     if (X.items) tiles.push(['✅', `${X.done}/${X.items}`, 'work done', X.done >= X.items ? '#16A34A' : '#D97706']);
     if (X.avg != null) tiles.push(['📊', `${X.avg}% · ${X.letter}`, 'right 1st try', X.avg >= 80 ? '#16A34A' : X.avg >= 60 ? '#D97706' : '#DC2626']);
     if (X.sq) tiles.push(['🎯', `${X.sq.right}/${X.sq.of}`, 'school quiz Qs', X.sq.right === X.sq.of ? '#16A34A' : X.sq.end === X.sq.of ? '#D97706' : '#DC2626']);
+    if (X.sq && X.sq.missed) { const f = X.sq; tiles.push(['🛠️', `${f.fixed}/${f.missed}`, f.notyet ? `fixed on Fix it · ${f.notyet} to go` : 'corrected on Fix it', f.fixed === f.missed ? '#16A34A' : f.fixMissed ? '#DC2626' : '#D97706']); }   // Dec 11 (Dylan): button at the top for it too
     if (X.chk) { const ok = X.chkRes.filter(z => z.ok).length; tiles.push(['🔤', `${ok}/${X.chkRes.length}`, 'sight words', ok === X.chkRes.length ? '#16A34A' : '#D97706']); }
     const rcol = p => p <= 10 ? '#16A34A' : p <= 25 ? '#D97706' : '#DC2626';
     if (X.rush != null) tiles.push(['🏃', `${X.rush}%`, `rushed · ${X.rushN[0]} of ${X.rushN[1]} taps`, rcol(X.rush)]);
@@ -172,7 +179,10 @@
         sb.items.forEach(x => { const pct = x.grade && x.grade.pct != null ? x.grade.pct : x.of ? Math.round(100 * x.right / x.of) : null, txt = x.grade && x.grade.letter ? `${x.grade.letter} ${x.grade.pct}%` : x.of ? `${x.right}/${x.of}` : '✓';
           const lines = wrap(`${x.school ? '📄 ' : ''}${x.title}`, P, W - P * 2 - 330, F(500, 28));
           add(Math.max(52, lines.length * 36 + 14), yy => { g.fillStyle = '#1E293B'; g.font = F(500, 28); lines.forEach((l, k) => g.fillText(l, P + 36, yy + 34 + k * 36)); chip(yy, txt, col(pct));
-            if (x.rush != null) { g.font = F(700, 28); const cw = g.measureText(txt).width + 28; g.font = F(600, 22); const t2 = `🏃 ${x.rush}%`, w2 = g.measureText(t2).width; g.fillStyle = rcol(x.rush); g.fillText(t2, W - P - cw - w2 - 16, yy + 33); } }); });
+            if (x.rush != null) { g.font = F(700, 28); const cw = g.measureText(txt).width + 28; g.font = F(600, 22); const t2 = `🏃 ${x.rush}%`, w2 = g.measureText(t2).width; g.fillStyle = rcol(x.rush); g.fillText(t2, W - P - cw - w2 - 16, yy + 33); } });
+          if (x.fx) { const f = x.fx, ok = f.end === f.of, wait = !f.fixed && (f.notyet || f.off) && !f.again;
+            const t = `🎯 ${ok ? '✓ Corrected on Fix it' : f.fixed ? 'Partly corrected on Fix it' : wait ? '⏳ Not corrected yet' : '✗ Not corrected on Fix it'} · ${f.end}/${f.of} after Fix it`, c = ok ? ['#DCFCE7', '#15803D'] : wait || f.fixed ? ['#FEF3C7', '#92400E'] : ['#FEE2E2', '#B91C1C'];
+            add(48, yy => { g.font = F(700, 23); const w = g.measureText(t).width + 26; g.fillStyle = c[0]; g.beginPath(); g.roundRect(P + 36, yy + 2, w, 38, 19); g.fill(); g.fillStyle = c[1]; g.fillText(t, P + 49, yy + 29); }); } });
         y += 10; });
       y += 6;
     }
