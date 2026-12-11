@@ -528,7 +528,7 @@ function CK_run(kind) {
     const flipOK = kind === 'coins' && (mode !== 'check' || L >= 5) && !q.review;
     const flipBtn = flipOK ? '<div class="row" style="justify-content:center"><button type="button" class="btn ck-flip" data-free>🔄 Flip</button></div>' : '';
     /* Dec 11 (Dylan: "each coin should show… so he can see a size comparison"): all four coins, named, at the same scale as the coin asked about */
-    const sizeStrip = px => `<div class="ck-size">${CK_ORDER.map(c => `<div>${CK_coin(c, 'heads', px)}<small>${c}</small></div>`).join('')}<small class="ck-size-n">to compare the size</small></div>`;
+    const sizeStrip = (px, named = true) => `<div class="ck-size">${(named ? CK_ORDER : L_shuf(CK_ORDER)).map(c => `<div>${CK_coin(c, 'heads', px)}${named ? `<small>${c}</small>` : ''}</div>`).join('')}<small class="ck-size-n">to compare the size</small></div>`;   // Dec 11: "What coin is this?" shows them without names (shuffled)
     const refPenny = (px, note = 'to compare the size') => `<div class="ck-ref">${CK_coin('penny', 'heads', px)}<small>A penny, ${note}</small></div>`;
     const coinOpt = (x, px = 130) => ({ v: x.c, label: x.c, html: CK_coin(x.c, x.side, px) });
     const choiceHtml = os => Object.fromEntries(os.filter(o => o.html).map(o => [o.label, o.html.replace(/width="\d+" height="\d+"/, 'width="90" height="90"')]));
@@ -536,10 +536,10 @@ function CK_run(kind) {
       case 'cname': {
         // Dec 4 (Dylan: "without a frame for reference its kind of hard to tell a dime and quarter apart since the difference is the size"):
         // a penny sits next to the coin at the same scale, like holding a real one next to it (smaller than a penny → dime; much bigger → quarter)
-        app.innerHTML = qHead(part, 'What coin is this?') + count + hearBtn + `<div class="ck-stage">${CK_coin(q.c, q.side, 220)}${refPenny(220)}</div>${flipBtn}<div id="io"></div>`;
+        app.innerHTML = qHead(part, 'What coin is this?') + count + hearBtn + `<div class="ck-stage">${CK_coin(q.c, q.side, 150)}${sizeStrip(150, false)}</div>${flipBtn}<div id="io"></div>`;
         sayQ(`What coin is this? Is it a ${q.opts.join(', or a ')}?`);
         const os = q.opts.map(c => ({ v: c, label: c }));
-        const r = await choose(os, q.c, { mode, why: o => `A ${o.v} is ${C(o.v).desc}. Look again, and compare it to the penny!` });
+        const r = await choose(os, q.c, { mode, why: o => `A ${o.v} is ${C(o.v).desc}. Look again, and compare its size to the other coins!` });
         return finish(r, `What coin is this? (${q.side} up)`, q.c, { text: `What coin is this? (a ${q.c}, ${q.side} up)`, html: `<div style="display:flex;gap:12px;align-items:center">${CK_coin(q.c, q.side, 150)}${refPenny(150)}</div>`, choices: q.opts });
       }
       case 'cfind': case 'cfact': case 'cbyval': {
