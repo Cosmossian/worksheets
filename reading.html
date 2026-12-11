@@ -137,6 +137,7 @@ body.embed main { padding-top: 4px; }
 .coupon { display: grid; gap: 4px; margin: 10px 0; padding: 14px 18px; border-radius: 16px; border: 3px dashed #F59E0B; background: #3B2A05; color: #FDE68A; font: 600 18px Andika, sans-serif; }
 .coupon b { font: 700 22px Fredoka, sans-serif; } .coupon small { opacity: .8; }
 #kSurprise { color: #C4B5FD; font-weight: 700; }
+.needq{border:2px dashed #C4B5FD;border-radius:14px;padding:10px 12px;margin:0 0 12px}.needq-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(0,0,0,.08)}
 </style>
 </head>
 <body class="authwait">
@@ -180,7 +181,7 @@ body.embed main { padding-top: 4px; }
     <div class="status" id="saveStatus"></div>
   </section>
   <section class="card" id="pPicsCard" hidden><h2>📸 Books he sent pictures of</h2><p class="help">Type the name and tap Add ⭐ (it goes on the day he took the picture), or Done if it doesn’t get a star. Then ask Claude for a book quiz if you want one.</p><div id="pPics"></div><div id="pPicsDone"></div><div class="status" id="picStatus"></div></section>
-  <section class="card" id="pQuizCard"><h2>📚 Book quizzes</h2><p class="help">The quiz for each book he has (or will have) a star for. He gets one try, on the next school day after the star (or when he opens Reading Stars). To get a quiz for a new book, tell Claude the book’s name.</p><div id="pQuizzes"></div></section>
+  <section class="card" id="pQuizCard"><h2>📚 Book quizzes</h2><p class="help">The quiz for each book he has (or will have) a star for. He gets one try, on the next school day after the star (or when he opens Reading Stars). A book with a star and no quiz yet shows under 🤖 Needs a quiz: tap Make the quiz with Claude, then paste and send in Claude.</p><div id="pNeedQ"></div><div id="pQuizzes"></div></section>
   <section class="card"><h2>Every star</h2><div class="log" id="pLog"></div></section>
 </main>
 <main id="msg" hidden><section class="card"><h2 id="msgH"></h2><p class="help" id="msgP"></p></section></main>
@@ -465,8 +466,25 @@ $('pPicsDone').addEventListener('click', async e => {
 });
 /* Dec 8 (Dylan: "Can I get a button to see the quiz as well?"): every book quiz, its questions with the right answers, his result, and
    ▶ Try it (do.html?bq=<key>&try=1, nothing saved) */
+/* Dec 11, 2026 (Dylan: "Can we create a button on the site too after I put the book title in to create the quiz for it with the skill?"):
+   the site can't run Claude itself, so (his pick) the button copies "/tod-s-bq <title> (read <day>)" and opens the ThatOneDrawer.com
+   project in Claude, where he pastes and sends it. Lists stars from the last 30 days with a title, no quiz result and no BOOK_QUIZZES entry. */
+const CLAUDE_PROJECT = 'https://claude.ai/project/01a19d87-0561-7038-bda0-724fca5aa276';
+function renderNeedQuiz() {
+  const el = $('pNeedQ'); if (!el || typeof BOOK_QUIZZES === 'undefined') return;
+  const since = addDays(todayS(), -30), seen = new Set();
+  const L = Object.values(R.log || {}).filter(e => e && !e.del && !e.again && !e.quiz && e.title && e.d >= since && !BOOK_QUIZZES.some(q => BQ_is(e.title, q)))
+    .sort((a, b) => (b.t || 0) - (a.t || 0)).filter(e => { const k = BQ_norm(e.title).replace(/ /g, ''); if (seen.has(k)) return false; seen.add(k); return true; });
+  el.innerHTML = L.length ? `<div class="needq"><b>🤖 Needs a quiz</b>${L.map(e => `<div class="needq-row"><span>“${esc(e.title)}” <small>· read ${esc(toDate(e.d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}</small></span><button class="btn primary small" data-mkq="${esc(e.title)}" data-mkqd="${esc(e.d)}">🤖 Make the quiz with Claude</button></div>`).join('')}<div class="status" id="mkqStatus"></div></div>` : '';
+}
+$('pNeedQ').addEventListener('click', async e => { const b = e.target.closest('[data-mkq]'); if (!b) return;
+  const cmd = `/tod-s-bq ${b.dataset.mkq} (read ${b.dataset.mkqd})`; let ok = false;
+  try { await navigator.clipboard.writeText(cmd); ok = true; } catch (er) { }
+  window.open(CLAUDE_PROJECT, '_blank', 'noopener');
+  const st = $('mkqStatus'); if (st) st.innerHTML = ok ? `📋 Copied <b>${esc(cmd)}</b>. Paste it in Claude and send. The quiz is ready once Claude pushes it.` : `Copy this, paste it in Claude and send: <b style="user-select:all">${esc(cmd)}</b>`; });
 function renderQuizzes() {
   if (typeof BOOK_QUIZZES === 'undefined') return;
+  try { renderNeedQuiz(); } catch (e) { }
   const parse = l => { const w = l.indexOf('//'), why = w >= 0 ? l.slice(w + 2).trim() : '', p = (w >= 0 ? l.slice(0, w) : l).split('|').map(x => x.trim()); return { q: p[0], choices: p.slice(1, -1), ans: p[p.length - 1], why }; };
   $('pQuizzes').innerHTML = BOOK_QUIZZES.map(q => { const res = Object.values(R.log || {}).filter(e => e && !e.del && e.title && (typeof BQ_is === 'function' ? BQ_is(e.title, q) : BQ_same(e.title, q.title))).sort((a, b) => (b.t || 0) - (a.t || 0))[0];
     const st = !res ? 'No star for this book yet' : res.quiz ? (res.quiz.ok ? `⭐ He passed (${res.quiz.right} of ${res.quiz.of})` : `❌ He didn’t pass (${res.quiz.right} of ${res.quiz.of})`) : '⏳ Waiting for him to take it';
