@@ -1307,6 +1307,7 @@ async function L_read({ minMs = 800, label = 'I read it! 🗣️', nudge = 'I’
 }
 /* type a number on the number pad into #io; practice style (wrong → try again; after 2 it shows the answer). Resolves { typed, ok, tries, attempts } */
 const L_NOREVEAL = 'Not this time. You’ll get to try this one again later.';   // Dec 11: a missed school quiz question shows no answer
+const L_FIXMISS = 'Not this time. A grown-up will go over this one with you.';   // Dec 11: a school question missed on its 🎯 fix-it (no answer; flagged for Mom)
 function L_numpad(answer, { hint = 'Not quite. Count again and try again.', once = false } = {}) {
   answer = String(answer);
   return new Promise(res => {
@@ -1329,7 +1330,7 @@ function L_numpad(answer, { hint = 'Not quite. Count again and try again.', once
         nextUp(1200).then(() => res({ typed: first, ok: tries === 0, tries, attempts }));
       } else {
         tries++; typed = ''; draw(); shakeEl($('nshow'));
-        if (once) { live = false; document.removeEventListener('keydown', kd); $('nDone').disabled = $('nBack').disabled = true; $('np').onclick = null; setMsg(L_NOREVEAL, 'try'); fb(L_NOREVEAL, 0.95); nextUp(2000).then(() => res({ typed: first, ok: false, tries, attempts, noReveal: true })); return; }   // Dec 11: school question, one try, no answer
+        if (once) { live = false; document.removeEventListener('keydown', kd); $('nDone').disabled = $('nBack').disabled = true; $('np').onclick = null; { const m = typeof SD !== 'undefined' && SD && SD.fixOf ? L_FIXMISS : L_NOREVEAL; setMsg(m, 'try'); fb(m, 0.95); } nextUp(2000).then(() => res({ typed: first, ok: false, tries, attempts, noReveal: true })); return; }   // Dec 11: school question, one try, no answer
         if (tries >= 2) { setMsg(`It’s ${answer}. Now you type it.`, 'try'); fb(`It's ${answer}. Now you type it.`, 0.9); }
         else setMsg(hint, 'try');
       }

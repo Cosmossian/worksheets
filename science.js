@@ -468,12 +468,13 @@ LT.quiz.run = () => {
       if (q.spell) {   // Dec 9, 2026 (school quiz "7.05 Spelling List 5"): hear the word, type it. One try (he can hear it as often as he wants).
         app.innerHTML = L_exactTag() + head('Listen, then spell the word.') + L_count(i, d.qs.length, 'Question') + bar + `<button class="btn big" id="hearQ">${SPK}Hear the word</button><div class="message" id="msg"></div><div id="io"></div>`;
         const hw = () => playWord(q.answer); $('hearQ').onclick = hw; hw();
-        const r = await freeType({ answer: q.answer, test: true, reveal: true });
+        const sch = S_isSchoolQ(d, q.q);   // Dec 11 (Dylan: no school quiz tells him the right answer): a school word shows no spelling
+        const r = await freeType({ answer: q.answer, test: true, reveal: !sch });
         if (r.ok) stars++;
-        $('io').insertAdjacentHTML('afterbegin', r.ok ? '' : `<div class="s-why">✏️ It’s spelled: <b style="font-size:30px;letter-spacing:4px">${L_esc(q.answer)}</b></div>`);
-        setMsg(r.ok ? 'Yes! You spelled it right! ⭐' : `You wrote “${r.typed}”. The word ${q.answer} is spelled ${[...q.answer].join(' ')}.`, r.ok ? 'good' : 'try');
-        fb(r.ok ? `Yes! ${q.answer}!` : `The word ${q.answer} is spelled ${[...q.answer].map(c => c.toUpperCase()).join(', ')}.`, 0.9);
-        mark('Spelling', q.q, r.ok, r.typed, q.answer, q.answer, { text: `He heard “${q.answer}” and spelled it.` }, r.attempts);
+        $('io').insertAdjacentHTML('afterbegin', r.ok || sch ? '' : `<div class="s-why">✏️ It’s spelled: <b style="font-size:30px;letter-spacing:4px">${L_esc(q.answer)}</b></div>`);
+        setMsg(r.ok ? 'Yes! You spelled it right! ⭐' : sch ? L_NOREVEAL : `You wrote “${r.typed}”. The word ${q.answer} is spelled ${[...q.answer].join(' ')}.`, r.ok ? 'good' : 'try');
+        fb(r.ok ? `Yes! ${q.answer}!` : sch ? L_NOREVEAL : `The word ${q.answer} is spelled ${[...q.answer].map(c => c.toUpperCase()).join(', ')}.`, 0.9);
+        mark('Spelling', q.q, r.ok, r.typed, q.answer, q.answer, { text: `He heard “${q.answer}” and spelled it.`, ...(sch && !r.ok ? { noReveal: true } : {}) }, r.attempts);
         $('io').insertAdjacentHTML('beforeend', `<div class="row acts"><button class="btn big primary" id="nx">${i < d.qs.length - 1 ? 'Next question →' : 'See my stars →'}</button></div>`);
         await new Promise(rr => { $('nx').onclick = rr; });
         return res();
@@ -998,16 +999,15 @@ LT.relearn.run = () => {
       $('io').innerHTML = `<div class="ls-choices${choices.length <= 3 && choices.every(c => c.length < 24) ? ' row2' : ''}" id="ch">${choices.map((c, j) => `<button data-c="${j}">${pic(c, 64) ? `<span class="s-cp">${pic(c, 64)}</span>` : ''}${L_esc(c)}</button>`).join('')}</div>`;
       const first = await new Promise(rr => { $('ch').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; $('ch').onclick = null; rr({ b, c: choices[+b.dataset.c] }); }; });
       const ok = first.c === q.answer;
-      if (q.school && !ok && !(q.tries >= 1)) {   // Dec 10: a school question missed on its first retake: still no answer; it comes back next school day
+      if (q.school && !ok) {   // Dec 11 (Dylan): a school question missed on the fix-it: no answer, no next day; flagged so his mom can decide what to do
         $('ch').querySelectorAll('button').forEach(x => { x.disabled = true; });
-        setMsg('Not yet. We’ll learn more and try this one again on your next school day. 💪', 'try');
-        fb('Not yet. We will try this one again on your next school day.', 0.9);
-        mark('Check It', q.q, false, first.c, q.answer, null, { text: q.q, why: q.why, choices: q.choices, v: 2, noReveal: true }, [first.c]);
+        setMsg(L_FIXMISS, 'try'); fb(L_FIXMISS, 0.9);
+        mark('Check It', q.q, false, first.c, q.answer, null, { text: q.q, why: q.why, choices: q.choices, v: 2, noReveal: true, flag: true }, [first.c]);
         $('io').insertAdjacentHTML('beforeend', `<div class="row acts"><button class="btn big primary" id="nx">${i < QS.length - 1 ? 'Next question →' : 'All done →'}</button></div>`);
         await new Promise(rr => { $('nx').onclick = rr; });
         return res();
       }
-      const flag = q.school && !ok;   // second retake miss: show the answer with the why, and flag it for a grown-up
+      const flag = false;   // Dec 11: school misses are handled above (never shown the answer)
       $('ch').querySelectorAll('button').forEach(x => { x.disabled = true; if (choices[+x.dataset.c] === q.answer) x.classList.add('right'); });
       if (!ok) first.b.classList.add('wrong');
       setMsg(ok ? (q.school ? 'Yes! You got it! ⭐' : 'Yes! You remembered! ⭐') : flag ? `The answer is: ${q.answer.replace(/[.!?]$/, '')}. Let’s go over this one with a grown-up.` : `The answer is: ${q.answer.replace(/[.!?]$/, '')}. We’ll practice it again next time.`, ok ? 'good' : 'try');

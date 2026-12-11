@@ -131,13 +131,15 @@ LT.make10.run = () => {
   const partName = x => { const base = (x.practice ? 'Practice: ' : x.quiz ? 'Quiz: ' : '') + M10_KINDS[x.kind].part; used[base] = (used[base] || 0) + 1; return used[base] > 1 ? `${base} (${used[base]})` : base; };
 
   // the number he types shows right in the box he's on (the numpad's own display is hidden by CSS while a box is lit)
-  const NP = async (ans, o) => { if (d.careful) await think(); const pr = L_numpad(ans, o), nbs = [...app.querySelectorAll('.m10-bx.now')], nb = nbs[0], ns = $('nshow');
+  let curSchool = false;   // Dec 11 (Dylan: no school quiz tells him the answer): a school problem gets one try, no answer
+  const NP = async (ans, o) => { if (d.careful) await think(); const pr = L_numpad(ans, { ...(o || {}), once: curSchool }), nbs = [...app.querySelectorAll('.m10-bx.now')], nb = nbs[0], ns = $('nshow');
     if (nb && ns) new MutationObserver(() => { nbs.forEach(b => { b.textContent = ns.textContent; b.classList.toggle('ok', ns.classList.contains('ok')); }); if (!ns.textContent && !ns.classList.contains('ok')) { nb.classList.remove('shake'); void nb.offsetWidth; } }).observe(ns, { childList: true, subtree: true, attributes: true });
     return pr; };
   const mark0 = (...a) => mark(...a);   // the page's mark (doOne shadows the name)
   const doOne = async (x, P, i, n) => {
     const mark = (...a) => { mark0(...a); if (x.practice || x.kind === 'learn') L_free(); };   // practice isn't graded
     if (x.kind === 'learn') return M10_learn(mark, P);
+    curSchool = !x.practice && typeof L_isSchoolQ === 'function' && [`${x.a} + ${x.b}`, `${x.a} + ? = 10`, `${x.a} + _ = 10`].some(L_isSchoolQ);
     const top = (sub, boxes, extra = '') => { app.innerHTML = L_exactTag() + head(sub) + L_count(i, n, 'Problem') + eqHtml(x, boxes) + extra + '<div id="io"></div>'; };
     if (x.kind === 'partner') {
       top(M10_KINDS.partner.sub, { now: 'm' }, `<div class="row acts"><button class="btn" id="peek">👀 Peek at the ten-frame</button></div><div id="pk"></div>`);

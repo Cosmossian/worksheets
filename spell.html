@@ -3025,7 +3025,7 @@ function answerRow2(r, school) {
   const verdict = r.ok ? '<div class="a2v g">✓ Right the first time</div>' : `<div class="a2v b">✗ Wrong the first time${gotLater ? ` · got it on the ${ordN[picks.findIndex(isRight)] || 'next'} try` : ''}</div>`;
   const img = r.shown && r.shown.img ? `<div class="traces"><figure><img src="${r.shown.img}" alt="What he wrote"><figcaption>written by hand</figcaption></figure></div>` : '';
   const sh = r.shown || {}, note = sh.flag ? '<div class="a2v b">🚩 Missed it again after the extra help. It showed him the answer now. Please go over this one with him.</div>'
-    : sh.noReveal ? `<div class="a2v" style="color:var(--muted)">🙈 He was not shown the answer${r.part === 'Check It' ? ' · it comes back on his next school day' : ' · he gets a retake in 🛠️ Extra help'}</div>`
+    : sh.noReveal ? `<div class="a2v" style="color:var(--muted)">🙈 He was not shown the answer${r.part === 'Check It' || sh.flag ? ' · 🚩 missed on the fix-it too: your call what to do next' : ' · he gets a 🎯 fix-it in 🛠️ Extra help today'}</div>`
     : sh.warmFor ? `<div class="a2v" style="color:var(--muted)">Warm-up for: ${esc(sh.warmFor)}</div>` : '';   // Dec 10: school questions don't show him the answer
   return `<div class="ans2 ${r.ok ? 'ok' : 'no'}${school ? ' sch' : ''}"><div class="a2q">${tag}<span class="pt">${esc(r.part)}</span>${at}</div><div class="a2text">${esc(q)}</div>${choices}${tries}${img}${verdict}${!r.ok && r.answer ? `<div class="a2right">Right answer: <b>${esc(r.answer)}</b></div>` : ''}${note}</div>`;
 }
@@ -4013,12 +4013,12 @@ function autoRelearn(ds, assigned) {
      shown; science.js retake). Any relearn run's Check It (shown.v 2) counts, so a planned retake still clears it.
    - Other tools (📏 Order by Length, Measure…) → the same tool again, id schoolfix-auto-<day>~<source id>: per missed question, the
      source's `fix` problems (practice, then the school's problem last), built in do.html (S_fixData). No `fix` written → the whole quiz again.
-   Same rules as school retakes: right → done; missed today → back next school day; missed twice → done (the 🚩 is in Parent Review).
+   Dec 11, 10:35 (Dylan): same school day only, one try. Right → done; missed → done too, no answer shown, 🚩 in Parent Review so his
+   mom can decide what to do. Misses from earlier days don't come back.
    School work, so the 4 PM cutoff doesn't close it. Saved as study-schoolfix-auto { day, list } for do.html. */
 const SCHOOLFIX_TITLE = '🎯 Fix my quiz questions';
 function autoSchoolFix(ds) {
-  const back = n => { const x = new Date(ds + 'T12:00:00'); x.setDate(x.getDate() - n); return ymd(x); }, from = back(10);
-  const all = withToday('sheet-log', store('sheet-log') || []).filter(r => { const y = ymd(r.t); return y >= from && y <= ds; });
+  const all = withToday('sheet-log', store('sheet-log') || []).filter(r => ymd(r.t) === ds);   // Dec 11, 10:35 (Dylan): same school day only
   const list0 = (store('study-sheets') || {}).list || [], sheetOf = aid => list0.find(a => a.id === aid) || null;
   const isFixRun = r => String(r.aid || '').startsWith('schoolfix-auto-');
   const srcOfRun = r => String(r.aid || '').split('~')[1] || '';
@@ -4038,7 +4038,7 @@ function autoSchoolFix(ds) {
       }
     });
   });
-  const keep = tries => { if (tries.some(x => x.ok)) return false; if (tries.length >= 2) return false; if (tries.length === 1 && ymd(tries[0].t) === ds) return false; return true; };
+  const keep = tries => !tries.length;   // one fix-it try: right → done; missed → done too, flagged 🚩 for Mom to decide (no answer shown, no next day)
   const out = [];
   // 📝 quiz questions → Learn It Again
   const rl = all.filter(r => r.tool === 'relearn');

@@ -191,9 +191,9 @@ LT.lenorder.run = () => {
       const tp = []; let nr = false; await new Promise(res => { $('lnK').onclick = e => { const b = e.target.closest('.ln-key'); if (!b || b.classList.contains('nope')) return; const k = +b.dataset.k, ok = x.ans.includes(k); tp.push({ k, ok, n: tp.length + 1 });
         const vs = x.items[k].len > x.key.len ? (tall ? 'taller' : 'longer') : (tall ? 'shorter' : 'shorter');
         if (ok) { b.classList.add('good'); $('lnK').onclick = null; setMsg(`Yes! The ${x.items[k].name} is ${vs} than the ${key}.`, 'good'); fb(`Yes! The ${x.items[k].name} is ${w}.`, 1); nextUp(1700).then(res); }
-        else { if (typeof L_isSchoolQ === 'function' && L_isSchoolQ(q)) { $('lnK').onclick = null; b.classList.add('nope'); shakeEl(b); setMsg(L_NOREVEAL, 'try'); fb(L_NOREVEAL, 0.95); nr = true; nextUp(2000).then(res); return; } b.classList.add('nope'); shakeEl(b); setMsg(`The ${x.items[k].name} is ${vs} than the ${key}. We want the ${w} one. Try again.`, 'try'); fb(`The ${x.items[k].name} is ${vs} than the ${key}. Try again.`, 0.95); } }; });
+        else { if (typeof L_isSchoolQ === 'function' && L_isSchoolQ(q)) { $('lnK').onclick = null; b.classList.add('nope'); shakeEl(b); { const m = SD.fixOf ? L_FIXMISS : L_NOREVEAL; setMsg(m, 'try'); fb(m, 0.95); } nr = true; nextUp(2000).then(res); return; } b.classList.add('nope'); shakeEl(b); setMsg(`The ${x.items[k].name} is ${vs} than the ${key}. We want the ${w} one. Try again.`, 'try'); fb(`The ${x.items[k].name} is ${vs} than the ${key}. Try again.`, 0.95); } }; });
       mark(P, q, tp.length === 1 && !nr, tp.map(t => x.items[t.k].name + (t.ok ? '' : ' ✗')).join(' → '), x.items[x.ans[0]].name, null,
-        { ...(nr ? { noReveal: true } : {}), text: `${q} (Each one is compared to the same ${key}.)`, choices: pos.map(k => x.items[k].name), html: LN_picKey(x, pos, tp), ln: { kind: 'key', taps: tp.map(t => ({ w: x.items[t.k].name, ok: t.ok })) } }, tp.map(t => x.items[t.k].name));
+        { ...(nr ? { noReveal: true, ...(SD.fixOf ? { flag: true } : {}) } : {}), text: `${q} (Each one is compared to the same ${key}.)`, choices: pos.map(k => x.items[k].name), html: LN_picKey(x, pos, tp), ln: { kind: 'key', taps: tp.map(t => ({ w: x.items[t.k].name, ok: t.ok })) } }, tp.map(t => x.items[t.k].name));
       return;
     }
     if (x.kind === 'pick') {   // three groups; which one is in this order?
@@ -205,10 +205,10 @@ LT.lenorder.run = () => {
       say(`Which group is in order from ${x.dir.first} to ${x.dir.last}? The ${x.dir.first} one comes first.`, 0.9);
       const picks = [], tp = []; let nr = false; await new Promise(res => { $('lnG').onclick = e => { const b = e.target.closest('.ln-grp'); if (!b || b.classList.contains('nope')) return; const g = groups[+b.dataset.k]; picks.push(g.ok ? 'right group' : 'wrong group'); tp.push({ k: +b.dataset.k, ok: !!g.ok, n: tp.length + 1 });
         if (g.ok) { b.classList.add('good'); $('lnG').onclick = null; setMsg(`Yes! ${x.dir.first[0].toUpperCase() + x.dir.first.slice(1)} first, then smaller and smaller.`.replace('smaller and smaller', x.dir.up ? 'shorter and shorter' : 'taller and taller'), 'good'); fb('Yes!', 1); nextUp(1600).then(res); }
-        else { if (typeof L_isSchoolQ === 'function' && L_isSchoolQ(`Which group is ${x.dir.first} to ${x.dir.last}?`)) { $('lnG').onclick = null; b.classList.add('nope'); shakeEl(b); setMsg(L_NOREVEAL, 'try'); fb(L_NOREVEAL, 0.95); nr = true; nextUp(2000).then(res); return; } b.classList.add('nope'); shakeEl(b); setMsg(`Look at the first one. Is it the ${x.dir.first}? Then the next, then the last. Try again.`, 'try'); fb('Not that one. Try again.', 1); } }; });
+        else { if (typeof L_isSchoolQ === 'function' && L_isSchoolQ(`Which group is ${x.dir.first} to ${x.dir.last}?`)) { $('lnG').onclick = null; b.classList.add('nope'); shakeEl(b); { const m = SD.fixOf ? L_FIXMISS : L_NOREVEAL; setMsg(m, 'try'); fb(m, 0.95); } nr = true; nextUp(2000).then(res); return; } b.classList.add('nope'); shakeEl(b); setMsg(`Look at the first one. Is it the ${x.dir.first}? Then the next, then the last. Try again.`, 'try'); fb('Not that one. Try again.', 1); } }; });
       const gName = g => g.g.map(t => t.name).join(', ');
       mark(P, `Which group is ${x.dir.first} to ${x.dir.last}?`, picks.length === 1 && !nr, tp.map(t => gName(groups[t.k]) + (t.ok ? '' : ' ✗')).join(' → '), gName(groups.find(g => g.ok)), null,
-        { ...(nr ? { noReveal: true } : {}), text: `Which group is in order from ${x.dir.first} to ${x.dir.last}?`, html: LN_picGroups(groups, tp), ln: { kind: 'pick', taps: tp.map(t => ({ w: gName(groups[t.k]), ok: t.ok })) } }, tp.map(t => gName(groups[t.k])));
+        { ...(nr ? { noReveal: true, ...(SD.fixOf ? { flag: true } : {}) } : {}), text: `Which group is in order from ${x.dir.first} to ${x.dir.last}?`, html: LN_picGroups(groups, tp), ln: { kind: 'pick', taps: tp.map(t => ({ w: gName(groups[t.k]), ok: t.ok })) } }, tp.map(t => gName(groups[t.k])));
       return;
     }
     // order / top: tap them in order
@@ -227,13 +227,13 @@ LT.lenorder.run = () => {
         if (nx === right.length - 1) { const last = right[nx]; nx++; nums[last] = nx; if (x.kind === 'top') { pos.splice(pos.indexOf(last), 1); pos.push(last); } draw(); }
         if (nx === right.length) { $('lnB').onclick = null; setMsg(`You did it! ${x.dir.first[0].toUpperCase() + x.dir.first.slice(1)} to ${x.dir.last}.`, 'good'); fb(`You did it! ${x.dir.first} to ${x.dir.last}.`, 0.95); nextUp(1800).then(res); }
         else setMsg(`Now which is the ${x.dir.first} of the ones left? It gets number ${nx + 1}.`); }
-      else { wrongs.push(x.items[k].name); if (typeof L_isSchoolQ === 'function' && L_isSchoolQ(oq)) { $('lnB').onclick = null; shakeEl(b); setMsg(L_NOREVEAL, 'try'); fb(L_NOREVEAL, 0.95); nr = true; nextUp(2000).then(res); return; } shakeEl(b); setMsg(`Not that one yet. Which is the ${x.dir.first} of the ones left? ${lineUp}`, 'try'); fb('Look again.', 1); } }; });
+      else { wrongs.push(x.items[k].name); if (typeof L_isSchoolQ === 'function' && L_isSchoolQ(oq)) { $('lnB').onclick = null; shakeEl(b); { const m = SD.fixOf ? L_FIXMISS : L_NOREVEAL; setMsg(m, 'try'); fb(m, 0.95); } nr = true; nextUp(2000).then(res); return; } shakeEl(b); setMsg(`Not that one yet. Which is the ${x.dir.first} of the ones left? ${lineUp}`, 'try'); fb('Look again.', 1); } }; });
     const dup = new Set(x.items.map(t => t.name)).size < x.items.length, asc = x.items.map((_, k) => k).sort((a, b) => x.items[a].len - x.items[b].len);
     const SZ = x.dir.tall ? ['shortest', 'middle', 'tallest'] : ['shortest', 'middle', 'longest'];
     const nm = k => dup && x.items.length === 3 ? `${SZ[asc.indexOf(k)]} ${x.items[k].name}` : x.items[k].name;   // three trees: say which tree
     const order = [...tp.filter(t => t.ok).map(t => t.k), ...right.filter(k => !tp.some(t => t.ok && t.k === k))];   // the last one is numbered for him
     mark(P, `Order ${x.items.map(t => t.name).join(', ')} from ${x.dir.first} to ${x.dir.last}`, !wrongs.length, tp.map(t => nm(t.k) + (t.ok ? '' : ' ✗')).join(' → '), right.map(nm).join(', '), null,
-      { ...(nr ? { noReveal: true } : {}), text: `${ask}${x.kind === 'top' ? ' The first one goes on top.' : ''}`, html: LN_pic(x, pos0, tp, nums), ln: { kind: x.kind, taps: tp.map(t => ({ w: nm(t.k), ok: t.ok })) } }, [tp.map(t => nm(t.k) + (t.ok ? '' : ' ✗')).join(' → ')]);
+      { ...(nr ? { noReveal: true, ...(SD.fixOf ? { flag: true } : {}) } : {}), text: `${ask}${x.kind === 'top' ? ' The first one goes on top.' : ''}`, html: LN_pic(x, pos0, tp, nums), ln: { kind: x.kind, taps: tp.map(t => ({ w: nm(t.k), ok: t.ok })) } }, [tp.map(t => nm(t.k) + (t.ok ? '' : ' ✗')).join(' → ')]);
   };
   PARTS = [{ name: P, run: async () => {
     await each(d.probs.length, i => new Promise(async done => { await doOne(d.probs[i], i, d.probs.length); done(); }));
@@ -379,7 +379,7 @@ LT.measure.run = () => {
       app.innerHTML = L_exactTag() + head(L_esc(q)) + L_count(i, n, 'Problem') + `<div style="text-align:center;margin:10px 0">${MS_board(x)}</div><button class="btn" id="hearQ">${SPK}Hear it again</button><div id="io"></div>`;
       const sq = () => say(`${q} Count the ${x.units}, then type the number.`, 0.9); $('hearQ').onclick = sq; sq();
       const r = await L_numpad(x.n, { hint: `Not quite. Touch each one of the ${x.units} as you count.`, once: typeof L_isSchoolQ === 'function' && L_isSchoolQ(q) });
-      mark(P, q, r.ok, r.typed, String(x.n), null, { ...(r.noReveal ? { noReveal: true } : {}), text: `${q} (${x.n} ${x.units} lined up end to end under it.)`, html: MS_board(x, 'end', 30) }, r.attempts);
+      mark(P, q, r.ok, r.typed, String(x.n), null, { ...(r.noReveal ? { noReveal: true, ...(SD.fixOf ? { flag: true } : {}) } : {}), text: `${q} (${x.n} ${x.units} lined up end to end under it.)`, html: MS_board(x, 'end', 30) }, r.attempts);
       return;
     }
     const OV = x.kind === 'over';   // Dec 10: "Say whether the marker is 11 pennies long" (the pennies overlap)
@@ -395,10 +395,10 @@ LT.measure.run = () => {
     const tp = []; let nr = false;
     await new Promise(res => { $('msO').onclick = e => { const hs = e.target.closest('.s-chsnd'); if (hs) return sayOpt(hs.dataset.s); const b = e.target.closest('.ms-opt'); if (!b || b.classList.contains('nope')) return; const o = b.dataset.o; tp.push(o);
       if (o === right) { b.classList.add('good'); $('msO').onclick = null; const m = x.kind === 'way' ? `Yes! The ${x.units} go end to end: no gaps and no overlaps. The ${x.thing} ${MS_is(x)} ${x.n} ${x.units} long.` : `Yes! The ${x.thing} ${MS_is(x)} not ${x.n} ${x.units} long, because ${OV ? `the ${x.units} overlap` : `there are gaps between the ${x.units}`}.`; setMsg(m, 'good'); fb(m, 0.95); nextUp(3200).then(res); }
-        else { if (typeof L_isSchoolQ === 'function' && L_isSchoolQ(q)) { $('msO').onclick = null; b.classList.add('nope'); shakeEl(b); setMsg(L_NOREVEAL, 'try'); fb(L_NOREVEAL, 0.95); nr = true; nextUp(2000).then(res); return; } b.classList.add('nope'); shakeEl(b); setMsg(WHY[o] + ' Try again.', 'try'); fb(WHY[o] + ' Try again.', 0.95); } }; });
+        else { if (typeof L_isSchoolQ === 'function' && L_isSchoolQ(q)) { $('msO').onclick = null; b.classList.add('nope'); shakeEl(b); { const m = SD.fixOf ? L_FIXMISS : L_NOREVEAL; setMsg(m, 'try'); fb(m, 0.95); } nr = true; nextUp(2000).then(res); return; } b.classList.add('nope'); shakeEl(b); setMsg(WHY[o] + ' Try again.', 'try'); fb(WHY[o] + ' Try again.', 0.95); } }; });
     mark(P, q, tp.length === 1 && !nr, tp.map(o => (x.kind === 'way' ? { end: 'end to end', gaps: 'gaps', over: 'overlapping' }[o] : TXT[o]) + (o === right ? '' : ' ✗')).join(' → '), TXT[right], null,   /* Dec 9 (Dylan: the right pick showed red in Parent Review): the answer is the same words as the choice */
      
-      { ...(nr ? { noReveal: true } : {}), text: q, html: x.kind === 'way' ? `<div>${opts.map(o => `<div style="margin:4px 0;padding:4px;border:3px solid ${o === right ? '#40C057' : tp.includes(o) ? '#FA5252' : '#CED4DA'};border-radius:10px">${MS_board(x, o, 26)}</div>`).join('')}</div>` : MS_board(x, OV ? 'over' : 'gaps', 30), choices: opts.map(o => TXT[o]) }, tp.map(o => TXT[o]));
+      { ...(nr ? { noReveal: true, ...(SD.fixOf ? { flag: true } : {}) } : {}), text: q, html: x.kind === 'way' ? `<div>${opts.map(o => `<div style="margin:4px 0;padding:4px;border:3px solid ${o === right ? '#40C057' : tp.includes(o) ? '#FA5252' : '#CED4DA'};border-radius:10px">${MS_board(x, o, 26)}</div>`).join('')}</div>` : MS_board(x, OV ? 'over' : 'gaps', 30), choices: opts.map(o => TXT[o]) }, tp.map(o => TXT[o]));
   };
   PARTS = [{ name: P, run: async () => {
     await each(d.probs.length, i => new Promise(async done => { await doOne(d.probs[i], i, d.probs.length); done(); }));
