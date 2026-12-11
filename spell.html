@@ -981,7 +981,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="dailyskills.js?v=3"></script>
+<script src="dailyskills.js?v=4"></script>
 <script>
 /* ============ Talking ============ */
 const canTalk = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -4199,7 +4199,7 @@ function renderKidHome() {
   const lockLine = st => `🔒 After your ${st.lockedBy.short}`;
   const subLine = a => { const n = ((a.data && a.data.words) || []).length, nq = ((a.data && a.data.qs) || []).length, ns = ((a.data && a.data.sents) || []).length;
     const left = isLeft(a) ? `<small class="left">from ${esc(new Date(sheetDay(a) + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long' }))}</small>` : '';
-    if (a.dk) return `<small>${a.data.fresh ? '⭐ New level! ' : ''}Level ${a.data.level} of 8</small>`;   // Nov 28: Money / Telling Time
+    if (a.dk) return `<small>${a.data.fresh ? '⭐ New level! ' : ''}Level ${a.data.level}${a.data.sub || ''} of 8</small>`;   // Nov 28: Money / Telling Time
     return isExtra(a) ? (n ? `<small>${n} word${n > 1 ? 's' : ''} to fix</small>` : nq ? `<small>${nq} quiz question${nq > 1 ? 's' : ''} to learn</small>` : ns ? `<small>${ns} sentences</small>` : '') + left : left; };
   const kbtn = (a, st) => {
     const c4 = shut(a), locked = c4 || !!st.lockedBy, here = !locked && !nextSet; if (here) nextSet = true;

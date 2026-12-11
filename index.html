@@ -999,8 +999,8 @@ function countEagles() {
 <script src="science.js?v=21"></script>
 <script src="rain.js?v=1"></script>
 <script src="social.js?v=1"></script>
-<script src="dailyskills.js?v=3"></script>
-<script src="skills.js?v=5"></script>
+<script src="dailyskills.js?v=4"></script>
+<script src="skills.js?v=6"></script>
 <script src="make10.js?v=8"></script>
 <script src="length.js?v=8"></script>
 <script src="venn.js?v=1"></script>
@@ -1470,9 +1470,10 @@ async function openDay(ds) {
         const on = DK_on(S.routines, kind);
         if (!on && !mine) { if (!over) items.push({ stage: 7, off: true, title: esc(DK_KINDS[kind].title), sub: 'Turned off (Math → ' + esc(DK_KINDS[kind].title) + ' → ✓ On to put it back).', st: 'off his device', ok: false, acts: `<button class="btn btn-small" data-goto="${kind}">Open it</button>` }); return; }
         const lvl = mine && mine.extra && mine.extra.dk ? mine.extra.dk.level : DK_state(view, kind).level, dk = mine && mine.extra && mine.extra.dk;
+        const sub = dk ? dk.sub : DK_state(view, kind).sub, tag = DK_tag(kind, lvl, sub);   // Dec 11: level 4 steps (4a–4d)
         const k = 'dk-' + kind; window.__autoFix = window.__autoFix || {};
-        window.__autoFix[k] = { id: 'try', tool: kind, title: `${DK_KINDS[kind].title} · Level ${lvl}`, data: { level: lvl, daily: false } };
-        items.push({ stage: 7, title: `${esc(DK_KINDS[kind].title)} · Level ${lvl}`, sub: `Math · every school day by itself · ${esc(DK_KINDS[kind].levels[lvl - 1].name)}${!mine && !over ? `<br>${esc(DK_status(kind, view))}` : ''}`,
+        window.__autoFix[k] = { id: 'try', tool: kind, title: `${DK_KINDS[kind].title} · Level ${tag}`, data: { level: lvl, ...(sub ? { sub } : {}), daily: false } };
+        items.push({ stage: 7, title: `${esc(DK_KINDS[kind].title)} · Level ${tag}`, sub: `Math · every school day by itself · ${esc(DK_lvl(kind, lvl, sub).name)}${!mine && !over ? `<br>${esc(DK_status(kind, view))}` : ''}`,
           st: mine ? `✓ done${mine.grade ? `: ${mine.grade.letter} (${mine.grade.pct}%)` : ''}${dk ? ` · level ${dk.level}: ${dk.right} of ${dk.total}` : ''}${tries.length > 1 ? ` · ${tries.length} tries` : ''}` : future ? 'coming up' : over ? '✗ Not completed' : 'not done yet',
           ok: !!mine, miss: !mine && over, acts: `<button class="btn btn-small" data-tryauto="${k}">Try it</button><button class="btn btn-small" data-goto="${kind}">Level &amp; on/off</button>` });
       });
