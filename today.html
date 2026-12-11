@@ -344,9 +344,9 @@ function openOpt(tab) {
   w.innerHTML = `<div class="ophead"><h2>⭐ Optional</h2>
     <button type="button" class="btn" data-opt="reading">📚 Reading Stars</button>
     <button type="button" class="btn" data-opt="rewards">🎁 Earned Rewards</button>
-    <a class="btn" style="text-decoration:none" href="index.html#steps">👣 Daily Steps</a>
-    <a class="btn" style="text-decoration:none" href="index.html#weather">🌦️ Weather Watch</a>
-    <a class="btn" style="text-decoration:none" href="index.html#puppets">🎭 Puppet Show</a>
+    <button type="button" class="btn" data-opt="steps">👣 Daily Steps</button>
+    <button type="button" class="btn" data-opt="weather">🌦️ Weather Watch</button>
+    <button type="button" class="btn" data-opt="puppets">🎭 Puppet Show</button>
     <span style="flex:1"></span><button type="button" class="btn" id="optClose">✕ Close</button></div><div class="opbody" id="optBody"></div>`;
   document.body.appendChild(w); document.documentElement.style.overflow = 'hidden';
   $('optClose').onclick = () => { closeOpt(); loadDay(); };
@@ -357,6 +357,7 @@ function closeOpt() { const w = $('optPanel'); if (w) w.remove(); document.docum
 function optTab(t) {
   OPT_TAB = t; document.querySelectorAll('#optPanel [data-opt]').forEach(b => b.classList.toggle('on', b.dataset.opt === t));
   if (t === 'reading') $('optBody').innerHTML = '<iframe src="reading.html?embed=1" title="Reading Stars"></iframe>';
+  else if (['steps', 'weather', 'puppets'].includes(t)) $('optBody').innerHTML = `<iframe src="index.html?embed=1#${t}" title="${t}"></iframe>`;   // Dec 11: stays on this page (was a link to Worksheets)
   else { $('optBody').innerHTML = '<div id="rwBox"><p class="help">Loading…</p></div>'; rwRender(); }
 }
 $('optBtn').onclick = () => openOpt();

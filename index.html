@@ -359,9 +359,13 @@ body.wsv2 .classes, body.wsv2 .folders, body.wsv2 .tabs { display: none !importa
 .wsp-none { color: var(--muted); padding: 6px 2px; }
 @media (max-width: 700px) { .wsp { padding: 4px 12px 12px; } .wsp-sub { grid-template-columns: 1fr; } }
 @media print { .wsp { display: none !important; } .rightcol { display: block; } .schoollist, .previewbar, .folders { display: none !important; } .workspace.school .preview { display: block !important; } }
+body.embed .app-header, body.embed #tod-nav, body.embed .wsp, body.embed .classes, body.embed #autoNote, body.embed .tabs { display: none !important; }   /* Dec 11: inside the Today page's ⭐ Optional panel */
 </style>
 </head>
 <body class="authwait wsv2">
+<script>/* Dec 11, 2026 (Dylan: the Today page's ⭐ Optional tabs should stay on the page): index.html?embed=1#steps shows just that one
+   worksheet's options and preview inside the Today page's panel (no header, class bar or worksheet tabs). */
+try { if (new URLSearchParams(location.search).get('embed') === '1' && window.parent !== window) document.body.classList.add('embed'); } catch (e) { }</script>
 <header class="app-header">
   <h1>The Study</h1>
   <nav class="study-nav" data-cur="worksheets" aria-label="The Study"></nav>
@@ -1035,7 +1039,9 @@ const DEFAULTS = {
 let state;
 try { state = Object.assign(structuredClone(DEFAULTS), JSON.parse(localStorage.getItem('fgfw-state') || '{}')); }
 catch (e) { state = structuredClone(DEFAULTS); }
-const save = () => { try { localStorage.setItem('fgfw-state', JSON.stringify(state)); } catch (e) { /* storage unavailable: keep working */ } };
+const IN_PANEL = document.body.classList.contains('embed');   // Dec 11: inside the Today page's ⭐ Optional panel
+let EMBED_KEEP = null;   // the Worksheets page's own open class / worksheet / folders, so opening a tool in the panel doesn't move them
+const save = () => { try { localStorage.setItem('fgfw-state', JSON.stringify(IN_PANEL && EMBED_KEEP ? { ...state, ...EMBED_KEEP } : state)); } catch (e) { /* storage unavailable: keep working */ } };
 
 const $panel = document.getElementById('panel');
 const $preview = document.getElementById('preview');
@@ -2043,6 +2049,7 @@ if (fromLink.get('fixup')) {
   history.replaceState(null, '', location.pathname + '#fixup');
 }
 const fromHash = location.hash.slice(1);
+if (IN_PANEL) { EMBED_KEEP = { cls: state.cls, tool: state.tool, folders: state.folders, schoolSel: state.schoolSel }; if (fromHash) state.folders = { ...(state.folders || {}), [classOf(fromHash)]: 'templates' }; }   // the panel shows that worksheet's own page
 if (['daily', 'helper', 'sight', 'master', 'fixup', 'question', 'steps', 'eagles', 'weather', 'chores', 'reading', ...L_IDS].includes(fromHash)) { state.tool = fromHash; state.cls = classOf(fromHash); }
 else if (CLASSES.some(c => c.id === fromHash)) state.cls = fromHash;
 renderPanel();
