@@ -645,9 +645,21 @@ const L_PLANNED = [
      fork: the spoon is shorter than the fork, the knife longer), order the logs longest to shortest (longest on top).
      2 of 2 (measure): the correct way to measure the screwdriver with screws (end to end, 5), the comb = 7 pennies, the scissors = 3 erasers. */
   { key: 'lengthquiz-1211', day: '2026-12-11', tool: 'lenorder', quiz: true, title: '📝 Work with Length Quiz (1 of 2)', why: 'The school quiz “4.05 Work with Length”, questions 1, 2 and 5: the plants from shortest to tallest, is the spoon or the knife longer (both next to the same fork), the logs from longest to shortest.',
-    set: () => ({ heading: 'Work with Length Quiz', schoolQ: 'Which group is shortest to tallest?\nWhich is longer: the spoon or the knife?\nWhich is longer: the knife or the spoon?\nOrder brown log, red log, orange log', probs: 'pick: shortest to tallest | red flower 4, pink flower 5.5, sunflower 7.5\nkey: longer | fork 6 | spoon 5, knife 7.5\ntop: longest to shortest | brown log 7, red log 4.5, orange log 9' }) },
+    set: () => ({ heading: 'Work with Length Quiz', schoolQ: 'Which group is shortest to tallest?\nWhich is longer: the spoon or the knife?\nWhich is longer: the knife or the spoon?\nOrder brown log, red log, orange log', probs: 'pick: shortest to tallest | red flower 4, pink flower 5.5, sunflower 7.5\nkey: longer | fork 6 | spoon 5, knife 7.5\ntop: longest to shortest | brown log 7, red log 4.5, orange log 9',
+      /* Dec 11 (Dylan: automatic fix-it for a missed actual school quiz question): per school question, 2 new practice problems on the
+         same skill, then the school's problem again (spell.html autoSchoolFix → do.html S_fixData). */
+      fix: {
+        'Which group is shortest to tallest?': 'pick: shortest to tallest | tree 5, tree 7, tree 9\npick: shortest to tallest | yellow bottle 4, red bottle 6, blue bottle 8.5\npick: shortest to tallest | red flower 4, pink flower 5.5, sunflower 7.5',
+        'Which is longer:': 'key: longer | key 6 | screw 4, caterpillar 8\nkey: longer | yellow pencil 6 | ticket 3.5, leaf 8\nkey: longer | fork 6 | spoon 5, knife 7.5',
+        'Order brown log, red log, orange log': 'top: longest to shortest | yellow pencil 8.5, green crayon 5.5, chalk 7\ntop: longest to shortest | carrot 7, green onion 5, celery 9\ntop: longest to shortest | brown log 7, red log 4.5, orange log 9'
+      } }) },
   { key: 'measurequiz-1211', day: '2026-12-11', tool: 'measure', quiz: true, title: '📝 Work with Length Quiz (2 of 2)', why: 'The school quiz “4.05 Work with Length”, questions 3, 4 and 6: the correct way to measure the screwdriver using screws (end to end, 5), how many pennies long is the comb (7), how many erasers long are the scissors (3).',
-    set: () => ({ heading: 'Work with Length Quiz', schoolQ: 'Which is the correct way to measure the screwdriver using screws?\nHow many pennies long is the comb?\nHow many erasers long are the scissors?', probs: 'way: screwdriver | 5 screws\ncount: comb | 7 pennies\ncount: scissors | 3 erasers' }) },
+    set: () => ({ heading: 'Work with Length Quiz', schoolQ: 'Which is the correct way to measure the screwdriver using screws?\nHow many pennies long is the comb?\nHow many erasers long are the scissors?', probs: 'way: screwdriver | 5 screws\ncount: comb | 7 pennies\ncount: scissors | 3 erasers',
+      fix: {   // Dec 11: practice first, then the school's problem (see lengthquiz-1211)
+        'Which is the correct way to measure the screwdriver using screws?': 'way: carrot | 7 beans\nway: spoon | 6 pasta\nway: screwdriver | 5 screws',
+        'How many pennies long is the comb?': 'count: toothbrush | 8 pennies\ncount: feather | 5 pennies\ncount: comb | 7 pennies',
+        'How many erasers long are the scissors?': 'count: spoon | 4 erasers\ncount: marker | 6 erasers\ncount: scissors | 3 erasers'
+      } }) },
   /* Dec 10, 2026 (~2:20 PM, Dylan: "auto add it" to his day): the Eagle school question retake as a real Extra help item, so it's on his
      list and the Today page. Lesson + new warm-ups (science.js LT.quiz.schools['2026-12-10'].retake), then the school question; no answer shown. */
   { key: 'eagle-retake-1210', day: '2026-12-10', tool: 'relearn', title: '🛠️ The Eagle on the Moon: what happens first?', why: 'He missed the school’s “What happens first?” on The Eagle on the Moon Check-In Quiz (B) (picked “Neil Armstrong opens the hatch”). A short lesson on finding what happens first, warm-up questions about the order (which happens first, right after landing, last), then the school question again. No answer shown if he misses it; it comes back next school day.',
@@ -1294,7 +1306,8 @@ async function L_read({ minMs = 800, label = 'I read it! 🗣️', nudge = 'I’
   return { heard: false };
 }
 /* type a number on the number pad into #io; practice style (wrong → try again; after 2 it shows the answer). Resolves { typed, ok, tries, attempts } */
-function L_numpad(answer, { hint = 'Not quite. Count again and try again.' } = {}) {
+const L_NOREVEAL = 'Not this time. You’ll get to try this one again later.';   // Dec 11: a missed school quiz question shows no answer
+function L_numpad(answer, { hint = 'Not quite. Count again and try again.', once = false } = {}) {
   answer = String(answer);
   return new Promise(res => {
     let typed = '', tries = 0, first = null, live = true; const attempts = [];
@@ -1316,6 +1329,7 @@ function L_numpad(answer, { hint = 'Not quite. Count again and try again.' } = {
         nextUp(1200).then(() => res({ typed: first, ok: tries === 0, tries, attempts }));
       } else {
         tries++; typed = ''; draw(); shakeEl($('nshow'));
+        if (once) { live = false; document.removeEventListener('keydown', kd); $('nDone').disabled = $('nBack').disabled = true; $('np').onclick = null; setMsg(L_NOREVEAL, 'try'); fb(L_NOREVEAL, 0.95); nextUp(2000).then(() => res({ typed: first, ok: false, tries, attempts, noReveal: true })); return; }   // Dec 11: school question, one try, no answer
         if (tries >= 2) { setMsg(`It’s ${answer}. Now you type it.`, 'try'); fb(`It's ${answer}. Now you type it.`, 0.9); }
         else setMsg(hint, 'try');
       }

@@ -29,7 +29,9 @@ window.STUDY_STOP4 = a => STUDY_PAST4() && !STUDY_TRYING() && !STUDY_ISSCHOOL(a)
 /* Dec 10, 2026 (Dylan: "i want these auto disabled every day, ill enable it if i need to"): the fix-ups that add themselves
    (✏️ Spelling Fix-Up fixup-auto-<day>, 🧠 Let's learn it again relearn-auto-<day>) start OFF every day; a grown-up's "Turn back on"
    saves { on: true } for that day's id. Everything else is off only when it's in the list. */
-window.STUDY_OFF = (map, id) => { const e = (map || {})[id]; return /^(fixup|relearn)-auto-/.test(String(id || '')) ? !(e && e.on) : !!e; };
+/* Dec 11, 2026: 🎯 Fix my quiz questions (schoolfix-auto-<day>, plus schoolfix-auto-<day>~<source> for each non-quiz tool) is ON by
+   default; the day's one switch (schoolfix-auto-<day>) covers all of them. */
+window.STUDY_OFF = (map, id) => { const i = String(id || ''), e = (map || {})[i] || (/^schoolfix-auto-/.test(i) ? (map || {})[i.replace(/~.*$/, '')] : null); return /^(fixup|relearn)-auto-/.test(i) ? !(e && e.on) : !!e; };
 window.STUDY_FIXOFF = () => { try { return JSON.parse(localStorage.getItem('study-fixoff') || '{}') || {}; } catch (e) { return {}; } };
 /* The Study: shared bits for every page (Nov 20, 2026, Dylan's Study revamp).
    Loaded by index.html, spell.html, do.html, fixup.html and chores.html, right after listen.js.

@@ -168,7 +168,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     </div>
   </div>
 </main>
-<script src="study-ui.js?v=23"></script>
+<script src="study-ui.js?v=24"></script>
 <script src="daysum.js?v=9"></script>
 <script src="bookquiz.js?v=8"></script>
 <script src="rewards.js?v=2"></script>
@@ -487,7 +487,7 @@ const SUBJECTS = [   // the same subjects as his start screen (spell.html KID_CL
 ];
 const subjectOf = (kind, tool) => kind === 'check' || kind === 'fixup' ? 'Phonics' : ((SUBJECTS.find(s => s[2].includes(tool)) || [])[0] || 'More');
 const isSchool = it => { const a = SHEETS.find(x => x.id === it.id) || it; return !!(a.school || (a.data && (a.data.schoolDay || a.data.exact)) || /^📄 School/.test(a.title || '')); };
-const isFix = it => ['fixup', 'fixit', 'relearn'].includes(it.tool) || /^(mathfix-|fixup-auto-|relearn-auto-|fixit-auto-)/.test(it.id || '') || !!it.extra;
+const isFix = it => ['fixup', 'fixit', 'relearn'].includes(it.tool) || /^(mathfix-|fixup-auto-|relearn-auto-|fixit-auto-|schoolfix-auto-)/.test(it.id || '') || !!it.extra;
 const letterPct = p => `${letterOf(p)} (${p}%)`;
 // one graded thing per assignment: its first try
 function firstTries(list) {
@@ -559,6 +559,7 @@ function drawExtras(logs, agenda, monthRows) {
   if (!td) return;
   const list = [];
   const add = (id, title, sub) => { if (!list.some(x => x.id === id)) list.push({ id, title, sub }); };
+  add(`schoolfix-auto-${day}`, '🎯 Fix my quiz questions (school quizzes)', 'On every day unless you disable it (adds itself when he misses an actual school quiz question: a short lesson, practice, then that question again)');   // Dec 11
   ((agenda && agenda.items) || []).filter(isFix).forEach(it => add(it.id, it.title || it.tool, 'On his day'));
   SHEETS.filter(a => isFix(a) && (a.day || ymd(a.at || 0)) === day).forEach(a => add(a.id, a.title, 'Added for today'));
   add(`fixup-auto-${day}`, '✏️ Spelling Fix-Up', 'Off every day unless you turn it on (adds itself when he has misspelled words to fix)');

@@ -605,7 +605,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <script src="listen.js?v=5"></script>
 <script src="misspell.js?v=1"></script>
 <script src="learnw.js?v=5"></script>
-<script src="study-ui.js?v=23"></script>
+<script src="study-ui.js?v=24"></script>
 <script src="v2.js?v=11"></script>
 <script src="music.js?v=1"></script>
 <script src="brainbreak.js?v=8"></script>
@@ -3981,7 +3981,8 @@ function autoRelearn(ds, assigned) {
   all.filter(r => r.tool === 'quiz' && !/^📚 Book quiz/.test(r.title || '') && !/^book-/.test(r.aid || '')).sort((a, b) => a.t - b.t).forEach(r => (r.items || []).forEach(it => {   // Dec 8: not 📚 book quizzes (re-reading the book is the fix)
     if (it.part !== 'Quiz' || it.ok || !it.answer) return;
     const sd = sheetOf(r.aid), school = !!it.school || (sd.schoolQ || []).includes(it.label);
-    if (!school && ymd(r.t) !== ds) return;
+    if (school) return;   // Dec 11: school quiz questions → 🎯 Fix my quiz questions (autoSchoolFix), on by default
+    if (ymd(r.t) !== ds) return;
     const sh = it.shown || {}, src = (sd.qs || []).find(x => x.q === it.label) || {}, choices = sh.choices || src.choices || [];
     miss.set(it.label + '\u0001' + it.answer, { q: it.label, choices, answer: it.answer, why: sh.why || src.why || '', his: it.typed || '', t: r.t, ...(school ? { school: true } : {}) });
   }));
@@ -4004,6 +4005,62 @@ function autoRelearn(ds, assigned) {
   if (!A.data.qs.length) return null;
   store('study-relearn-auto', A);
   return A;
+}
+/* Dec 11, 2026 (Dylan: "For actual school assigned quiz questions… I need him to get the actual quiz question right, so I need an auto
+   fix it assignment created if he gets it wrong… a toggle… auto on"). 🎯 Fix-its for missed school quiz questions (item.school, or the
+   assignment's data.schoolQ), from any tool, last 10 days. ON every day (Today page → Fix-ups: ⛔ Disable turns it off for that day).
+   - 📝 Quiz-tool questions → one 🧠 Learn It Again run, id schoolfix-auto-<day> (lesson + new warm-ups + the school question, no answer
+     shown; science.js retake). Any relearn run's Check It (shown.v 2) counts, so a planned retake still clears it.
+   - Other tools (📏 Order by Length, Measure…) → the same tool again, id schoolfix-auto-<day>~<source id>: per missed question, the
+     source's `fix` problems (practice, then the school's problem last), built in do.html (S_fixData). No `fix` written → the whole quiz again.
+   Same rules as school retakes: right → done; missed today → back next school day; missed twice → done (the 🚩 is in Parent Review).
+   School work, so the 4 PM cutoff doesn't close it. Saved as study-schoolfix-auto { day, list } for do.html. */
+const SCHOOLFIX_TITLE = '🎯 Fix my quiz questions';
+function autoSchoolFix(ds) {
+  const back = n => { const x = new Date(ds + 'T12:00:00'); x.setDate(x.getDate() - n); return ymd(x); }, from = back(10);
+  const all = withToday('sheet-log', store('sheet-log') || []).filter(r => { const y = ymd(r.t); return y >= from && y <= ds; });
+  const list0 = (store('study-sheets') || {}).list || [], sheetOf = aid => list0.find(a => a.id === aid) || null;
+  const isFixRun = r => String(r.aid || '').startsWith('schoolfix-auto-');
+  const srcOfRun = r => String(r.aid || '').split('~')[1] || '';
+  const quizMiss = new Map(), toolMiss = new Map();
+  all.filter(r => r.tool !== 'relearn' && !isFixRun(r) && !/^📚 Book quiz/.test(r.title || '') && !/^book-/.test(r.aid || '')).sort((a, b) => a.t - b.t).forEach(r => {
+    const sh0 = sheetOf(r.aid), sd = (sh0 && sh0.data) || {};
+    (r.items || []).forEach(it => {
+      const school = !!it.school || (sd.schoolQ || []).some(q => it.label === q || String(it.label || '').startsWith(q + ':') || String(it.label || '').startsWith(q + ' '));
+      if (!school || it.ok) return;
+      if (r.tool === 'quiz') {
+        if (it.part !== 'Quiz' || !it.answer) return;
+        const sh = it.shown || {}, src = (sd.qs || []).find(x => x.q === it.label) || {};
+        quizMiss.set(it.label + '\u0001' + it.answer, { q: it.label, choices: sh.choices || src.choices || [], answer: it.answer, why: sh.why || src.why || '', his: it.typed || '', t: r.t, school: true });
+      } else {
+        const g = toolMiss.get(r.aid) || { aid: r.aid, tool: r.tool, title: r.title || (sh0 && sh0.title) || '', planned: (sh0 && sh0.planned) || '', schoolDay: sd.schoolDay || (sh0 && sh0.day) || ymd(r.t), data: sd, miss: new Map() };
+        g.miss.set(it.label, { label: it.label, t: r.t }); toolMiss.set(r.aid, g);
+      }
+    });
+  });
+  const keep = tries => { if (tries.some(x => x.ok)) return false; if (tries.length >= 2) return false; if (tries.length === 1 && ymd(tries[0].t) === ds) return false; return true; };
+  const out = [];
+  // 📝 quiz questions → Learn It Again
+  const rl = all.filter(r => r.tool === 'relearn');
+  const qs = [...quizMiss.values()].filter(m => keep(rl.filter(f => f.t > m.t).sort((a, b) => a.t - b.t).flatMap(f => (f.items || []).filter(x => x.part === 'Check It' && x.label === m.q && (!x.answer || x.answer === m.answer) && (x.shown || {}).v === 2).map(x => ({ ...x, t: f.t })))))
+    .map(({ t, ...q }) => ({ ...q, tries: 0 }));
+  const prevAll = store('study-schoolfix-auto'), prevOf = id => ((prevAll && prevAll.list) || []).find(a => a.id === id);
+  { const id = `schoolfix-auto-${ds}`, ranToday = all.some(r => r.aid === id), prev = prevOf(id);
+    const data = { qs: qs.length ? qs : (prev ? prev.data.qs : []) }; data.schoolQ = data.qs.map(q => q.q);
+    if (data.qs.length && (qs.length || ranToday)) out.push({ id, tool: 'relearn', title: SCHOOLFIX_TITLE, day: ds, at: Date.now(), auto: true, school: true, extra: true, pending: qs.length, data }); }
+  // other tools → that tool again
+  toolMiss.forEach(g => {
+    const runs = all.filter(r => isFixRun(r) && srcOfRun(r) === g.aid).sort((a, b) => a.t - b.t);
+    const labels = [...g.miss.values()].filter(m => keep(runs.filter(f => f.t > m.t).map(f => { const its = (f.items || []).filter(x => x.label === m.label); const x = its.at(-1); return x ? { ok: x.ok, t: f.t } : null; }).filter(Boolean))).map(m => m.label);
+    const id = `schoolfix-auto-${ds}~${g.aid}`, ranToday = runs.some(r => r.aid === id), prev = prevOf(id);
+    const labs = labels.length ? labels : (prev ? prev.fixOf.labels : []);
+    if (!labs.length || !(labels.length || ranToday)) return;
+    const name = String(g.title).replace(/^📄 School [\d/]+ · /, '').replace(/^📝\s*/, '').replace(/\s*Quiz\b/i, '');
+    out.push({ id, tool: g.tool, title: `🎯 Fix it: ${name}`, day: ds, at: Date.now(), auto: true, school: true, extra: true, pending: labels.length,
+      fixOf: { aid: g.aid, planned: g.planned, schoolDay: g.schoolDay, labels: labs }, data: { ...g.data, exact: false, schoolQ: g.data.schoolQ || [] } });
+  });
+  store('study-schoolfix-auto', { day: ds, list: out });
+  return out;
 }
 /* Nov 10, 2026: his start screen only looked at this device's copy of his results. When that copy was emptied (Test day "from scratch"
    closed without End test, or the browser clearing site data), everything showed as not done even though Parent Review had it all.
@@ -4083,6 +4140,7 @@ function renderKidHome() {
   { const gy = autoGym(ymd(Date.now()), sheets); if (gy) sheets.push(gy); }   // Dec 4: 🏃 Gym Time (PE)
   }   // Dec 1: ✏️ yesterday's misspelled words
   { const rl = autoRelearn(ymd(Date.now()), sheets); if (rl) sheets.push(rl); }
+  if (isWeekday(ymd(Date.now()))) sheets.push(...autoSchoolFix(ymd(Date.now())));   // Dec 11: 🎯 fix-its for missed school quiz questions (on by default)
   { const off = window.STUDY_FIXOFF ? STUDY_FIXOFF() : {}; for (let i = sheets.length - 1; i >= 0; i--) if (STUDY_OFF(off, sheets[i].id)) sheets.splice(i, 1); }   // Dec 5: fix-ups a grown-up disabled on the Today page
   const fun = sheets.filter(a => FUN_TOOLS.includes(a.tool)); fun.forEach(a => sheets.splice(sheets.indexOf(a), 1));
   // Dec 3, 2026: school sheets the teacher marked OPTIONAL (data.optional): not part of his day, not locked, not counted, no brain break

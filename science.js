@@ -149,7 +149,68 @@ Object.assign(LT, {
         'Jupiter is the biggest planet. What does “biggest” mean? | the most big | a little big | the least big | the most big // Biggest means the most big. Jupiter is bigger than all the other planets.',
         'Which word means the most cold? | cold | colder | coldest | coldest // –est means the most. Coldest means the most cold.'
       ].join('\n') }) },
-      '2026-12-11': { note: 'The 5 questions of the “Water in the Air” Lesson Assessment, with the answer key’s answers (evaporation; condensation; water droplets; it rains when the droplets get large and heavy enough; a glass of ice cubes and the condensation on its side). The wrong choices are ours.', set: () => ({ heading: 'Water in the Air Quiz', questions: [
+      '2026-12-11': { note: 'The 5 questions of the “Water in the Air” Lesson Assessment, with the answer key’s answers (evaporation; condensation; water droplets; it rains when the droplets get large and heavy enough; a glass of ice cubes and the condensation on its side). The wrong choices are ours.', set: () => ({ heading: 'Water in the Air Quiz', schoolQ: 'What process is happening as the water goes into the air?\nWhat process is happening as the water forms clouds?\nWhat are the clouds made of?\nWhat will happen when the clouds get too heavy with water?\nHow is the humidity outside detected?', retake: {   // Dec 11, 10:3x AM (Dylan: an automatic fix-it when he misses an actual school quiz question): all 5 are the school's Lesson Assessment questions
+        'What process is happening as the water goes into the air?': {
+          teach: [
+            'When water **warms up**, it turns into a gas you can’t see, called **water vapor**, and goes up into the air.',
+            'Two big words: **evaporation** = water going **up** into the air. **Condensation** = water vapor **cooling** into tiny drops.',
+            'Wet clothes hang outside in the sun. Where does the water go? | It goes into the air. | It turns into ice. | It turns into rocks. | It goes into the air. // The sun warms the water, and it goes into the air as water vapor.',
+            'Now think: what is it called when water goes up into the air?'
+          ].join('\n'),
+          warm: [
+            'A puddle dries up on a sunny day. The water goes up into the air. What is that called? | evaporation | condensation | melting | evaporation // Water going up into the air is evaporation.',
+            'What makes water go into the air faster? | heat from the sun | cold ice | the dark night | heat from the sun // Warm water goes into the air faster.'
+          ].join('\n')
+        },
+        'What process is happening as the water forms clouds?': {
+          teach: [
+            'Up high in the sky it is **cold**. When water vapor **cools down**, it turns back into tiny drops of water.',
+            'Two big words: **evaporation** = water going **up** into the air. **Condensation** = water vapor **cooling** into tiny drops, like fog on a cold mirror.',
+            'You breathe on a cold mirror. What do you see? | tiny water drops (fog) | fire | sand | tiny water drops (fog) // Your warm breath has water vapor. The cold mirror cools it into tiny drops.',
+            'Now think: what is it called when water vapor cools into tiny drops?'
+          ].join('\n'),
+          warm: [
+            'Drops show up on the outside of a cold can of juice, because water vapor cooled down. What is that called? | evaporation | condensation | melting | condensation // Water vapor cooling into drops is condensation.',
+            'What happens to water vapor when it gets cold? | It turns into tiny water drops. | It gets hotter. | It turns into smoke. | It turns into tiny water drops. // Cold turns water vapor back into tiny drops of water.'
+          ].join('\n')
+        },
+        'What are the clouds made of?': {
+          teach: [
+            'Clouds look soft and fluffy, but they are not cotton.',
+            'A cloud is **millions of tiny drops of water** floating together, so small that they float in the air.',
+            'Fog is a cloud near the ground. When you walk in fog, what gets on you? | tiny drops of water | sand | feathers | tiny drops of water // Fog makes you a little wet, because a cloud is tiny drops of water.',
+            'Now think: what are clouds made of?'
+          ].join('\n'),
+          warm: [
+            'Fog is a cloud close to the ground. What is fog made of? | tiny drops of water | cotton | dust | tiny drops of water // Fog is a cloud, so it is tiny drops of water.',
+            'Why does rain fall from clouds? | Clouds have water in them. | Clouds are made of ice cream. | Clouds are made of paper. | Clouds have water in them. // Clouds hold lots of tiny water drops.'
+          ].join('\n')
+        },
+        'What will happen when the clouds get too heavy with water?': {
+          teach: [
+            'Inside a cloud, the tiny drops bump together and join into **bigger drops**.',
+            'When the drops get **big and heavy**, the air can’t hold them up anymore, so they **fall down**.',
+            'You hold up a bucket and keep filling it with water. What happens when it gets too heavy? | It is hard to hold, and it comes down. | It floats away. | It gets lighter. | It is hard to hold, and it comes down. // Heavy things fall down. Heavy drops fall from the cloud too.',
+            'Now think: what falls from a cloud when its drops are too heavy?'
+          ].join('\n'),
+          warm: [
+            'The sky is full of big, dark clouds. What might happen soon? | rain | the sun gets bigger | it gets dark for a year | rain // Big, dark clouds are full of water. Rain may come soon.',
+            'What is rain? | heavy water drops falling from clouds | water from a hose | pieces of the moon | heavy water drops falling from clouds // Rain is drops that got too big and heavy to stay up.'
+          ].join('\n')
+        },
+        'How is the humidity outside detected?': {
+          teach: [
+            '**Humidity** is how much water vapor is in the air. You can’t see water vapor, but you can find it.',
+            'Put something **cold** outside, like a glass of ice. If water drops show up on the **outside** of the glass, there is water vapor in the air. Lots of drips means very humid!',
+            'A glass of ice water sits outside. Drops show up on the outside. What does that tell you? | There is water vapor in the air. | The glass is broken. | It is nighttime. | There is water vapor in the air. // The cold glass turns water vapor into drops. That is how we find humidity.',
+            'Now think: how can you check the humidity outside?'
+          ].join('\n'),
+          warm: [
+            'Two glasses of ice sit outside. One has lots of drips, one has a few drops. Which day is more humid? | the day with lots of drips | the day with a few drops | they are the same | the day with lots of drips // More drips means more water vapor in the air.',
+            'Why do we use something cold to find humidity? | Cold turns water vapor into drops we can see. | Cold makes the air hot. | Cold makes the sun come out. | Cold turns water vapor into drops we can see. // Water vapor is invisible until it cools into drops.'
+          ].join('\n')
+        }
+      }, questions: [
         'What process is happening as the water goes into the air? | condensation | evaporation | humidity | evaporation // Evaporation: liquid water warms up and goes into the air as water vapor.',
         'What process is happening as the water forms clouds? | evaporation | melting | condensation | condensation // Condensation: up high where it is cold, water vapor cools and turns into tiny water droplets. That makes clouds!',
         'What are the clouds made of? | water droplets | cotton | smoke | water droplets // Clouds are made of millions of tiny water droplets.',
