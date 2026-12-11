@@ -38,6 +38,15 @@ const BOOK_QUIZZES = [
     'What kind of book is First Grade, Here I Come? | a book of short, funny poems | a book of recipes | a book about dinosaurs | a book of short, funny poems // It is full of short, funny poems that rhyme, all about first grade!',
     'What are the poems all about? | a year of first grade | a trip to the zoo | a pirate ship | a year of first grade // The poems go from the first day of first grade all the way to the last day.',
     'On the cover, what is the boy doing? | raising his hand and smiling | sleeping in bed | eating lunch | raising his hand and smiling // The boy on the cover is happy and raising his hand. He is ready for first grade!'
+  ] },
+  /* Dec 11, 2026: Dylan asked for it by name. "Pete the Cat's Train Trip" by James Dean (My First I Can Read, HarperCollins, 2015).
+     Pete rides the train with his mom and his brother Bob to visit Grandma; the conductor gives him a tour, he sees the engine and
+     honks the horn, makes new friends and plays games on board. Questions from the publisher's description and reviews (not the
+     book's text). day 12-10 so a star dated yesterday (from a picture) still gets the quiz. */
+  { key: 'pete-train', title: 'Pete the Cat’s Train Trip', also: ['Pete the Cat Train Trip', 'Train Trip'], day: '2026-12-10', pass: 2, questions: [
+    'Who is Pete going to visit on his train trip? | his teacher | Grandma | Grumpy Toad | Grandma // Pete takes the train to visit his Grandma!',
+    'Who gives Pete a tour of the train? | his brother Bob | a dog | the conductor | the conductor // The conductor takes his ticket and shows Pete all around the train.',
+    'What does Pete get to do at the front of the train? | honk the horn | drive a bus | take a nap | honk the horn // Pete sees the engine up close and gets to honk the horn. Toot toot!'
   ] }
 ];const BQ_norm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
 /* Dec 9, 2026 (Dylan: no Frankenkitty quiz on his day): the title he types on Reading Stars may have a space or a typo in it
