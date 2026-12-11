@@ -67,7 +67,7 @@
       if ((r.t || r._t) < RS) return; const R = STUDY_RUSH(r); if (!R.n) return;   // Dec 11: study-ui.js decides what counts as rushing
       const n = r.tool === 'fixup' || r.tool === 'check' ? 'Phonics' : r.tool === 'gym' ? '' : subj(r), o = R.o;
       rush.all[0] += o; rush.all[1] += R.n; if (n) { rush[n] = rush[n] || [0, 0]; rush[n][0] += o; rush[n][1] += R.n; }
-      const ak = 'a:' + (r.tool === 'check' ? '__check' : (r.aid || r.cid || r.id)); rush[ak] = rush[ak] || [0, 0]; rush[ak][0] += o; rush[ak][1] += T.length; });   // Dec 8: each assignment too
+      const ak = 'a:' + (r.tool === 'check' ? '__check' : (r.aid || r.cid || r.id)); rush[ak] = rush[ak] || [0, 0]; rush[ak][0] += o; rush[ak][1] += R.n; });   // Dec 8: each assignment too
     const rp = v => v && v[1] ? Math.round(100 * v[0] / v[1]) : null;
     subjects.forEach(g => { g.rush = rp(rush[g.name]); g.rushN = rush[g.name] || [0, 0]; g.items.forEach(x => { x.rush = rp(rush['a:' + x.aid]); x.rushN = rush['a:' + x.aid] || [0, 0]; }); });
     const look = chk && chk.look ? chk.look : null;
