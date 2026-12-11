@@ -53,6 +53,7 @@
     #studyPause .pb { text-align:center; max-width:680px; } #studyPause .pi { font-size:110px; line-height:1; animation:msgPlane 3s ease-in-out infinite; }
     #studyPause h2 { font:700 clamp(34px,5vw,52px) Fredoka,sans-serif; margin:14px 0 6px; } #studyPause .pw { font:700 clamp(26px,3.6vw,36px) Andika,Fredoka,sans-serif; color:#FDE68A; margin:6px 0; white-space:pre-wrap; }
     #studyPause .pt { font:600 20px Fredoka,sans-serif; color:#CBD5E1; }
+    #studyPause .pback { margin-top:26px; font:700 28px Fredoka,sans-serif; padding:14px 34px; border-radius:18px; border:3px solid #34D399; background:#065F46; color:#ECFDF5; cursor:pointer; }
     #studyPause .phold { position:fixed; right:10px; bottom:10px; font-size:14px; background:transparent; border:1px solid #334155; color:#64748B; border-radius:10px; padding:6px 10px; opacity:.6; }
     @keyframes msgIn { from { transform:scale(.6); opacity:0; } to { transform:none; opacity:1; } }
     @keyframes msgPlane { 0%,100% { transform:translateX(-6px) rotate(-6deg); } 50% { transform:translateX(6px) rotate(6deg); } }`; document.head.appendChild(st); };
@@ -91,7 +92,18 @@
   /* Dec 8 (Dylan: "can I hear what it will sound like before i send it to him"): the Today page plays the same ding and words here */
   window.STUDY_MSG_PREVIEW = m => { const said = m.bot ? m.text : `A message from ${(m.from || 'your grown-up').trim()}. ${m.text}`; ding(); setTimeout(() => playOr(m.audio || null, said), 1300); };
   /* ---------- ⏸️ paused by a grown-up ---------- */
-  let pauseShown = null, localOff = 0;
+  let pauseShown = null, localOff = 0, pauseC = null;
+  try { localOff = +localStorage.getItem('study-pause-off') || 0; } catch (e) { }   // Dec 11: remembered, so another page doesn't pause him again
+  const pauseOffHere = at => { localOff = at; try { localStorage.setItem('study-pause-off', String(at)); } catch (e) { } };
+  /* Dec 11, 2026 (Dylan: "let's just add the feature for him to unpause it himself and just tell me if he does"): ▶ I'm back on the
+     pause screen. It ends the pause on his iPad, saves it for the Today page (study_log help 'gpause' with by: 'kid', so the timeline
+     and paused time work like your Resume) and emails you. */
+  async function kidResume(P) {
+    pauseOffHere(P.at); pauseOff();
+    const to = Date.now(), id = 'kidresume-' + P.at;
+    try { const c = pauseC || client(); if (c) await c.from('study_log').upsert({ key: 'help:' + id, kind: 'help', t: new Date(P.at).toISOString(), data: { id, t: P.at, what: 'gpause', from: P.at, to, why: P.why || '', by: 'kid' } }); } catch (e) { }
+    try { if (window.STUDY_NOTIFY) STUDY_NOTIFY(`▶️ ${(((JSON.parse(localStorage.getItem('study-profile') || '{}')) || {}).name || 'He').trim()} ended the pause himself`, [['Paused', new Date(P.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + (P.why ? ` · “${P.why}”` : '')], ['He came back', new Date(to).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })], ['See his day', new URL('today.html', location.href).href]]); } catch (e) { }
+  }
   function pauseOn(P) {
     window.STUDY_PAUSED = true; if (pauseShown && pauseShown.at === P.at) return;
     pauseOff(true); window.STUDY_PAUSED = true; css(); pauseShown = P;
@@ -101,11 +113,12 @@
     try { window.dispatchEvent(new CustomEvent('study-hold', { detail: { on: true } })); } catch (e) { }
     const w = document.createElement('div'); w.id = 'studyPause'; w.setAttribute('data-free', '');
     const why = String(P.why || '').trim();
-    w.innerHTML = `<div class="pb"><div class="pi">⏸️</div><h2>Your work is paused</h2>${why ? `<p class="pw">${esc(why)}</p>` : ''}<p class="pt">Everything is saved. It will start again right where you left off.</p></div><button type="button" class="phold" data-free>🔒</button>`;
+    w.innerHTML = `<div class="pb"><div class="pi">⏸️</div><h2>Your work is paused</h2>${why ? `<p class="pw">${esc(why)}</p>` : ''}<p class="pt">Everything is saved. It will start again right where you left off.</p><button type="button" class="pback" data-free>▶ I’m back</button></div><button type="button" class="phold" data-free>🔒</button>`;
     document.body.appendChild(w);
     const whyS = why && !/[.!?]$/.test(why) ? why + '.' : why, said = `Your work is paused. ${whyS} Everything is saved. It will start again right where you left off.`;
     (P.audioKey ? fetchAudio(P.audioKey) : Promise.resolve(null)).then(u => { if (pauseShown === P) playOr(u, said); });
-    const hb = w.querySelector('.phold'); hb.onpointerdown = e => { e.preventDefault(); hb._t = setTimeout(() => { localOff = P.at; pauseOff(); }, 3000); };
+    w.querySelector('.pback').onclick = () => kidResume(P);
+    const hb = w.querySelector('.phold'); hb.onpointerdown = e => { e.preventDefault(); hb._t = setTimeout(() => { pauseOffHere(P.at); pauseOff(); }, 3000); };
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => hb.addEventListener(ev, () => clearTimeout(hb._t)));
   }
   function pauseOff(quiet) {
@@ -117,6 +130,7 @@
     if (was) speak('Welcome back! Let’s keep going.');
   }
   async function pauseCheck(c) {
+    pauseC = c;
     try { const { data, error } = await c.from('study_state').select('data').eq('key', 'pause').maybeSingle(); if (error) return;
       const P = data && data.data, live = P && P.on && (!P.until || Date.now() < P.until) && P.at !== localOff;
       if (live) pauseOn(P); else pauseOff();

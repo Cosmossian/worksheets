@@ -97,6 +97,10 @@
     const payload = JSON.stringify({ subject, rows: [['What', rec.what === 'break' ? 'Stretch break (2 minutes)' : rec.label], ['Where', where], ['When', new Date(rec.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })], ['See his day', 'https://thatonedrawer.com/worksheets/today.html']], attachments: [] });
     mailPost(payload).then(ok => { if (ok) return; try { const box = J('study-help-mail-outbox') || []; box.push(payload); localStorage.setItem('study-help-mail-outbox', JSON.stringify(box.slice(-10))); } catch (e) { } });
   }
+  /* Dec 11: a short email to Dylan's phone from any Study page (same mailer and outbox as help requests); only from his login */
+  window.STUDY_NOTIFY = (subject, rows) => { try { if (sessionStorage.getItem('study-testday') || /[?&]try=1\b/.test(location.search)) return; } catch (e) { }
+    const payload = JSON.stringify({ subject, rows });
+    mailPost(payload).then(ok => { if (ok) return; try { const box = J('study-help-mail-outbox') || []; box.push(payload); localStorage.setItem('study-help-mail-outbox', JSON.stringify(box.slice(-10))); } catch (e) { } }); };
   const mailRetry = async () => { const box = J('study-help-mail-outbox') || []; if (!box.length) return; const left = []; for (const pl of box) if (!(await mailPost(pl))) left.push(pl); try { localStorage.setItem('study-help-mail-outbox', JSON.stringify(left)); } catch (e) { } };
   setTimeout(mailRetry, 8000); window.addEventListener('online', mailRetry);
   function where() {

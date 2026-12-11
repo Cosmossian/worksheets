@@ -7,7 +7,7 @@ try { if (!window.__studyVoiceLoad) { window.__studyVoiceLoad = 1; const vs = do
 /* Dec 10, 2026: 🎁 reading rewards (rewards.js), used by msg.js to tell him about a surprise */
 try { if (!window.__studyRwLoad && !window.RW) { window.__studyRwLoad = 1; const rs = document.createElement('script'); rs.src = new URL('rewards.js?v=2', document.currentScript ? document.currentScript.src : location.href).href; document.head.appendChild(rs); } } catch (e) { }
 /* Dec 8, 2026: 📣 messages from a grown-up pop up on his iPad on every Study page (msg.js; sent from the Today page) */
-try { if (!window.__studyMsgLoad) { window.__studyMsgLoad = 1; const ms = document.createElement('script'); ms.src = new URL('msg.js?v=10', document.currentScript ? document.currentScript.src : location.href).href; ms.defer = true; document.head.appendChild(ms); } } catch (e) { }
+try { if (!window.__studyMsgLoad) { window.__studyMsgLoad = 1; const ms = document.createElement('script'); ms.src = new URL('msg.js?v=11', document.currentScript ? document.currentScript.src : location.href).href; ms.defer = true; document.head.appendChild(ms); } } catch (e) { }
 /* Dec 4, 2026 (Dylan: "We don't want assigned things on the weekends… and days off"): one rule for every page. A school day is Monday to
    Friday and not in the grown-up's 🏖️ Days off list (spell-settings.daysOff, synced; set in Parent Settings → His day). */
 window.STUDY_DAYSOFF = () => { try { return (JSON.parse(localStorage.getItem('spell-settings') || '{}').daysOff) || []; } catch (e) { return []; } };
