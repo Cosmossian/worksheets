@@ -60,7 +60,7 @@
   };
   const talking0 = () => {
     if (echo()) return false;
-    const tts = utts.size > 0;   // not speechSynthesis.speaking: it sticks on iPads (see above)
+    const tts = [...utts].some(u => !u.__fb);   // not speechSynthesis.speaking: it sticks on iPads (see above). Dec 11: cheers/hints (u.__fb, do.html fb) don't count as talking for 🏃 rushing
     for (const a of [...playing]) if (a.paused || a.ended) playing.delete(a);
     return tts || playing.size > 0;
   };

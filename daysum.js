@@ -64,9 +64,9 @@
        talking (same count as the Today page's 🏃 Rushing: every saved try today, taps marked over, not blocked) */
     const RS = typeof RUSH_START !== 'undefined' ? RUSH_START : 0, rush = { all: [0, 0] };
     [...sheetsAll, ...fixups.map(f => ({ ...f, tool: 'fixup' })), ...checks.map(c => ({ ...c, tool: 'check', title: '🔤 Today’s sight words' }))].forEach(r => {
-      if ((r.t || r._t) < RS) return; const T = (r.taps || []).filter(x => !x.blocked); if (!T.length) return;
-      const n = r.tool === 'fixup' || r.tool === 'check' ? 'Phonics' : r.tool === 'gym' ? '' : subj(r), o = T.filter(x => x.over).length;
-      rush.all[0] += o; rush.all[1] += T.length; if (n) { rush[n] = rush[n] || [0, 0]; rush[n][0] += o; rush[n][1] += T.length; }
+      if ((r.t || r._t) < RS) return; const R = STUDY_RUSH(r); if (!R.n) return;   // Dec 11: study-ui.js decides what counts as rushing
+      const n = r.tool === 'fixup' || r.tool === 'check' ? 'Phonics' : r.tool === 'gym' ? '' : subj(r), o = R.o;
+      rush.all[0] += o; rush.all[1] += R.n; if (n) { rush[n] = rush[n] || [0, 0]; rush[n][0] += o; rush[n][1] += R.n; }
       const ak = 'a:' + (r.tool === 'check' ? '__check' : (r.aid || r.cid || r.id)); rush[ak] = rush[ak] || [0, 0]; rush[ak][0] += o; rush[ak][1] += T.length; });   // Dec 8: each assignment too
     const rp = v => v && v[1] ? Math.round(100 * v[0] / v[1]) : null;
     subjects.forEach(g => { g.rush = rp(rush[g.name]); g.rushN = rush[g.name] || [0, 0]; g.items.forEach(x => { x.rush = rp(rush['a:' + x.aid]); x.rushN = rush['a:' + x.aid] || [0, 0]; }); });

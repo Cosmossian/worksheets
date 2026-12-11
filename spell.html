@@ -602,10 +602,10 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <div id="tryingMsg">🧪 Opening it for you to try…</div>
 <script>try { if (/^#testday.*&k=/.test(location.hash)) document.getElementById('tryingMsg').textContent = '🧪 Starting the test day…'; if (/[?&]tryid=/.test(location.search) || sessionStorage.getItem('study-testday-open') || /^#testday.*&k=/.test(location.hash)) { document.body.classList.add('trying'); setTimeout(() => document.body.classList.remove('trying'), 8000); } } catch (e) { }</script>
 <script src="testclock.js?v=2"></script>
-<script src="listen.js?v=5"></script>
+<script src="listen.js?v=6"></script>
 <script src="misspell.js?v=1"></script>
 <script src="learnw.js?v=5"></script>
-<script src="study-ui.js?v=24"></script>
+<script src="study-ui.js?v=25"></script>
 <script src="v2.js?v=11"></script>
 <script src="music.js?v=1"></script>
 <script src="brainbreak.js?v=8"></script>
@@ -3037,7 +3037,7 @@ function tapsHtml(key) {
   const [kind, id] = String(key || '').split(':'); const src = { sheet: 'sheet-log', check: 'spell-check-log', fixup: 'fixup-log' }[kind];
   const x = src && allLog(src).find(r => String(r.id) === id), T = x && x.taps; if (!T || !T.length) return '';
   const tm = t => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
-  let lastP = null, n = 0, prevT = 0; const real = T.filter(r => !r.blocked).length, blk = T.length - real, over = T.filter(r => r.over && !r.blocked).length;   // Dec 5: over = he went ahead while it was still talking
+  let lastP = null, n = 0, prevT = 0; const real = T.filter(r => !r.blocked).length, blk = T.length - real, over = T.filter(r => r.over && !r.blocked && !r.calm && !(window.STUDY_CALM_TAP && STUDY_CALM_TAP.test(String(r.w || "")))).length;   // Dec 5: over = he went ahead while it was still talking
   const rows = T.map(r => {
     const head = r.p !== lastP ? `<div class="tp-h">${esc(r.p || 'Start')}</div>` : ''; lastP = r.p;
     const gap = prevT ? (r.t - prevT) / 1000 : 0; prevT = r.t;

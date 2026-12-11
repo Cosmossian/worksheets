@@ -168,8 +168,8 @@ main { max-width: 1200px; margin: 0 auto; padding: 22px 20px 60px; display: flex
     </div>
   </div>
 </main>
-<script src="study-ui.js?v=24"></script>
-<script src="daysum.js?v=9"></script>
+<script src="study-ui.js?v=25"></script>
+<script src="daysum.js?v=10"></script>
 <script src="bookquiz.js?v=8"></script>
 <script src="rewards.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -248,7 +248,7 @@ window.addEventListener('message', e => {
   document.querySelectorAll('#timeline .rv-drop iframe').forEach(f => { if (f.dataset.key !== e.data.rvEmbed) return; f.classList.toggle('full', !!e.data.big); document.body.style.overflow = document.querySelector('.rv-drop iframe.full') ? 'hidden' : ''; if (!e.data.big && e.data.h > 0) f.style.height = Math.min(4000, e.data.h) + 'px'; });
 });
 /* Dec 5 (Dylan: "make a note… if he ignored the audio / cut it off and started working immediately"): taps made while the page was still talking */
-const overLine = r => { const T = (r.taps || []).filter(x => x.over && !x.blocked); if (!T.length) return ''; const parts = new Set(T.map(x => x.p).filter(Boolean)); return `<p style="color:var(--try)">🔇 Didn’t wait for the audio ${T.length} time${T.length > 1 ? 's' : ''}${parts.size ? ` (${esc([...parts].slice(0, 4).join(', '))})` : ''}</p>`; };
+const overLine = r => { const T = r.tool === 'lines' ? [] : (r.taps || []).filter(x => x.over && !x.blocked && !x.calm && !STUDY_CALM_TAP.test(String(x.w || ''))); if (!T.length) return ''; const parts = new Set(T.map(x => x.p).filter(Boolean)); return `<p style="color:var(--try)">🔇 Didn’t wait for the audio ${T.length} time${T.length > 1 ? 's' : ''}${parts.size ? ` (${esc([...parts].slice(0, 4).join(', '))})` : ''}</p>`; };
 /* Dec 10, 2026 (Dylan: "his day in order still has sight words first not what he's actually doing first plus the rest of his assignments
    aren't there"): the list his iPad saved (day:<date>) only has what his start screen showed the last time it opened, so the school
    work added this morning was missing until his iPad opened again. Now the Today page also adds everything assigned for that day
@@ -511,8 +511,8 @@ function firstTries(list) {
 const RUSH_START = Date.parse('2026-12-05T00:00:00');
 function rushOf(list) {
   const out = { all: [0, 0] };
-  list.forEach(r => { if (r.testing || r.t < RUSH_START) return; const T = (r.taps || []).filter(x => !x.blocked); if (!T.length) return;
-    const s = subjectOf(r.kind, r.tool), o = T.filter(x => x.over).length; (out[s] = out[s] || [0, 0]); out[s][0] += o; out[s][1] += T.length; out.all[0] += o; out.all[1] += T.length; });
+  list.forEach(r => { if (r.testing || r.t < RUSH_START) return; const R = STUDY_RUSH(r); if (!R.n) return;   // Dec 11: study-ui.js decides what counts
+    const s = subjectOf(r.kind, r.tool), o = R.o; (out[s] = out[s] || [0, 0]); out[s][0] += o; out[s][1] += R.n; out.all[0] += o; out.all[1] += R.n; });
   return out;
 }
 const rushCell = v => !v || !v[1] ? '<td class="g" style="color:var(--muted)">—</td>' : (p => `<td class="g" style="color:var(--${p <= 10 ? 'good' : p <= 25 ? 'try' : 'bad'})">${p}%<small>${v[0]} of ${v[1]} taps</small></td>`)(pctOf(v[0], v[1]));

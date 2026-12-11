@@ -354,8 +354,8 @@ body.kid #tod-nav .tod-home { pointer-events: none; }
 </head>
 <body>
 <script src="testclock.js?v=2"></script>
-<script src="listen.js?v=5"></script>
-<script src="study-ui.js?v=24"></script>
+<script src="listen.js?v=6"></script>
+<script src="study-ui.js?v=25"></script>
 <script src="v2.js?v=11"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
 <header class="app-header">
@@ -670,7 +670,7 @@ function say(text, rate = 0.9, log = true) {
     const make = () => {
       const u = new SpeechSynthesisUtterance(text);
       if (voice) u.voice = voice;
-      u.lang = (voice && voice.lang) || 'en-US'; u.rate = rate; u.pitch = 1.05;
+      u.lang = (voice && voice.lang) || 'en-US'; u.rate = rate; u.pitch = 1.05; if (!log) u.__fb = true;   // Dec 11: feedback (fb), not instructions
       u.onstart = () => { started = true; };
       u.onend = done;
       u.onerror = e => { if (!started && !finished && tries < 1 && !/interrupted|canceled/.test(e && e.error || '')) retry(); else done(); };

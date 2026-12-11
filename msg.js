@@ -174,13 +174,13 @@
     try { if (window.parent !== window || (window.STUDY_TRYING && STUDY_TRYING())) return; } catch (e) { }
     const from = new Date(day + 'T00:00:00'), to = new Date(from); to.setDate(to.getDate() + 1);
     const [{ data: rows, error }, { data: rm }, { data: had, error: e2 }] = await Promise.all([
-      c.from('study_log').select('kind,id:data->>id,testing:data->testing,taps:data->taps').in('kind', ['sheet', 'fixup', 'check']).gte('t', from.toISOString()).lt('t', to.toISOString()),
+      c.from('study_log').select('kind,id:data->>id,tool:data->>tool,testing:data->testing,taps:data->taps').in('kind', ['sheet', 'fixup', 'check']).gte('t', from.toISOString()).lt('t', to.toISOString()),
       c.from('study_state').select('data').eq('key', 'rmsheets').maybeSingle(),
       c.from('study_log').select('key').eq('kind', 'ytloss').gte('t', from.toISOString()).lt('t', to.toISOString())]);
     if (error || e2) return;
     const RM = new Set((rm && rm.data && rm.data.ids) || []);
     let over = 0, taps = 0;
-    (rows || []).forEach(r => { if (r.testing || (r.kind === 'sheet' && RM.has(r.id))) return; const T = (Array.isArray(r.taps) ? r.taps : []).filter(x => x && !x.blocked); over += T.filter(x => x.over).length; taps += T.length; });
+    (rows || []).forEach(r => { if (r.testing || (r.kind === 'sheet' && RM.has(r.id))) return; const R = window.STUDY_RUSH ? STUDY_RUSH({ ...r, tool: r.tool }) : { o: 0, n: 0 }; over += R.o; taps += R.n; });
     if (taps < YT.minTaps) return;
     const pct = Math.round(100 * over / taps), level = Math.min(Math.floor(pct / YT.step), YT.max / YT.per);
     const done = new Set((had || []).map(r => +String(r.key).split(':').pop()));

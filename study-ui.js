@@ -7,7 +7,7 @@ try { if (!window.__studyVoiceLoad) { window.__studyVoiceLoad = 1; const vs = do
 /* Dec 10, 2026: 🎁 reading rewards (rewards.js), used by msg.js to tell him about a surprise */
 try { if (!window.__studyRwLoad && !window.RW) { window.__studyRwLoad = 1; const rs = document.createElement('script'); rs.src = new URL('rewards.js?v=2', document.currentScript ? document.currentScript.src : location.href).href; document.head.appendChild(rs); } } catch (e) { }
 /* Dec 8, 2026: 📣 messages from a grown-up pop up on his iPad on every Study page (msg.js; sent from the Today page) */
-try { if (!window.__studyMsgLoad) { window.__studyMsgLoad = 1; const ms = document.createElement('script'); ms.src = new URL('msg.js?v=9', document.currentScript ? document.currentScript.src : location.href).href; ms.defer = true; document.head.appendChild(ms); } } catch (e) { }
+try { if (!window.__studyMsgLoad) { window.__studyMsgLoad = 1; const ms = document.createElement('script'); ms.src = new URL('msg.js?v=10', document.currentScript ? document.currentScript.src : location.href).href; ms.defer = true; document.head.appendChild(ms); } } catch (e) { }
 /* Dec 4, 2026 (Dylan: "We don't want assigned things on the weekends… and days off"): one rule for every page. A school day is Monday to
    Friday and not in the grown-up's 🏖️ Days off list (spell-settings.daysOff, synced; set in Parent Settings → His day). */
 window.STUDY_DAYSOFF = () => { try { return (JSON.parse(localStorage.getItem('spell-settings') || '{}').daysOff) || []; } catch (e) { return []; } };
@@ -32,6 +32,17 @@ window.STUDY_STOP4 = a => STUDY_PAST4() && !STUDY_TRYING() && !STUDY_ISSCHOOL(a)
 /* Dec 11, 2026: 🎯 Fix my quiz questions (schoolfix-auto-<day>, plus schoolfix-auto-<day>~<source> for each non-quiz tool) is ON by
    default; the day's one switch (schoolfix-auto-<day>) covers all of them. */
 window.STUDY_OFF = (map, id) => { const i = String(id || ''), e = (map || {})[i] || (/^schoolfix-auto-/.test(i) ? (map || {})[i.replace(/~.*$/, '')] : null); return /^(fixup|relearn)-auto-/.test(i) ? !(e && e.on) : !!e; };
+/* Dec 11, 2026 (Dylan: "he just started his day and already lost 15 minutes of youtube… I don't think that's working properly"): what
+   counts as 🏃 rushing. Only going ahead while the page is giving instructions or asking something. Not rushing: anything on the
+   ✍️ Stay on the Lines warm-up or a writing pad (he writes while it talks), tapping 🔊 / Hear it (that's listening), and taps while it's
+   only cheering or giving a hint (do.html fb, see listen.js). STUDY_RUSH(result) = { o: rushed taps, n: taps } for the Today page,
+   the YouTube check (msg.js) and Mom's summary (daysum.js). Results saved before today's change are judged the same way by label. */
+window.STUDY_CALM_TAP = /^(🔊|👂|Hear\b|Hear |Say it slow|↶ Undo|🧽 Eraser|↺ Start over|➕ Need more space|✏️ Fix the orange|Done ✓)/;
+window.STUDY_RUSH = r => {
+  if (!r || r.tool === 'lines') return { o: 0, n: 0 };
+  const T = (Array.isArray(r.taps) ? r.taps : []).filter(x => x && !x.blocked);
+  return { o: T.filter(x => x.over && !x.calm && !STUDY_CALM_TAP.test(String(x.w || ''))).length, n: T.length };
+};
 window.STUDY_FIXOFF = () => { try { return JSON.parse(localStorage.getItem('study-fixoff') || '{}') || {}; } catch (e) { return {}; } };
 /* The Study: shared bits for every page (Nov 20, 2026, Dylan's Study revamp).
    Loaded by index.html, spell.html, do.html, fixup.html and chores.html, right after listen.js.
@@ -149,7 +160,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     list: [], max: 600, on: true,
     start(prev) { this.list = Array.isArray(prev) ? prev.slice(-this.max) : []; },
     take() { return this.list.slice(-this.max); },
-    add(what, extra) { if (!this.on) return null; const c = ctxNow(); const r = { t: Date.now(), w: String(what).slice(0, 90), p: c.p || '', q: c.q || '', ...(window.LISTEN_TALKING && LISTEN_TALKING() ? { over: 1 } : {}), ...(extra || {}) }; /* Dec 5: over = tapped while the page was still talking */ this.list.push(r); if (this.list.length > this.max * 1.2) this.list = this.list.slice(-this.max); return r; },
+    add(what, extra) { if (!this.on) return null; const c = ctxNow(); const r = { t: Date.now(), w: String(what).slice(0, 90), p: c.p || '', q: c.q || '', ...(window.LISTEN_TALKING && LISTEN_TALKING() && !(extra && extra.calm) ? { over: 1 } : {}), ...(extra || {}) }; /* Dec 5: over = tapped while the page was still talking */ this.list.push(r); if (this.list.length > this.max * 1.2) this.list = this.list.slice(-this.max); return r; },
     ctx: null
   };
   const okOf = el => {
@@ -166,7 +177,8 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     let what = labelOf(el);
     if (el.classList.contains('ksnd')) what = '🔊 heard the letter ' + (kpick && kpick.dataset.k ? kpick.dataset.k : what);
     else if (isKey && kpick && kpick.dataset.k) what = '⌨️ ' + kpick.dataset.k;
-    const r = TAPS.add(what);
+    const calm = !!el.closest('#lsPad, .s-chsnd, .ksnd, [id^="hear"]') || STUDY_CALM_TAP.test(what);   // Dec 11: writing / listening isn't rushing
+    const r = TAPS.add(what, calm ? { calm: 1 } : null);
     if (!r) return;
     const before = okOf(el);
     setTimeout(() => { if (!el.isConnected) return; const after = okOf(el); if (after !== null && after !== before) r.ok = after; }, 450);
