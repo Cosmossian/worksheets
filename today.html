@@ -300,8 +300,9 @@ function draw(logs, agenda, S) {
       const who = r.by ? (/@kids\./.test(r.by) ? '<p>👦 Answered on his login</p>' : `<p>🧑 Answered on a grown-up login (${esc(r.by)})</p>`) : '';
       const rmBtn = who + `<p><button type="button" class="btn" data-rmbq="${esc(r.id)}" data-bqt="${esc(title)}" data-bqat="${r.t || 0}">🗑️ Remove this result (it was me / a test)</button></p>`;
       // Dec 8, 11:23 (Dylan: "why did it let him keep his star" on a 1 of 3 row): say what THIS try was, and whether it's the one that counts
-      const mineOk = (+r.right || 0) >= 2, counts = e && Math.abs((e.quiz.at || 0) - (r.t || 0)) < 3 * 60000;
-      const own = `<p style="color:var(--${mineOk ? 'good' : 'bad'})">${mineOk ? '✅ This try passed' : '❌ This try failed'} (${r.right} of ${r.of}; needs 2)${e ? (counts ? ' · this is the one that counts for his star' : ' · <b>not</b> the one that counts: another try is on his star') : ''}</p>`;
+      const bq = typeof BOOK_QUIZZES !== 'undefined' && typeof BQ_is === 'function' ? BOOK_QUIZZES.find(q => BQ_is(title, q)) : null, need = (bq && bq.pass) || Math.ceil((+r.of || 3) * 2 / 3);   // Dec 11: each quiz's own pass mark (5-question quizzes pass at 4)
+      const mineOk = (+r.right || 0) >= need, counts = e && Math.abs((e.quiz.at || 0) - (r.t || 0)) < 3 * 60000;
+      const own = `<p style="color:var(--${mineOk ? 'good' : 'bad'})">${mineOk ? '✅ This try passed' : '❌ This try failed'} (${r.right} of ${r.of}; needs ${need})${e ? (counts ? ' · this is the one that counts for his star' : ' · <b>not</b> the one that counts: another try is on his star') : ''}</p>`;
       if (!e) return `<p>📚 ${r.right} of ${r.of} right · the star’s result isn’t saved yet</p>` + rmBtn;
       if (!counts) return own + `<p>His star right now: ${e.quiz.ok ? `⭐ kept (${e.quiz.right} of ${e.quiz.of})` : `❌ taken away (${e.quiz.right} of ${e.quiz.of})`}</p>` + rmBtn;
       return e.quiz.ok ? `<p style="color:var(--good)">⭐ Passed: he keeps his star for “${esc(e.title)}” (${e.quiz.right} of ${e.quiz.of})</p>` + rmBtn : `<p style="color:var(--bad)">❌ Star taken away for “${esc(e.title)}” (${e.quiz.right} of ${e.quiz.of}, needed 2). He was told to read it again; when you add it again on Reading Stars he gets a new quiz.</p>` + rmBtn; };
