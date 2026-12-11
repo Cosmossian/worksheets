@@ -43,10 +43,13 @@ const BOOK_QUIZZES = [
      Pete rides the train with his mom and his brother Bob to visit Grandma; the conductor gives him a tour, he sees the engine and
      honks the horn, makes new friends and plays games on board. Questions from the publisher's description and reviews (not the
      book's text). day 12-10 so a star dated yesterday (from a picture) still gets the quiz. */
-  { key: 'pete-train', title: 'Pete the Cat’s Train Trip', also: ['Pete the Cat Train Trip', 'Train Trip'], day: '2026-12-10', pass: 2, questions: [
+  /* Dec 11 (Dylan): "Since this is now week two, let's increase the questions to 5". Book quizzes from here on: 5 questions, pass 4. */
+  { key: 'pete-train', title: 'Pete the Cat’s Train Trip', also: ['Pete the Cat Train Trip', 'Train Trip'], day: '2026-12-10', pass: 4, questions: [
     'Who is Pete going to visit on his train trip? | his teacher | Grandma | Grumpy Toad | Grandma // Pete takes the train to visit his Grandma!',
+    'Who rides the train with Pete? | his mom and his brother Bob | Grumpy Toad | his whole class | his mom and his brother Bob // Pete’s mom gets three tickets: one for Pete, one for Bob and one for her.',
     'Who gives Pete a tour of the train? | his brother Bob | a dog | the conductor | the conductor // The conductor takes his ticket and shows Pete all around the train.',
-    'What does Pete get to do at the front of the train? | honk the horn | drive a bus | take a nap | honk the horn // Pete sees the engine up close and gets to honk the horn. Toot toot!'
+    'What does Pete get to do at the front of the train? | honk the horn | drive a bus | take a nap | honk the horn // Pete sees the engine up close and gets to honk the horn. Toot toot!',
+    'What does Pete do with his new friends on the train? | plays games | builds a snowman | goes swimming | plays games // Pete makes new friends on the train, and they play games together.'
   ] }
 ];const BQ_norm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
 /* Dec 9, 2026 (Dylan: no Frankenkitty quiz on his day): the title he types on Reading Stars may have a space or a typo in it
