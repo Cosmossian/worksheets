@@ -995,8 +995,8 @@ function countEagles() {
 }
 
 </script>
-<script src="lessons.js?v=65"></script>
-<script src="science.js?v=21"></script>
+<script src="lessons.js?v=66"></script>
+<script src="science.js?v=22"></script>
 <script src="rain.js?v=1"></script>
 <script src="social.js?v=1"></script>
 <script src="dailyskills.js?v=4"></script>
@@ -1005,6 +1005,8 @@ function countEagles() {
 <script src="length.js?v=8"></script>
 <script src="venn.js?v=1"></script>
 <script src="seq.js?v=1"></script>
+<script src="vennread.js?v=1"></script>
+<script src="endings.js?v=1"></script>
 <script src="water.js?v=1"></script>
 <script>
 /* First Grade Fun Worksheets — the page you use to make worksheets. */
@@ -1298,9 +1300,9 @@ const isFriday = ds => new Date(ds + 'T12:00:00').getDay() === 5;
 /* ---------- Classes: the worksheets grouped like his school subjects ---------- */
 const CLASSES = [
   { id: 'ela', name: 'ELA', icon: '📖', tools: ['question', 'letter', 'lines', 'sort', 'respond', 'compare', 'puppets', 'magazine'] },
-  { id: 'math', name: 'Math', icon: '🔢', tools: ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton', 'make10'] },
+  { id: 'math', name: 'Math', icon: '🔢', tools: ['coins', 'clock', 'eagles', 'tenmore', 'add3', 'counton', 'make10', 'vennread'] },
   { id: 'music', name: 'Music', icon: '🎵', tools: [] },
-  { id: 'phonics', name: 'Phonics', icon: '🔤', tools: ['daily', 'helper', 'sight', 'master', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'silente', 'syllables'] },
+  { id: 'phonics', name: 'Phonics', icon: '🔤', tools: ['daily', 'helper', 'sight', 'master', 'fixup', 'fixit', 'sound', 'story', 'readaloud', 'chains', 'heart', 'wsearch', 'fillin', 'endings', 'silente', 'syllables'] },
   { id: 'pe', name: 'PE', icon: '🏃', tools: ['gym'] },
   { id: 'science', name: 'Science', icon: '🔬', tools: ['weather', 'seasons', 'seacycle', 'quiz', 'raingauge', 'raindraw', 'waterair', 'relearn'] },
   { id: 'social', name: 'Social Studies', icon: '🌎', tools: ['pledge', 'relearn'] },

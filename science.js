@@ -37,6 +37,7 @@ function S_art(k, size = 120) {
 // a picture for a quiz choice: by the words in it
 function S_choicePic(t) {
   const x = String(t).toLowerCase();
+  if (/space station|\babove\b/.test(x)) return '';   // Dec 14 (Women in Space): the sentence answers share one picture above the choices
   if (/rain gauge|how much rain/.test(x)) return 'gauge'; if (/thermometer|how hot/.test(x)) return 'thermo'; if (/wind vane/.test(x)) return 'vane';   // Nov 20 (The Rain Catcher)
   if (/cloudy|windy/.test(x)) return 'cloud';
   if (/^(a )?banana/.test(x)) return 'banana'; if (/^(an )?orange/.test(x)) return 'orange'; if (/^(an )?apple/.test(x)) return 'apple';   // Dec 2 (By the Light of the Moon)
@@ -46,6 +47,23 @@ function S_choicePic(t) {
   if (/day|hour/.test(x)) return 'clock'; if (/week|year|month/.test(x)) return 'calendar'; if (/earth/.test(x)) return 'earth';
   return '';
 }
+
+/* Dec 14, 2026 (school quiz "7.08 Check-In: Women in Space (A)": "What does the illustration show?"): a picture for a quiz question, by
+   its words. S_qPic(question) is shown above the choices in the quiz, the Learn-it practice, the warm-ups and Check It.
+   S_above(top, bottom, distance) draws one thing above another with a dashed line and its distance, like the school's illustration. */
+function S_above(top, bot, dist, size = 260) {
+  const [te, tl] = top, [be, bl] = bot;
+  return `<svg width="${size}" height="${Math.round(size * 1.25)}" viewBox="0 0 200 250" role="img" aria-label="${L_esc(tl)} and ${L_esc(bl)}, ${L_esc(dist)} apart"><rect x="0" y="0" width="200" height="250" rx="16" fill="#1E3A8A"/>${Array.from({ length: 14 }, (_, i) => `<circle cx="${(i * 53) % 190 + 6}" cy="${(i * 37) % 230 + 8}" r="1.6" fill="#BFDBFE"/>`).join('')}<text x="62" y="56" text-anchor="middle" font-size="54">${te}</text><text x="62" y="84" text-anchor="middle" font-family="Andika, sans-serif" font-weight="700" font-size="15" fill="#fff">${L_esc(tl)}</text><path d="M96 46 Q160 110 120 190" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 6"/><text x="150" y="104" text-anchor="middle" font-family="Andika, sans-serif" font-weight="700" font-size="17" fill="#fff" transform="rotate(38 150 104)">${L_esc(dist)}</text><text x="100" y="212" text-anchor="middle" font-size="62">${be}</text><text x="100" y="242" text-anchor="middle" font-family="Andika, sans-serif" font-weight="700" font-size="15" fill="#fff">${L_esc(bl)}</text></svg>`;
+}
+const S_QPICS = [
+  [/^what does the illustration show\?$/i, () => S_above(['🛰️', 'space station'], ['🌍', 'earth'], '200 miles')],
+  [/illustration of the kite/i, () => S_above(['🪁', 'kite'], ['🧒', 'boy'], '10 feet')],
+  [/illustration of the airplane/i, () => S_above(['✈️', 'airplane'], ['🏠', 'house'], '5 miles')],
+  [/illustration of the bird/i, () => S_above(['🐦', 'bird'], ['🐈', 'cat'], '30 feet')],
+  [/illustration of the balloon/i, () => S_above(['🎈', 'balloon'], ['🐕', 'dog'], '100 feet')],
+  [/^look at the illustration\./i, () => S_above(['🛰️', 'space station'], ['🌍', 'earth'], '200 miles')]
+];
+function S_qPic(q, size = 230) { const t = String(q || '').replace(/\*\*/g, '').trim(), f = S_QPICS.find(([re]) => re.test(t)); return f ? `<div class="s-qpic" style="text-align:center;margin:6px 0">${f[1]().replace(/width="260" height="325"/, `width="${size}" height="${Math.round(size * 1.25)}"`)}</div>` : ''; }
 
 /* ---------- worksheet definitions ---------- */
 // "question | choice | choice | answer // why", one per line; a line starting with ! asks him to say his answer out loud first
@@ -148,6 +166,26 @@ Object.assign(LT, {
         'The book of planets says Venus is the hottest planet. What does the word “hottest” mean? | the least hot | warm | the most hot | the most hot // When a word ends in –est, it means the MOST. Hottest means the most hot. Venus is hotter than all the other planets!',
         'Jupiter is the biggest planet. What does “biggest” mean? | the most big | a little big | the least big | the most big // Biggest means the most big. Jupiter is bigger than all the other planets.',
         'Which word means the most cold? | cold | colder | coldest | coldest // –est means the most. Coldest means the most cold.'
+      ].join('\n') }) },
+      '2026-12-14': { note: 'For the school quiz “7.08 Check-In: Women in Space (A)” (What does the illustration show? The space station is 200 miles above Earth / The space station is 100 miles above Earth / Earth is 200 miles above the space station). Question 1 is the school’s question with its own choices and a drawing like the school’s (space station at the top, Earth at the bottom, a dashed line that says 200 miles); the other two are ours, about reading the same picture. The school question has a retake (how to read an illustration, then new pictures: kite, airplane, bird, balloon).', set: () => ({ heading: 'Women in Space Check-In Quiz (A)', schoolQ: 'What does the illustration show?', retake: {   // Dec 14: no answer shown on a miss; the fix-it teaches reading a picture: what's on top, what's on the bottom, the number on the line
+        'What does the illustration show?': {
+          teach: [
+            'An **illustration** is a picture. It can show you things the words don’t say.',
+            'To tell what an illustration shows, look at **every part**: what is at the **top**, what is at the **bottom**, and any **words and numbers** on it.',
+            'The thing at the top is **above**. The thing at the bottom is **below**. A dashed line with a number tells **how far apart** they are.',
+            'What does the illustration of the kite show? | The kite is 10 feet above the boy. | The kite is 20 feet above the boy. | The boy is 10 feet above the kite. | The kite is 10 feet above the boy. // The kite is at the top and the boy is at the bottom, so the kite is above the boy. The number on the dashed line says 10 feet.',
+            'Now look at the space station picture the same way: what is at the top, what is at the bottom, and what does the number say?'
+          ].join('\n'),
+          warm: [
+            'What does the illustration of the airplane show? | The airplane is 5 miles above the house. | The airplane is 50 miles above the house. | The house is 5 miles above the airplane. | The airplane is 5 miles above the house. // The airplane is at the top, so it is above the house. The dashed line says 5 miles.',
+            'What does the illustration of the bird show? | The cat is 30 feet above the bird. | The bird is 30 feet above the cat. | The bird is 3 feet above the cat. | The bird is 30 feet above the cat. // The bird is at the top and the cat is at the bottom. The dashed line says 30 feet, not 3.',
+            'What does the illustration of the balloon show? | The balloon is 100 feet above the dog. | The dog is 100 feet above the balloon. | The balloon is 10 feet above the dog. | The balloon is 100 feet above the dog. // The balloon is at the top, so it is above the dog. The dashed line says 100 feet.'
+          ].join('\n')
+        }
+      }, questions: [
+        'What does the illustration show? | The space station is 200 miles above Earth. | The space station is 100 miles above Earth. | Earth is 200 miles above the space station. | The space station is 200 miles above Earth. // The space station is at the top and Earth is at the bottom, so the space station is above Earth. The dashed line says 200 miles.',
+        'Look at the illustration. What is the round blue and green thing at the bottom? | the moon | Earth | the sun | Earth // That’s Earth, our planet! It looks blue and green from space: blue oceans and green land.',
+        'Look at the illustration. What does the dashed line with the number show? | how far apart they are | how fast the space station goes | how big Earth is | how far apart they are // A dashed line with a number shows how far it is from one thing to the other.'
       ].join('\n') }) },
       '2026-12-11': { note: 'The 5 questions of the “Water in the Air” Lesson Assessment, with the answer key’s answers (evaporation; condensation; water droplets; it rains when the droplets get large and heavy enough; a glass of ice cubes and the condensation on its side). The wrong choices are ours.', set: () => ({ heading: 'Water in the Air Quiz', schoolQ: 'What process is happening as the water goes into the air?\nWhat process is happening as the water forms clouds?\nWhat are the clouds made of?\nWhat will happen when the clouds get too heavy with water?\nHow is the humidity outside detected?', retake: {   // Dec 11, 10:3x AM (Dylan: an automatic fix-it when he misses an actual school quiz question): all 5 are the school's Lesson Assessment questions
         'What process is happening as the water goes into the air?': {
@@ -479,7 +517,7 @@ LT.quiz.run = () => {
         await new Promise(rr => { $('nx').onclick = rr; });
         return res();
       }
-      app.innerHTML = L_exactTag() + head(L_esc(q.q)) + L_count(i, d.qs.length, 'Question') + bar + (d.passage ? `<div class="s-card s-passage">${L_esc(d.passage)}</div>` : '') + `<button class="btn" id="hearQ">${SPK}Hear the question</button><div class="message" id="msg"></div><div id="lsSay"></div><div id="io"></div>`;
+      app.innerHTML = L_exactTag() + head(L_esc(q.q)) + L_count(i, d.qs.length, 'Question') + bar + (d.passage ? `<div class="s-card s-passage">${L_esc(d.passage)}</div>` : '') + S_qPic(q.q) + `<button class="btn" id="hearQ">${SPK}Hear the question</button><div class="message" id="msg"></div><div id="lsSay"></div><div id="io"></div>`;
       const sq = () => say((d.passage ? d.passage + ' ' : '') + q.q + ' ' + q.choices.join(', or '), 0.9); $('hearQ').onclick = sq;
       if (q.say) {   // say it first, then pick
         say(q.q + ' Say your answer out loud first.', 0.9); setMsg('Say your answer out loud first! 🗣️');
@@ -565,7 +603,7 @@ LT.quiz.run = () => {
         await new Promise(rr => { $('lnx').onclick = rr; });
         continue;
       }
-      app.innerHTML = head('Practice 🧠') + L_count(i, L.length, 'Step') + `<div class="s-card s-passage">${rich(c.q)}</div><button class="btn" id="hearQ">${SPK}Hear it</button><div class="message" id="msg"></div><div id="io"></div>`;
+      app.innerHTML = head('Practice 🧠') + L_count(i, L.length, 'Step') + `<div class="s-card s-passage">${rich(c.q)}</div>${S_qPic(c.q)}<button class="btn" id="hearQ">${SPK}Hear it</button><div class="message" id="msg"></div><div id="io"></div>`;
       const choices = L_shuf(c.choices), sq = () => say(plain(c.q) + ' ' + c.choices.join(', or '), 0.9); $('hearQ').onclick = sq; sq();
       $('io').innerHTML = `<div class="ls-choices row2" id="ch">${choices.map((x, j) => `<button data-c="${j}"><span class="s-chsnd" data-s="${j}" title="Hear it">🔊</span>${L_esc(x)}</button>`).join('')}</div>`;
       const picks = [];
@@ -747,7 +785,7 @@ LT.relearn.run = () => {
         mark('Learn the Skill', plain(c.card).slice(0, 90), true, '', '', null, { text: plain(c.card) }, ['read it']); L_free();
         continue;
       }
-      app.innerHTML = L_exactTag() + head('Practice 🧠') + L_count(k, teach.length, 'Step') + `<div class="s-card s-passage">${rich(c.q)}</div><button class="btn" id="hearQ">${SPK}Hear it</button><div class="message" id="msg"></div><div id="io"></div>`;
+      app.innerHTML = L_exactTag() + head('Practice 🧠') + L_count(k, teach.length, 'Step') + `<div class="s-card s-passage">${rich(c.q)}</div>${S_qPic(c.q)}<button class="btn" id="hearQ">${SPK}Hear it</button><div class="message" id="msg"></div><div id="io"></div>`;
       const choices = L_shuf(c.choices), sq = () => say(plain(c.q) + ' ' + c.choices.join(', or '), 0.9); $('hearQ').onclick = sq; sq();
       $('io').innerHTML = `<div class="ls-choices row2" id="ch">${choices.map((x, j) => `<button data-c="${j}"><span class="s-chsnd" data-s="${j}" title="Hear it">🔊</span>${L_esc(x)}</button>`).join('')}</div>`;
       const picks = [];
@@ -764,7 +802,7 @@ LT.relearn.run = () => {
     const pool = L_shuf(rt.warm || []);
     for (let n = 0; n < pool.length; n++) {
       const w = pool[n], choices = L_shuf(w.choices);
-      app.innerHTML = L_exactTag() + head(L_esc(w.q)) + `<div class="s-card" style="text-align:center"><b>Warm-up ${n + 1}</b> · a new question to show you know how</div>${w.passage ? `<div class="s-card s-passage">${L_esc(w.passage)}</div>` : ''}<button class="btn" id="hearQ">${SPK}Hear the question</button><div class="message" id="msg"></div><div id="io"></div>`;
+      app.innerHTML = L_exactTag() + head(L_esc(w.q)) + `<div class="s-card" style="text-align:center"><b>Warm-up ${n + 1}</b> · a new question to show you know how</div>${w.passage ? `<div class="s-card s-passage">${L_esc(w.passage)}</div>` : ''}${S_qPic(w.q)}<button class="btn" id="hearQ">${SPK}Hear the question</button><div class="message" id="msg"></div><div id="io"></div>`;
       const sq = () => say(w.q + ' ' + w.choices.join(', or '), 0.9); $('hearQ').onclick = sq; sq();
       $('io').innerHTML = `<div class="ls-choices${choices.length <= 3 && choices.every(c => c.length < 24) ? ' row2' : ''}" id="ch">${choices.map((c, j) => `<button data-c="${j}"><span class="s-chsnd" data-s="${j}" title="Hear it">🔊</span>${L_esc(c)}</button>`).join('')}</div>`;
       const first = await new Promise(rr => { $('ch').onclick = e => { const hs = e.target.closest('.s-chsnd'); if (hs) { say(choices[+hs.dataset.s], 0.9); return; } const b = e.target.closest('[data-c]'); if (!b) return; $('ch').onclick = null; rr({ b, c: choices[+b.dataset.c] }); }; });
@@ -994,7 +1032,7 @@ LT.relearn.run = () => {
   const check = async () => {
     await each(QS.length, i => new Promise(async res => {
       const q = QS[i], choices = L_shuf(q.choices);
-      app.innerHTML = L_exactTag() + head(L_esc(q.q)) + L_count(i, QS.length, 'Question') + `<button class="btn" id="hearQ">${SPK}Hear the question</button><div class="message" id="msg"></div><div id="io"></div>`;
+      app.innerHTML = L_exactTag() + head(L_esc(q.q)) + L_count(i, QS.length, 'Question') + S_qPic(q.q) + `<button class="btn" id="hearQ">${SPK}Hear the question</button><div class="message" id="msg"></div><div id="io"></div>`;
       const sq = () => say(q.q + ' ' + q.choices.join(', or '), 0.9); $('hearQ').onclick = sq; sq();
       $('io').innerHTML = `<div class="ls-choices${choices.length <= 3 && choices.every(c => c.length < 24) ? ' row2' : ''}" id="ch">${choices.map((c, j) => `<button data-c="${j}">${pic(c, 64) ? `<span class="s-cp">${pic(c, 64)}</span>` : ''}${L_esc(c)}</button>`).join('')}</div>`;
       const first = await new Promise(rr => { $('ch').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; $('ch').onclick = null; rr({ b, c: choices[+b.dataset.c] }); }; });
