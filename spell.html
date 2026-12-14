@@ -2970,6 +2970,13 @@ const timeOf = t => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric',
 /* "See every answer": what was on his screen and everything he picked or typed, in order */
 const nrm = v => String(v ?? '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
 /* Chunk It: split the letters he typed into the parts, in the order he was asked, marking wrong letters */
+/* Dec 14, 2026 (Dylan: "why does it say he got it right when he didn't?" — Make the clock say 10:00 showed "long hand on 12 ✗ → short hand
+   on 10 ✗" over "✓ Right the first time"): each clock tap was checked against the whole answer ("10:00"), so every tap looked wrong. Now a tap
+   is checked against its own hand: long hand on the 12 for o'clock (minutes ÷ 5 otherwise), short hand on the hour. Works for old results too. */
+function clockTapRight(v, ans) {
+  const t = String(ans || '').match(/^(\d{1,2}):(\d{2})$/), p = String(v || '').match(/^(long|short) hand on (\d{1,2})$/i); if (!t || !p) return false;
+  const h = +t[1], m = +t[2], n = +p[2]; return p[1].toLowerCase() === 'long' ? n === (m === 0 ? 12 : m / 5) : n === h;
+}
 function chunkGroups(text, keyStr) {
   const m = String(text || '').match(/^Parts in this order: (.+)$/); if (!m || !keyStr) return null;
   const parts = m[1].split(' → ').map(p => p.replace(/ /g, '').toLowerCase()), keys = keyStr.split(' '); let k = 0;
@@ -2990,7 +2997,7 @@ function answerRows(list, aid) {
   return top + list.map(r => {
     if (true) return answerRow2(r, isSchoolQ(r, sq));
     const picks = r.picks && r.picks.length ? r.picks : r.typed ? [r.typed] : [], ch = r.shown && r.shown.choices;
-    const isRight = v => nrm(v) === nrm(r.answer) || nrm(v).replace(/^(a|an|the) /, '') === nrm(r.answer).replace(/^(a|an|the) /, '') || nrm(r.answer) === 'end to end' && /^end to end\b/.test(nrm(v));   // Dec 9: Measure with Units results saved before today have the answer as just “end to end”
+    const isRight = v => clockTapRight(v, r.answer) || nrm(v) === nrm(r.answer) || nrm(v).replace(/^(a|an|the) /, '') === nrm(r.answer).replace(/^(a|an|the) /, '') || nrm(r.answer) === 'end to end' && /^end to end\b/.test(nrm(v));   // Dec 9: Measure with Units results saved before today have the answer as just “end to end”
     const chips = ch ? `<div class="ans-ch">${ch.map(c => { const ns = picks.map((p, q) => nrm(p) === nrm(c) ? q + 1 : 0).filter(Boolean); return `<span class="${isRight(c) ? 'r' : ns.length ? 'w' : ''}">${ns.length ? `<i>${ns.join(' · ')}</i>` : ''}${esc(c)}</span>`; }).join('')}</div>` : '';
     const letterKeys = /^[a-z]( [a-z])*$/.test(picks[0] || '') && picks.length === 1 && nrm(picks[0]).replace(/ /g, '') !== nrm(r.answer).replace(/ /g, '');   // a list of single letters (missing letters, chunks)
     const bank = r.shown && r.shown.bank ? `<div class="ans-ch">Word bank: ${r.shown.bank.map(c => `<span class="${isRight(c) ? 'r' : ''}">${esc(c)}</span>`).join('')}</div>` : '';
@@ -3003,7 +3010,7 @@ function answerRows(list, aid) {
 }
 function answerRow2(r, school) {
   const picks = (r.picks && r.picks.length ? r.picks : r.typed ? [r.typed] : []).map(String), ch = r.shown && r.shown.choices;
-  const isRight = v => nrm(v) === nrm(r.answer) || nrm(v).replace(/^(a|an|the) /, '') === nrm(r.answer).replace(/^(a|an|the) /, '') || nrm(r.answer) === 'end to end' && /^end to end\b/.test(nrm(v));   // Dec 9: Measure with Units results saved before today have the answer as just “end to end”
+  const isRight = v => clockTapRight(v, r.answer) || nrm(v) === nrm(r.answer) || nrm(v).replace(/^(a|an|the) /, '') === nrm(r.answer).replace(/^(a|an|the) /, '') || nrm(r.answer) === 'end to end' && /^end to end\b/.test(nrm(v));   // Dec 9: Measure with Units results saved before today have the answer as just “end to end”
   const q = (r.shown && r.shown.text) || r.label || '';
   const at = r.at ? `<span class="at">${esc(new Date(r.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' }))}</span>` : '';
   const tag = school ? '<span class="qtag">📄 ACTUAL QUIZ QUESTION</span>' : '';
