@@ -190,7 +190,7 @@ body.embed main { padding-top: 4px; }
 <script src="listen.js?v=6"></script>
 <script src="study-ui.js?v=25"></script>
 <script src="v2.js?v=12"></script>
-<script src="bookquiz.js?v=9"></script>
+<script src="bookquiz.js?v=10"></script>
 <script src="rewards.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -469,7 +469,7 @@ $('pPicsDone').addEventListener('click', async e => {
 /* Dec 11, 2026 (Dylan: "Can we create a button on the site too after I put the book title in to create the quiz for it with the skill?"):
    the site can't run Claude itself, so (his pick) the button copies "/tod-s-bq <title> (read <day>)" and opens the ThatOneDrawer.com
    project in Claude, where he pastes and sends it. Lists stars from the last 30 days with a title, no quiz result and no BOOK_QUIZZES entry. */
-const CLAUDE_PROJECT = 'https://claude.ai/project/01a19d87-0561-7038-bda0-724fca5aa276';
+const CLAUDE_PROJECT = 'https://claude.ai/project/01a19d87-0561-7038-bda0-724fca5aa276', CLAUDE_NEW = 'https://claude.ai/new?q=';
 function renderNeedQuiz() {
   const el = $('pNeedQ'); if (!el || typeof BOOK_QUIZZES === 'undefined') return;
   const since = addDays(todayS(), -30), seen = new Set();
@@ -480,8 +480,10 @@ function renderNeedQuiz() {
 $('pNeedQ').addEventListener('click', async e => { const b = e.target.closest('[data-mkq]'); if (!b) return;
   const cmd = `/tod-s-bq ${b.dataset.mkq} (read ${b.dataset.mkqd})`; let ok = false;
   try { await navigator.clipboard.writeText(cmd); ok = true; } catch (er) { }
-  window.open(CLAUDE_PROJECT, '_blank', 'noopener');
-  const st = $('mkqStatus'); if (st) st.innerHTML = ok ? `📋 Copied <b>${esc(cmd)}</b>. Paste it in Claude and send. The quiz is ready once Claude pushes it.` : `Copy this, paste it in Claude and send: <b style="user-select:all">${esc(cmd)}</b>`; });
+  /* Dec 14 (Dylan: "the make the quiz with claude just opened claude but no chat"): the project link only opened the project page.
+     Now it opens a new chat with the command already typed in (claude.ai/new?q=…); he just taps send. Still copied as a backup. */
+  window.open(CLAUDE_NEW + encodeURIComponent(cmd), '_blank', 'noopener');
+  const st = $('mkqStatus'); if (st) st.innerHTML = ok ? `📋 Opened Claude with <b>${esc(cmd)}</b> typed in (also copied). Tap send. The quiz is ready once Claude pushes it.` : `Copy this, paste it in Claude and send: <b style="user-select:all">${esc(cmd)}</b>`; });
 function renderQuizzes() {
   if (typeof BOOK_QUIZZES === 'undefined') return;
   try { renderNeedQuiz(); } catch (e) { }

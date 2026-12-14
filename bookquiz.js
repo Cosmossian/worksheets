@@ -50,6 +50,17 @@ const BOOK_QUIZZES = [
     'Who gives Pete a tour of the train? | his brother Bob | a dog | the conductor | the conductor // The conductor takes his ticket and shows Pete all around the train.',
     'What does Pete get to do at the front of the train? | honk the horn | drive a bus | take a nap | honk the horn // Pete sees the engine up close and gets to honk the horn. Toot toot!',
     'What does Pete do with his new friends on the train? | plays games | builds a snowman | goes swimming | plays games // Pete makes new friends on the train, and they play games together.'
+  ] },
+  /* Dec 14, 2026: from Dylan's picture of the cover (4:13 PM), for his day Tue 12/15. "Mario's Big Adventure" by Mary Man-Kong
+     (Step into Reading Step 3, Random House, 2023), a 24-page reader of The Super Mario Bros. Movie. Per the Super Mario Wiki it opens
+     with Bowser, Mario and Luigi, then the brothers' plumbing business in Brooklyn, and stops as Mario, Peach, Toad and the Kongs drive
+     toward Rainbow Road. Questions stay inside that (from the movie's story, not the book's text). */
+  { key: 'mario-big-adventure', title: 'Mario’s Big Adventure', also: ['Marios Big Adventure', 'Mario Big Adventure', 'Super Mario Bros Movie', 'Super Mario'], day: '2026-12-14', pass: 4, questions: [
+    'What job do Mario and Luigi have? | chefs | plumbers | firefighters | plumbers // Mario and Luigi are plumbers. They fix pipes!',
+    'Who is Mario’s brother? | Luigi | Toad | Bowser | Luigi // Luigi is Mario’s brother. He wears green.',
+    'Who does Mario meet in the Mushroom Kingdom? | Toad | Donkey Kong | a dragon | Toad // Toad is a little mushroom friend, and he helps Mario.',
+    'Who is the bad guy in the story? | Princess Peach | Bowser | Toad | Bowser // Bowser is the big, mean turtle king.',
+    'Who helps Mario on his big adventure? | Princess Peach | the Moon | a fish | Princess Peach // Princess Peach helps Mario get ready for the adventure.'
   ] }
 ];const BQ_norm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
 /* Dec 9, 2026 (Dylan: no Frankenkitty quiz on his day): the title he types on Reading Stars may have a space or a typo in it
