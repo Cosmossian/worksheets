@@ -9,15 +9,30 @@
    balloon breaths, then "Up next: …". "I'm ready!" shows at the end; ⏭ Skip my break (with one "are you sure?") lets him skip any time.
    Dec 8: interactive mini games (8) in about half the breaks (see GAMES).
    Dec 8: but not two in a row: after a skipped break the next one has no Skip button (o.noSkip, from spell.html study-bb-skipped).
+   Dec 14: stops while a grown-up pause or a message is up (study-hold), picks up where it was.
    Not part of the 🧘 break cooldown. Saved as study_log kind 'help', what 'brainbreak' (the Today page shows it).
    Our own drawings and words. */
 (function () {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const wait = ms => new Promise(r => setTimeout(r, ms));
   let gen = 0;
+  /* Dec 14, 2026 (Dylan: "if I pause his screen for lunch or something and he's in a brain break it doesn't pause the brain break"):
+     the break now stops while a grown-up pause (or a message) is up (window event 'study-hold' from msg.js). Its waits, game timers,
+     time bar and animations stand still, nothing new is said, the music stops, and it picks up where it was ~2½ s after he's back
+     (after "Welcome back!"). clock() is a time that doesn't move while paused, so game lengths and the saved secs leave the pause out. */
+  let held = !!window.STUDY_PAUSED, heldAt = held ? Date.now() : 0, heldMs = 0, backAt = 0, musNow = null;
+  const clock = () => Date.now() - heldMs - (held ? Date.now() - heldAt : 0);
+  const wait = ms => new Promise(r => { let left = ms, last = Date.now(); const step = () => { const t = Date.now(); if (!held) left -= t - last; last = t; if (left <= 0) r(); else setTimeout(step, Math.min(left, 100)); }; setTimeout(step, Math.min(Math.max(ms, 0), 100)); });
+  const later = (fn, ms) => { let on = true; wait(ms).then(() => { if (on) fn(); }); return () => { on = false; }; };   // a setTimeout that stops while paused
+  const gate = async () => { while (held) await new Promise(r => setTimeout(r, 200)); const left = 2500 - (Date.now() - backAt); if (left > 0) await new Promise(r => setTimeout(r, left)); if (held) return gate(); };
+  window.addEventListener('study-hold', e => {
+    const on = !!(e.detail && e.detail.on), w = document.getElementById('bbWrap');
+    if (on && !held) { held = true; heldAt = Date.now(); if (w) { w.classList.add('bb-held'); try { if (musNow && window.STUDY_MUSIC) STUDY_MUSIC.stop(); } catch (er) { } } }
+    else if (!on && held) { held = false; heldMs += Date.now() - heldAt; backAt = Date.now(); if (w) { w.classList.remove('bb-held'); const m = musNow; setTimeout(() => { try { if (!held && m && musNow === m && document.getElementById('bbWrap') && window.STUDY_MUSIC) STUDY_MUSIC.start(m, { seed: Math.floor(Math.random() * 1e9) }); } catch (er) { } }, 2500); } }
+  });
 
-  function talk(text, rate = 0.92) {
+  async function talk(text, rate = 0.92) {
+    await gate();
     try { if (typeof window.say === 'function') return window.say(text, rate); } catch (e) { }
     try {
       if (!('speechSynthesis' in window)) return Promise.resolve();
@@ -47,6 +62,7 @@
   function css() {
     if ($('bbCss')) return;
     const st = document.createElement('style'); st.id = 'bbCss'; st.textContent = `
+    #bbWrap.bb-held, #bbWrap.bb-held * { animation-play-state:paused !important; }   /* Dec 14: everything stands still while he's paused */
     #bbWrap { position:fixed; inset:0; z-index:2147482000; background:radial-gradient(circle at 50% 30%, #1E3A6E, #0B1226 70%); color:#F8FAFC; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; overflow:hidden; font-family:Fredoka, 'Bricolage Grotesque', system-ui, sans-serif; touch-action:none; user-select:none; -webkit-user-select:none; }
     #bbWrap .bb-top { margin-top:max(18px, env(safe-area-inset-top)); display:flex; align-items:center; gap:12px; font:700 clamp(20px,3vw,28px) Fredoka,sans-serif; color:#FBBF24; letter-spacing:.5px; }
     #bbWrap .bb-time { height:10px; width:min(560px,80vw); border-radius:99px; background:#1F2E4F; overflow:hidden; margin-top:10px; } #bbWrap .bb-time i { display:block; height:100%; width:0; background:linear-gradient(90deg,#34D399,#FBBF24); transition:width 1s linear; }
@@ -199,7 +215,7 @@
     document.querySelector('#bbWrap')?.remove();
     const TH = THEMES[theme] || THEMES.space; w.style.background = `radial-gradient(circle at 50% 30%, ${TH[0]}, ${TH[1]} 70%)`;
     document.body.appendChild(w);
-    const t0 = Date.now(), tick = setInterval(() => { const b = $('bbBar'); if (!b || my !== gen) return clearInterval(tick); b.style.width = Math.min(100, (Date.now() - t0) / 10 / total) + '%'; }, 1000);
+    const t0 = clock(), tick = setInterval(() => { const b = $('bbBar'); if (!b || my !== gen) return clearInterval(tick); b.style.width = Math.min(100, (clock() - t0) / 10 / total) + '%'; }, 1000);
     const alive = () => my === gen && document.body.contains(w);
     const box = () => $('bbBox');
     const set = (big, sub = '') => { if (!alive()) return; $('bbSay').textContent = big; $('bbSub').textContent = sub; };
@@ -209,8 +225,8 @@
       b.innerHTML = Array.from({ length: 36 }, (_, i) => `<i style="background:${cols[i % 6]};--x:${Math.round(Math.cos(i) * (160 + (i * 13) % 220))}px;--y:${Math.round(Math.sin(i) * (140 + (i * 7) % 200))}px"></i>`).join(''); w.appendChild(b); setTimeout(() => b.remove(), 1600); };
     let finished = false;
     const finish = (how) => {
-      if (finished) return; finished = true; gen++; clearInterval(tick); hush(); w.remove(); try { window.STUDY_MUSIC && STUDY_MUSIC.stop(); } catch (e) { }
-      try { o.onEnd && o.onEnd({ secs: Math.round((Date.now() - t0) / 1000), how, ...(game ? { game, gameNote } : {}) }); } catch (e) { }
+      if (finished) return; finished = true; gen++; clearInterval(tick); hush(); w.remove(); musNow = null; try { window.STUDY_MUSIC && STUDY_MUSIC.stop(); } catch (e) { }
+      try { o.onEnd && o.onEnd({ secs: Math.round((clock() - t0) / 1000), how, ...(game ? { game, gameNote } : {}) }); } catch (e) { }
     };
     $('bbGo').onclick = () => finish('ready');
     // Dec 3 (Dylan: "give him the option to skip it if he wants"): he can skip, after one "are you sure?"
@@ -224,7 +240,7 @@
 
     /* Dec 3 (Dylan: the countdown went "5 4 3 1"): a number said right after another could cut it off and the iPad dropped it. Each number
        now waits until it has been said (at most 1.6 s), then keeps the beat (at least ms between numbers). */
-    const sayNum = async (n, ms) => { const t0 = Date.now(); await Promise.race([talk(String(n), 1), wait(1600)]); await wait(Math.max(150, ms - (Date.now() - t0))); };
+    const sayNum = async (n, ms) => { const t0 = clock(); await Promise.race([talk(String(n), 1), wait(1600)]); await wait(Math.max(150, ms - (clock() - t0))); };
     const counted = async (sec, fn) => { for (let s = sec; s > 0 && alive(); s--) { fn && fn(s); await wait(1000); } };
     const MOVE = {
       reach: async () => {
@@ -371,7 +387,7 @@
         set('Bubble pop! 🫧', 'Tap the bubbles!'); await talk('Treat time! Pop as many bubbles as you can!');
         box().innerHTML = '<div class="bb-bub-area" id="bbBA"></div>'; let popped = 0;
         const A = $('bbBA'), add = () => { if (!alive()) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'bb-bub'; b.style.left = `${5 + Math.random() * 82}%`; b.style.animationDuration = `${4 + Math.random() * 3}s`;
-          b.onpointerdown = e => { e.preventDefault(); popped++; set('Bubble pop! 🫧', `${popped} popped!`); b.classList.add('pop'); setTimeout(() => b.remove(), 250); }; A.appendChild(b); setTimeout(() => b.remove(), 7200); };
+          b.onpointerdown = e => { e.preventDefault(); popped++; set('Bubble pop! 🫧', `${popped} popped!`); b.classList.add('pop'); setTimeout(() => b.remove(), 250); }; A.appendChild(b); later(() => b.remove(), 7200); };
         for (let k = 0; k < 24 && alive(); k++) { add(); await wait(650); }
         await wait(1500); if (!alive()) return; gameNote = `popped ${popped} bubbles`; set(`You popped ${popped}! 🎉`, ''); burst(); await talk(`You popped ${popped} bubbles!`);
       },
@@ -394,8 +410,8 @@
         ms.forEach(m => m.onpointerdown = e => { e.preventDefault(); if (!m.classList.contains('up') || m.classList.contains('hit')) return;
           hits++; beep(520 + hits * 20, 160); m.classList.add('hit'); m.textContent = '😵'; set('Bonk the mole! 🐹', `${hits} bonked!`);
           setTimeout(() => { m.classList.remove('up', 'hit'); m.textContent = '🐹'; }, 380); });
-        const end = Date.now() + 20000; let lastI = -1;
-        while (Date.now() < end && alive()) { let i; do { i = Math.floor(Math.random() * 6); } while (i === lastI); lastI = i;
+        const end = clock() + 20000; let lastI = -1;
+        while (clock() < end && alive()) { let i; do { i = Math.floor(Math.random() * 6); } while (i === lastI); lastI = i;
           const m = ms[i]; m.classList.add('up'); await wait(Math.max(750, 1400 - hits * 45)); if (!m.classList.contains('hit')) m.classList.remove('up'); await wait(200 + Math.random() * 350); }
         if (!alive()) return; gameNote = `bonked ${hits} moles`; set(`You bonked ${hits}! 🎉`, ''); burst(); await talk(`You bonked ${hits} moles!`);
       },
@@ -407,16 +423,16 @@
         const place = () => { bk.style.left = (x * 100) + '%'; }; place();
         const follow = e => { const r = A.getBoundingClientRect(); x = Math.min(.94, Math.max(.06, (e.clientX - r.left) / r.width)); place(); };
         A.onpointerdown = e => { e.preventDefault(); try { A.setPointerCapture(e.pointerId); } catch (er) { } follow(e); }; A.onpointermove = follow;
-        const items = [], end = Date.now() + 20000; let last = performance.now(), spawn = 300;
-        await new Promise(res => { const step = now => { if (!alive()) return res(); const dt = Math.min(50, now - last); last = now; spawn -= dt;
-          if (Date.now() < end && spawn <= 0) { spawn = 850 + Math.random() * 550; const s = document.createElement('span'); s.className = 'bb-fall'; const sx = .08 + Math.random() * .84;
+        const items = [], end = clock() + 20000; let last = performance.now(), spawn = 300;
+        await new Promise(res => { const step = now => { if (!alive()) return res(); if (held) { last = now; return requestAnimationFrame(step); } const dt = Math.min(50, now - last); last = now; spawn -= dt;
+          if (clock() < end && spawn <= 0) { spawn = 850 + Math.random() * 550; const s = document.createElement('span'); s.className = 'bb-fall'; const sx = .08 + Math.random() * .84;
             s.textContent = Math.random() < .2 ? '🌟' : '⭐'; s.style.left = sx * 100 + '%'; A.appendChild(s); items.push({ s, x: sx, y: -50, v: .11 + Math.random() * .05 + got * .004 }); }
           const h = A.clientHeight;
           for (let k = items.length - 1; k >= 0; k--) { const it = items[k]; it.y += it.v * dt; it.s.style.transform = `translate(-50%,${it.y}px)`;
             if (it.y > h - 135 && it.y < h - 40 && Math.abs(it.x - x) < .1) { got++; beep(660 + (got % 5) * 90, 180); it.s.remove(); items.splice(k, 1); set('Catch the stars! ⭐', `${got} caught!`);
               const p = document.createElement('span'); p.className = 'bb-plus'; p.textContent = '+1'; p.style.left = x * 100 + '%'; A.appendChild(p); setTimeout(() => p.remove(), 800); }
             else if (it.y > h) { it.s.remove(); items.splice(k, 1); } }
-          if (Date.now() >= end && !items.length) return res(); requestAnimationFrame(step); }; requestAnimationFrame(step); });
+          if (clock() >= end && !items.length) return res(); requestAnimationFrame(step); }; requestAnimationFrame(step); });
         if (!alive()) return; gameNote = `caught ${got} stars`; set(`You caught ${got}! 🎉`, ''); burst(); await talk(`You caught ${got} stars!`);
       },
       // Match the pairs: 8 cards (4 pairs of animals), tap two at a time
@@ -425,11 +441,11 @@
         const E = shuffle(['🐶', '🐱', '🐸', '🦊', '🐼', '🐵', '🦁', '🐷', '🐰', '🐻']).slice(0, 4), deck = shuffle([...E, ...E]);
         box().innerHTML = `<div class="bb-cards">${deck.map(e => `<button type="button" class="bb-card"><span>${e}</span></button>`).join('')}</div>`;
         let open = [], matched = 0, tries = 0, busy = false;
-        await new Promise(res => { const to = setTimeout(res, 60000);
+        await new Promise(res => { const to = later(res, 60000);
           box().querySelectorAll('.bb-card').forEach(c => c.onclick = async () => { if (busy || !alive() || c.classList.contains('up')) return;
             c.classList.add('up'); beep(440, 90, .1); open.push(c); if (open.length < 2) return; tries++; busy = true; const [a, b] = open; open = [];
             if (a.textContent === b.textContent) { matched++; a.classList.add('ok'); b.classList.add('ok'); beep(784, 260); set('Match the pairs! 🃏', `${matched} of 4 pairs!`); busy = false;
-              if (matched === 4) { clearTimeout(to); res(); } else talk('A match!'); }
+              if (matched === 4) { to(); res(); } else talk('A match!'); }
             else { await wait(950); a.classList.remove('up'); b.classList.remove('up'); busy = false; } }); });
         if (!alive()) return; gameNote = matched === 4 ? `matched all 4 pairs in ${tries} tries` : `matched ${matched} of 4 pairs`;
         set(matched === 4 ? 'You matched them all! 🎉' : `You matched ${matched}! 🎉`, ''); burst(); await talk(matched === 4 ? 'You matched them all!' : `You matched ${matched} pairs!`);
@@ -446,7 +462,7 @@
           b.onpointerdown = e => { e.preventDefault(); if (b.classList.contains('pop')) return;
             if (c[0] === want[0]) { good++; beep(600 + (good % 6) * 60, 140); b.classList.add('pop'); setTimeout(() => b.remove(), 250); $('bbSub').textContent = `${good} popped!`; }
             else { oops++; beep(200, 200, .12); b.classList.add('oops'); $('bbSub').textContent = `Oops, that one is ${c[0]}!`; setTimeout(() => b.classList.remove('oops'), 600); } };
-          A.appendChild(b); setTimeout(() => b.remove(), 7200); };
+          A.appendChild(b); later(() => b.remove(), 7200); };
         for (let k = 0; k < 13 && alive(); k++) { add(); await wait(650); }
         if (!alive()) return; want = C[1]; head(); $('bbSub').textContent = 'Switch!'; talk(`Switch! Now pop only the ${want[0]} balloons!`);
         for (let k = 0; k < 13 && alive(); k++) { add(); await wait(650); }
@@ -465,8 +481,8 @@
           $('bbPd').classList.remove('go'); set('Watch… 👀', `${len} lights`); await wait(800);
           for (const k of seq) { if (!alive()) return; flash(k); await wait(Math.max(480, 720 - len * 40)); }
           if (!alive()) return; $('bbPd').classList.add('go'); set('Your turn! 👆', `${len} lights`);
-          const ok = await new Promise(res => { let i = 0; const to = setTimeout(() => res(false), 7000 + len * 2000);
-            pads.forEach((p, k) => p.onpointerdown = e => { e.preventDefault(); flash(k); if (k === seq[i]) { i++; if (i === seq.length) { clearTimeout(to); res(true); } } else { clearTimeout(to); res(false); } }); });
+          const ok = await new Promise(res => { let i = 0; const to = later(() => res(false), 7000 + len * 2000);
+            pads.forEach((p, k) => p.onpointerdown = e => { e.preventDefault(); flash(k); if (k === seq[i]) { i++; if (i === seq.length) { to(); res(true); } } else { to(); res(false); } }); });
           pads.forEach(p => p.onpointerdown = null); if (!alive()) return;
           if (ok) { best = len; len++; set('Yes! 🎉', ''); talk('Yes!'); await wait(1100); }
           else { misses++; set(misses < 2 ? 'Oops! Let’s try another one. 🙂' : 'Nice try! 🙂', ''); await talk(misses < 2 ? 'Oops! Let’s try another one.' : 'Nice try!'); }
@@ -486,7 +502,7 @@
           const sp = [650, 480, 360][r], swaps = 3 + r * 2; cups.forEach(c => { c.style.transitionDuration = sp + 'ms'; }); set('Watch… 👀', `Round ${r + 1} of 3`);
           for (let s = 0; s < swaps && alive(); s++) { const a = Math.floor(Math.random() * 3), b = (a + 1 + Math.floor(Math.random() * 2)) % 3, ia = slot.indexOf(a), ib = slot.indexOf(b); slot[ia] = b; slot[ib] = a; pos(); beep(300 + s * 20, 80, .06); await wait(sp + 90); }
           if (!alive()) return; set('Where is the star? 🤔', 'Tap a cup!'); talk('Where is the star?');
-          const got = await new Promise(res => { const to = setTimeout(() => res(-1), 15000); cups.forEach((c, i) => c.onclick = () => { clearTimeout(to); res(i); }); });
+          const got = await new Promise(res => { const to = later(() => res(-1), 15000); cups.forEach((c, i) => c.onclick = () => { to(); res(i); }); });
           cups.forEach(c => { c.onclick = null; }); if (!alive()) return;
           cups[star].classList.add('lift'); if (got >= 0) cups[got].classList.add('lift');
           if (got === star) { found++; beep(784, 260); set('You found it! ⭐', `Round ${r + 1} of 3`); burst(); await talk('You found it!'); } else { set('There it is! ⭐', `Round ${r + 1} of 3`); await talk('There it is!'); }
@@ -497,7 +513,7 @@
     };
     /* Dec 4 (Dylan: music that goes with the theme): music.js plays a tune in the break's look (calm music for the calm-down). It starts
        with a tap on "▶ Let's go!", because iPads only allow sound after a tap (the recorded voice needs it too). */
-    const mus = st => { try { if (window.STUDY_MUSIC && !STUDY_MUSIC.off()) STUDY_MUSIC.start(st, { seed: Math.floor(Math.random() * 1e9) }); } catch (e) { } };
+    const mus = st => { try { if (window.STUDY_MUSIC && !STUDY_MUSIC.off()) { musNow = st; if (!held) STUDY_MUSIC.start(st, { seed: Math.floor(Math.random() * 1e9) }); } } catch (e) { } };
     (async () => {
       box().innerHTML = PIP; box().querySelector('.bb-pip').classList.add('jump'); set('🧠 Brain break time!', `You finished ${done.name}! ${done.icon || '🎉'}`);
       $('bbGo').textContent = '▶ Let’s go!'; $('bbGo').hidden = false; talk(`Brain break time! You finished ${done.name}! Tap let's go!`);
@@ -517,7 +533,7 @@
       talk(said);
       for (const t of titles) { if (!alive()) return; $('bbChips').insertAdjacentHTML('beforeend', `<span class="bb-chip"><b>✓</b> ${esc(t)}</span>`); await wait(900); }
       const cols = ['#FCA5A5', '#FDE68A', '#86EFAC', '#93C5FD', '#C4B5FD', '#F9A8D4', '#FDBA74'];
-      words.forEach((wd, i) => setTimeout(() => { if (!alive()) return; const b = document.createElement('div'); b.className = 'bb-bal'; b.style.left = `${6 + (i * 13) % 82}%`; b.style.background = cols[i % cols.length]; b.textContent = wd; w.appendChild(b); setTimeout(() => b.remove(), 7200); }, i * 650));
+      words.forEach((wd, i) => later(() => { if (!alive()) return; const b = document.createElement('div'); b.className = 'bb-bal'; b.style.left = `${6 + (i * 13) % 82}%`; b.style.background = cols[i % cols.length]; b.textContent = wd; w.appendChild(b); later(() => b.remove(), 7200); }, i * 650));
       if (words.length) { set('Look what you did! ⭐', 'Your words are floating away! 🎈'); }
       await wait(Math.max(5000, 1200 + words.length * 650 + 2500)); if (!alive()) return;
       // 3. two moves
