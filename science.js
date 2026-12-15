@@ -167,6 +167,26 @@ Object.assign(LT, {
         'Jupiter is the biggest planet. What does “biggest” mean? | the most big | a little big | the least big | the most big // Biggest means the most big. Jupiter is bigger than all the other planets.',
         'Which word means the most cold? | cold | colder | coldest | coldest // –est means the most. Coldest means the most cold.'
       ].join('\n') }) },
+      '2026-12-15': { note: 'For the school quiz “7.09 Check-In: Women in Space (B)” (What happens first? Ellen Ochoa flies to the space station / Kathryn Sullivan walks in space / Sally Ride flies on the space shuttle). Question 1 is the school’s question with its own choices (answer: Sally Ride flies on the space shuttle, 1983; Kathryn Sullivan walked in space in 1984; Ellen Ochoa flew to the space station in 1999); the other two are ours, about putting things in order. The school question has a retake (first means earliest: the smallest year, the left end of a timeline).', set: () => ({ heading: 'Women in Space Check-In Quiz (B)', schoolQ: 'What happens first?', retake: {   // Dec 15: no answer shown on a miss; the fix-it teaches first = earliest year
+        'What happens first?': {
+          teach: [
+            '**First** means the thing that happened **before** all the others.',
+            'Look at the **years**. The **smallest** year happened first. 1983 came before 1984, and 1984 came before 1999.',
+            'On a **timeline**, the first thing is at the **start**, on the left. Then the next thing, then the last.',
+            'Which happened first? | Mia turned 6 in 2025. | Mia turned 5 in 2024. | Mia turned 7 in 2026. | Mia turned 5 in 2024. // 2024 is the smallest year, so it happened first. She turned 5 before she turned 6 or 7.',
+            'Now think about the three women in space. Who went first?'
+          ].join('\n'),
+          warm: [
+            'Which comes first? | lunch | breakfast | dinner | breakfast // Breakfast is the first meal of the day. Then lunch, then dinner.',
+            'Which happened first? | A rocket landed in 1990. | A rocket landed in 1970. | A rocket landed in 1980. | A rocket landed in 1970. // 1970 is the smallest year, so it happened first.',
+            'Sally Ride flew in 1983. Kathryn Sullivan walked in space in 1984. Who went first? | Sally Ride | Kathryn Sullivan | Sally Ride // 1983 is before 1984, so Sally Ride went first.'
+          ].join('\n')
+        }
+      }, questions: [
+        'What happens first? | Ellen Ochoa flies to the space station. | Kathryn Sullivan walks in space. | Sally Ride flies on the space shuttle. | Sally Ride flies on the space shuttle. // Sally Ride flew on the space shuttle in 1983. Kathryn Sullivan walked in space in 1984. Ellen Ochoa flew to the space station in 1999. 1983 is first!',
+        'Who was the first American woman in space? | Sally Ride | Ellen Ochoa | Kathryn Sullivan | Sally Ride // Sally Ride flew on the space shuttle in 1983. She was the first American woman in space.',
+        'What does first mean? | It happened before all the others. | It happened last. | It happened in the middle. | It happened before all the others. // First means before all the others. Last means after all the others.'
+      ].join('\n') }) },
       '2026-12-14': { note: 'For the school quiz “7.08 Check-In: Women in Space (A)” (What does the illustration show? The space station is 200 miles above Earth / The space station is 100 miles above Earth / Earth is 200 miles above the space station). Question 1 is the school’s question with its own choices and a drawing like the school’s (space station at the top, Earth at the bottom, a dashed line that says 200 miles); the other two are ours, about reading the same picture. The school question has a retake (how to read an illustration, then new pictures: kite, airplane, bird, balloon).', set: () => ({ heading: 'Women in Space Check-In Quiz (A)', schoolQ: 'What does the illustration show?', retake: {   // Dec 14: no answer shown on a miss; the fix-it teaches reading a picture: what's on top, what's on the bottom, the number on the line
         'What does the illustration show?': {
           teach: [
