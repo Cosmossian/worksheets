@@ -61,6 +61,17 @@ const BOOK_QUIZZES = [
     'Who does Mario meet in the Mushroom Kingdom? | Toad | Donkey Kong | a dragon | Toad // Toad is a little mushroom friend, and he helps Mario.',
     'Who is the bad guy in the story? | Princess Peach | Bowser | Toad | Bowser // Bowser is the big, mean turtle king.',
     'Who helps Mario on his big adventure? | Princess Peach | the Moon | a fish | Princess Peach // Princess Peach helps Mario get ready for the adventure.'
+  ] },
+  /* Dec 15, 2026: from the Make the quiz button (/tod-s-bq, read 2026-12-15). "Don't Blow Your Top!" by Ame Dyckman, illustrated by
+     Abhi Alwar (Orchard/Scholastic, 2023, 40 pages, level G). Little Volcano and Big Volcano live in Paradise; a bird drops a coconut
+     on Little Volcano, and Big Volcano teaches ways to stay calm (breathing, counting, happy thoughts). Next time Little Volcano forgets
+     and blows their top, then keeps cool the third time. Questions from the publisher's description and reviews (not the book's text). */
+  { key: 'dont-blow-top', title: 'Don’t Blow Your Top!', also: ['Dont Blow Your Top', 'Do not Blow Your Top', 'Blow Your Top', 'Little Volcano'], day: '2026-12-15', pass: 4, questions: [
+    'Who is this story about? | a little dragon | Little Volcano | a little bird | Little Volcano // The story is about Little Volcano, who gets really, really mad!',
+    'What does the bird drop on Little Volcano? | a coconut | a rock | an egg | a coconut // A bird drops a coconut on Little Volcano’s head. Bonk!',
+    'Who helps Little Volcano stay calm? | the bird | Big Volcano | a fish | Big Volcano // Big Volcano is there to help and gives Little Volcano tips to stay calm.',
+    'What is one way Big Volcano says to calm down? | yell really loud | run away | take deep breaths | take deep breaths // Big Volcano says to take deep breaths. Counting and thinking happy thoughts help too!',
+    'What happens when Little Volcano forgets to stay calm? | Little Volcano blows their top | Little Volcano falls asleep | Little Volcano flies away | Little Volcano blows their top // Little Volcano gets so mad they blow their top! Big Volcano says sometimes it happens.'
   ] }
 ];const BQ_norm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
 /* Dec 9, 2026 (Dylan: no Frankenkitty quiz on his day): the title he types on Reading Stars may have a space or a typo in it
