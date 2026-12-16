@@ -187,6 +187,26 @@ Object.assign(LT, {
         'Who was the first American woman in space? | Sally Ride | Ellen Ochoa | Kathryn Sullivan | Sally Ride // Sally Ride flew on the space shuttle in 1983. She was the first American woman in space.',
         'What does first mean? | It happened before all the others. | It happened last. | It happened in the middle. | It happened before all the others. // First means before all the others. Last means after all the others.'
       ].join('\n') }) },
+      '2026-12-16': { note: 'For the school quiz “7.10 Check-In: Dreaming of the Stars (A)” (Which happens second? Neil buys himself a telescope / Neil hosts a podcast called Star Talk / Neil goes to work at the planetarium). Question 1 is the school’s question with its own choices (answer: Neil goes to work at the planetarium; in Neil deGrasse Tyson’s life the telescope came first, when he was a boy, then the planetarium, then StarTalk). The other two are ours, about first, second and last. The school question has a retake (second = right after the first one).', set: () => ({ heading: 'Dreaming of the Stars Check-In Quiz (A)', schoolQ: 'Which happens second?', retake: {   // Dec 16: no answer shown on a miss; the fix-it teaches second = the one right after the first
+        'Which happens second?': {
+          teach: [
+            '**First** is the thing that happens before all the others.',
+            '**Second** is the thing that happens **right after** the first one. **Last** is the thing at the very end.',
+            'To find second: first find what happened **first**. Then ask: what happened **next**?',
+            'I put on my socks. Then I put on my shoes. Then I go outside. Which happens second? | I go outside. | I put on my shoes. | I put on my socks. | I put on my shoes. // Socks come first. Shoes come right after, so shoes are second. Going outside is last.',
+            'Now think about Neil. What did he do first, when he was a boy? What did he do next?'
+          ].join('\n'),
+          warm: [
+            'Which comes second? | breakfast | lunch | dinner | lunch // Breakfast is first. Lunch comes right after, so it is second. Dinner is last.',
+            'A seed grows into a plant. Then the plant grows a flower. Then the flower makes new seeds. Which happens second? | The plant grows a flower. | The flower makes new seeds. | A seed grows into a plant. | The plant grows a flower. // First the seed grows into a plant. Second, the plant grows a flower.',
+            'Neil got a telescope when he was a boy. When he grew up, he went to work at a planetarium. Which happened first? | Neil got a telescope. | Neil went to work at a planetarium. | Neil got a telescope. // He got the telescope when he was a boy. That came first.'
+          ].join('\n')
+        }
+      }, questions: [
+        'Which happens second? | Neil buys himself a telescope. | Neil hosts a podcast called Star Talk. | Neil goes to work at the planetarium. | Neil goes to work at the planetarium. // First, Neil buys a telescope when he is a boy. Second, he grows up and goes to work at the planetarium. Last, he hosts the podcast Star Talk.',
+        'What does second mean? | It happens right after the first one. | It happens before all the others. | It happens at the very end. | It happens right after the first one. // Second comes right after first. Then comes third, and so on.',
+        'What does Neil use to look at the stars? | a telescope | a microscope | a magnifying glass | a telescope // A telescope makes faraway things like stars and planets look bigger and closer.'
+      ].join('\n') }) },
       '2026-12-14': { note: 'For the school quiz “7.08 Check-In: Women in Space (A)” (What does the illustration show? The space station is 200 miles above Earth / The space station is 100 miles above Earth / Earth is 200 miles above the space station). Question 1 is the school’s question with its own choices and a drawing like the school’s (space station at the top, Earth at the bottom, a dashed line that says 200 miles); the other two are ours, about reading the same picture. The school question has a retake (how to read an illustration, then new pictures: kite, airplane, bird, balloon).', set: () => ({ heading: 'Women in Space Check-In Quiz (A)', schoolQ: 'What does the illustration show?', retake: {   // Dec 14: no answer shown on a miss; the fix-it teaches reading a picture: what's on top, what's on the bottom, the number on the line
         'What does the illustration show?': {
           teach: [

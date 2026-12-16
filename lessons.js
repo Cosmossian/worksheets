@@ -162,6 +162,7 @@ const LT = {
       '2026-12-02': { note: 'Same story as the school sheet “Pete’s Pet Snake” (UFLI Lesson 61: _ge /j/), typed in with your wording. He finds the words with ge (huge, cage, age, change, strange), then draws the story like the sheet asks.', set: () => ({ label: 'Lesson 61: _ge /j/', heading: 'Pete’s Pet Snake', pattern: 'ge', text: 'Pete got a pet snake. Pete gave the snake a name. “You are Steve,” Pete said to the snake. Steve has a huge glass cage. Pete has to lock the cage, so Steve is safe.\nSteve likes his cage. He can hide next to the rocks. He can rest in the sunshine or the shade. At his age, Steve’s skin sheds and his scales change. This looks a bit strange, but Pete likes Steve all the same.', questions: '', draw: true }) },
       '2026-12-14': { note: 'Same story as the school sheet “Will the Whale” (UFLI Lesson 64: –ed), typed in with your wording. He finds the words with ed (named, lived, loved, splashed, jumped, drifted, ended, filled, flicked), then draws the story like the sheet asks (“Illustrate the story here”).', set: () => ({ label: 'Lesson 64: –ed', heading: 'Will the Whale', pattern: 'ed', text: 'Once upon a time there was a whale named Will. Will lived with many whales in a pod. Will loved his pod. The pod splashed and jumped in the waves. The pod drifted from place to place.\nOne time, Will and his pod of whales ended up in a cove. The cove was filled with fish and shrimp. The fish swam in the waves. The shrimp drifted with the tide. Will and his pod of whales flicked their fins to splash the fish. The fish flicked their fins back at the whales.\nThe whales and the fish did not splash any of the shrimp. And the shrimp did not splash any of the whales or the fish. The whales and the fish had fun while the shrimp just drifted.', questions: '', draw: true }) },
       '2026-12-15': { note: 'The same story as 12/14, “Will the Whale” (UFLI Lesson 64: –ed), typed in with your wording (you asked for yesterday’s story again). He finds the words with ed (named, lived, loved, splashed, jumped, drifted, ended, filled, flicked), then draws the story like the sheet asks (“Illustrate the story here”).', set: () => ({ label: 'Lesson 64: –ed', heading: 'Will the Whale', pattern: 'ed', text: 'Once upon a time there was a whale named Will. Will lived with many whales in a pod. Will loved his pod. The pod splashed and jumped in the waves. The pod drifted from place to place.\nOne time, Will and his pod of whales ended up in a cove. The cove was filled with fish and shrimp. The fish swam in the waves. The shrimp drifted with the tide. Will and his pod of whales flicked their fins to splash the fish. The fish flicked their fins back at the whales.\nThe whales and the fish did not splash any of the shrimp. And the shrimp did not splash any of the whales or the fish. The whales and the fish had fun while the shrimp just drifted.', questions: '', draw: true }) },
+      '2026-12-16': { note: 'Same story as the school sheet “We Love Camp” (UFLI Lesson 65: –ing), typed in with your wording. He finds the words with ing (going, things, doing, fishing, boxing, ring, resting, acting, looking, spending; ring and things have the letters ing too, though they aren’t an ending), then draws the story like the sheet asks (“Illustrate the story here”).', set: () => ({ label: 'Lesson 65: –ing', heading: 'We Love Camp', pattern: 'ing', text: 'Going to camp is so much fun. We all get to spend time doing things we love. Chance is fishing at the pond. Ming and Beth are boxing in the ring. Sage is resting in the tent.\nJace and Tess are acting on the stage. Len is looking for bugs in the grass. We will be sad when camp ends. We love spending time at camp!', questions: '', draw: true }) },
     },
     own: () => ({ label: 'Long a: a_e', heading: 'The Snake at the Lake', pattern: 'a_e', text: 'Kate and Gabe went to the lake. They made up a game. Gabe had to name each shape in the sand. Kate got a cane to dig with. Then they saw a snake by the gate! “Let’s not wake it,” said Kate. The snake did not wake up. Gabe and Kate came home late. It was a fun day at the lake!', questions: 'Where did Kate and Gabe go? | the lake | the store | the lake\nWhat was by the gate? | a snake | a cake | a snake\nDid the snake wake up? | yes | no | no', draw: true }),
     fields: mode => [
@@ -191,6 +192,7 @@ const LT = {
       '2026-12-02': { note: 'Same words, chains and sentences as the school sheet “Home Practice Lesson 61” (_ge /j/), with its five review irregular words: who, by, my, one, once.', set: () => ({ lesson: 'Lesson 61', concept: '_ge /j/', words: 'age, cage, sage, rage, wage, change', heart: 'wh*|o*, b|y*, m|y*, o*|n|e*, o*|n|c|e*', chains: 'cage, wage, sage, stage\nage, page, rage, range', sentences: 'That stage is huge!\nShe wants to look at the next page.' }) },
       '2026-12-03': { note: 'The school sent “Home Practice Lesson 61” (_ge /j/) again today: same words, chains, sentences and review irregular words (who, by, my, one, once) as 12/2.', set: () => ({ lesson: 'Lesson 61', concept: '_ge /j/', words: 'age, cage, sage, rage, wage, change', heart: 'wh*|o*, b|y*, m|y*, o*|n|e*, o*|n|c|e*', chains: 'cage, wage, sage, stage\nage, page, rage, range', sentences: 'That stage is huge!\nShe wants to look at the next page.' }) },
       '2026-12-14': { note: 'Same words, word work and sentences as the school sheet “Home Practice Lesson 64” (–ed), with its new irregular words any and many (the a and the y are the heart parts). The word work adds ed: fill → filled, block → blocked, call → called, wish → wished.', set: () => ({ lesson: 'Lesson 64', concept: 'ed', words: 'yelled, pulled, fixed, picked, ended, rested', heart: 'a*|n|y*, m|a*|n|y*', chains: 'fill, filled\nblock, blocked\ncall, called\nwish, wished', sentences: 'She fixed many of the kites.\nHave they missed any of the shots?' }) },
+      '2026-12-16': { note: 'Same words, word work and sentences as the school sheet “Home Practice Lesson 65” (–ing), with its new irregular words been and into (the hearts are under ee in been, which says /i/, and o in into, which says /oo/). The word work adds ing: act → acting, help → helping, sink → sinking, stand → standing.', set: () => ({ lesson: 'Lesson 65', concept: 'ing', words: 'asking, sending, resting, fishing, thinking, singing', heart: 'b|ee*|n, i|n|t|o*', chains: 'act, acting\nhelp, helping\nsink, sinking\nstand, standing', sentences: 'Have you been camping?\nHe is lifting the box into the trunk.' }) },
     },
     own: () => ({ lesson: 'Long a: ai', concept: 'ai', words: 'rain, tail, paint, snail, wait, chain', heart: 's|ai*|d', chains: 'rain, pain, main, mail\nsail, tail, nail, snail', sentences: 'The snail is on the trail.\nWait for the rain to stop.' }),
     fields: () => [
@@ -254,6 +256,7 @@ const LT = {
       '2026-12-10': { note: 'Same letter, words and sentences as the school sheet “Lowercase m”.', set: () => ({ letter: 'm', words: 'mat, mom, mad', trace: 'Meg mops mud.', copy: 'Millie munches on muffins.' }) },
       '2026-12-14': { note: 'Same letter, names and sentences as the school sheet “Uppercase M”.', set: () => ({ letter: 'M', words: 'Mia, Mateo, Mike', trace: 'Marie makes a mask.', copy: 'Max mixes milk in a mug.' }) },
       '2026-12-15': { note: 'Same letter, words and sentences as the school sheet “Lowercase r”.', set: () => ({ letter: 'r', words: 'rat, ring, rib', trace: 'The red robot runs.', copy: 'Rob runs rocky races.' }) },
+      '2026-12-16': { note: 'Same letter and names as the school sheet “Uppercase R” (Riley, Ryan, Rhett). You sent page 1 of 2 only, so the two sentences are ours: send page 2 and they’ll be swapped for the school’s.', set: () => ({ letter: 'R', words: 'Riley, Ryan, Rhett', trace: 'Rosa rides a red bike.', copy: 'Rex runs up the road.' }) },
       '2026-12-08': { note: 'Same letter, words and sentences as the school sheet “Lowercase n”.', set: () => ({ letter: 'n', words: 'net, name, nod', trace: 'Nick needs nine nests.', copy: 'Nancy the nurse is nice.' }) }
     },
     own: () => ({ letter: 'R', words: 'Rosa, Ryan, Rudy', trace: 'Rex ran to the rug.', copy: 'Rita reads a red book.' }),
@@ -277,6 +280,7 @@ const LT = {
       '2026-12-07': { note: 'Same as the school sheet “Planets” (A): Apply Spelling List 5. Page 1: the word hunt, word for word from the sheet (he taps every word that BEGINS with ch–, sh–, th– or wh–; that includes they, the, them, then and this). Page 2: the 12 spelling cutouts dragged under ch–, sh–, th–, wh– (the sheet’s sort and glue).', set: () => ({ heading: 'Spelling List 5: Word Hunt', heads: 'ch–, sh–, th–, wh–', words: 'chop, where, ship, there, chat, when, shell, shut, chin, thin, that, what', hunt: 'Chad and Chet go to the shed. They think they hear a bird. They whip open the door. They see a chick! This shocks them! What shall they do? They make a little shack. Then they put the chick in it.', spell: false, glue: true, say: false }) },
       '2026-12-03': { note: 'Same headings and words as the school sheet “By the Light of the Moon” (B): Practice Spelling List 5. He spells each word, sorts it by the letters it starts with (ch–, sh–, th–, wh–), then says sentences with 3 of the words (the sheet’s “Say sentences” choice).', set: () => ({ heading: 'Spelling List 5', heads: 'ch–, sh–, th–, wh–', words: 'chop, where, ship, there, chat, when, shell, shut, chin, thin, that, what', spell: true, say: true }) },
       '2026-12-15': { note: 'Same headings and words as the school sheet “Women in Space” (B): Practice Spelling List 6. He spells each word, sorts it by the letters it ends with (–ch, –nch, –tch; pinch, bench, inch and lunch go under –nch, not –ch), then says sentences with 3 of the words (the sheet’s “Say sentences” choice).', set: () => ({ heading: 'Spelling List 6', heads: '–ch, –nch, –tch', words: 'much, pinch, pitch, batch, rich, bench, such, catch, watch, inch, which, lunch', spell: true, say: true }) },
+      '2026-12-16': { note: 'Same headings and words as the school sheet “Dreaming of the Stars” (A): Apply: Spelling List 6. He spells each new word, then sorts it by the letters it ends with: –ch (each, teach), –nch (punch, ranch), –tch (itch, patch).', set: () => ({ heading: 'Apply: Spelling List 6', heads: '–ch, –nch, –tch', words: 'each, itch, punch, patch, ranch, teach', spell: true, say: false }) },
       '2026-11-19': { note: 'Same headings and words as the school sheet “The Wonderful Brocade” (A): Practice Spelling List 4. He spells each word, sorts it by its ending, then says sentences with 3 of the words (the sheet’s “Say sentences” choice).', set: () => ({ heading: 'Spelling List 4', heads: '–ack, –ick, –ock, –uck', words: 'lock, luck, pack, pick, back, quack, buck, quick, dock, rock, lick, tuck', spell: true, say: true }) },
       '2026-11-12': { need: c => String(c.hunt || '').trim() ? '' : 'Paste the word hunt paragraph from the school sheet.', note: 'Same headings and words as the school sheet “The Poor Man’s Reward” (C): Apply Spelling List 3: the word hunt, then sort and glue the chart. The word hunt paragraph isn’t built in: copy it from the school PDF into the Word hunt box.', set: () => ({ heading: 'Spelling List 3: Word Hunt', heads: '–ff, –ll, –ss, –zz', words: 'miss, off, pass, pull, boss, buzz, fizz, less, small, still, stuff, tell', hunt: '', spell: false, glue: true, say: false }) },
       '2026-11-10': { note: 'Same headings and words as the school sheet “The Poor Man’s Reward” (B): Practice Spelling List 3.', set: () => ({ heading: 'Spelling List 3', heads: '–ff, –ll, –ss, –zz', words: 'miss, off, pass, pull, boss, buzz, fizz, less, small, still, stuff, tell', spell: true, say: true }) }
@@ -377,6 +381,7 @@ const LT = {
       '2026-12-01': { note: 'Same letter grid and words as the school word search “_ce /s/” (UFLI Lesson 60). Words go across, down and diagonally, and some go backward (PRICE reads up).', set: () => ({ heading: '_ce /s/ Word Search', pattern: 'ce', words: 'face, ice, nice, price, slice', grid: 'UFACEDAXIH\nHEXDVXRCSN\nBACGHQTAIR\nGWUWRNHOCS\nSLICEIZAEY\nZFWNEKIEGE\nYKDCCMDLLC\nTIIZBXORDI\nMNCRJUTLSR\nGWCBVHYJCP', any: true }) },
       '2026-12-03': { optional: true, note: 'OPTIONAL on the teacher’s list, so it shows under “📄 Optional from school” on his day (not locked, not counted). Same letter grid and words as the school word search “_ge /j/” (UFLI Lesson 61). Words go across, down and diagonally (HUGE goes up on a slant).', set: () => ({ heading: '_ge /j/', pattern: 'ge', words: 'cage, page, huge, age, stage', grid: 'QCAGENZJLJ\nFYWWRVIDAH\nMXNIQZKUPV\nXMERBEZGAE\nWRRZVGKRGD\nSTAGEWUCEJ\nNCQGPUTEVZ\nNQUKANLSBE\nYHXLBPLSYG\nAMHDRGHQLA', any: true }) },
       '2026-12-14': { optional: true, note: 'OPTIONAL (you moved it to Optional), so it shows under “📄 Optional from school” on his day (not locked, not counted). Same letter grid and words as the school word search “Ending –ed”: called, filled, pulled, rolled, yelled, hidden across → and down ↓.', set: () => ({ heading: 'Ending –ed', pattern: 'ed', words: 'called, filled, pulled, rolled, yelled', grid: 'RKKAWPJVXDGX\nONFIYJIEVTBC\nLRYELLEDALAA\nLRQAQFAZIYHL\nEOAMBDZLWYJL\nDAIEFILLEDPE\nPULLEDWXUMKD\nOTZVBBXXMHPL' }) },
+      '2026-12-16': { optional: true, note: 'OPTIONAL (on your list as optional), so it shows under “📄 Optional from school” on his day (not locked, not counted). Same letter grid and words as the school word search “Ending -ing”: falling, telling, asking, willing, calling, hidden across → and down ↓.', set: () => ({ heading: 'Ending -ing', pattern: 'ing', words: 'falling, telling, asking, willing, calling', grid: 'TLSFCALLINGW\nESXAZEUGPBXI\nLBXLRNVXZWWL\nLAGLVIOSCYNL\nIGWIKMGBMOZI\nNGBNLKQAYONN\nGRKGASKINGWG\nHVHGQFDKWMHA' }) },
     },
     own: () => { const c = { heading: 'Long a: a_e', pattern: 'a_e', words: 'cake, game, lake, name, plate, snake, gate, wave', grid: '' }; c.grid = L_makeSearch(L_list(c.words)); return c; },
     fields: () => [
@@ -670,6 +675,62 @@ const L_PLANNED = [
           'snacks: How many FEWER snacks are salty than sweet? | 2 fewer salty snacks | 3 fewer salty snacks | 8 fewer salty snacks | 2 fewer salty snacks // Sweet: 5. Salty: 3. 5 − 3 = 2 fewer.',
           'weather: How many FEWER rainy days than sunny days? | 2 fewer rainy days | 4 fewer rainy days | 8 fewer rainy days | 4 fewer rainy days // Sunny: 6. Rainy: 2. 6 − 2 = 4 fewer.',
           'drinks: How many FEWER drinks are hot than cold? | 1 fewer hot drink | 3 fewer hot drinks | 7 fewer hot drinks | 1 fewer hot drink'
+        ].join('\n')
+      } }) },
+  /* Dec 16, 2026 (~8:45 AM, Dylan's screenshots for Wed 12/16): the school quiz "2.10 Quiz: Reading Picture Graphs and Pictographs" (4 points,
+     he types each number in the box). Pets at the vet picture graph (cats 4, dogs 6, birds 3, 6 boxes a row) and an Instruments pictograph
+     (drums 3, trumpets 7, guitars 5; Key: each ✖ = 1 instrument). Cats? 4. Birds AND dogs? 9. Trumpets? 7. How many MORE trumpets than drums? 4.
+     Screenshots showed questions 1 and 3; 2 and 4 came from Dylan's list (assumed: 2 uses the Pets graph, 4 the Instruments graph, both typed).
+     fix: per school question, 2 practice questions on new graphs, then the school's question last. */
+  { key: 'pgquiz-1216', day: '2026-12-16', tool: 'chartread', quiz: true, title: '📝 Reading Picture Graphs and Pictographs Quiz', why: 'The school quiz “2.10 Reading Picture Graphs and Pictographs”, the same 4 questions (he types each number): cats at the vet (4), birds AND dogs (9), trumpets in the band (7), how many MORE trumpets than drums (4).',
+    set: () => ({ heading: 'Reading Picture Graphs and Pictographs Quiz', inst: 'Listen to each question and use the graph.',
+      schoolQ: 'How many cats are at the vet? Enter the number of cats in the box.\nHow many birds AND dogs are at the vet? Enter the number of birds AND dogs in the box.\nHow many trumpets are in the band? Enter the number of trumpets in the box.\nHow many MORE trumpets THAN drums are in the band?',
+      boards: [
+          '[pets] picture Pets cols 6',
+          '🐱 cats = 4',
+          '🐶 dogs = 6',
+          '🐤 birds = 3',
+          '[band] picture Instruments cols 7',
+          '🥁 drums = 3 ✖',
+          '🎺 trumpets = 7 ✖',
+          '🎸 guitars = 5 ✖',
+          'key ✖ = 1 instrument',
+          '[fruit] picture Fruit cols 6',
+          '🍎 apples = 5',
+          '🍌 bananas = 2',
+          '🍇 grapes = 4',
+          '[toys] picture Toys cols 7',
+          '🚗 cars = 6 ✖',
+          '🧸 bears = 2 ✖',
+          '⚽ balls = 4 ✖',
+          'key ✖ = 1 toy'
+        ].join('\n'),
+      probs: [
+          'pets: How many cats are at the vet? Enter the number of cats in the box. = 4',
+          'pets: How many birds AND dogs are at the vet? Enter the number of birds AND dogs in the box. = 9',
+          'band: How many trumpets are in the band? Enter the number of trumpets in the box. = 7',
+          'band: How many MORE trumpets THAN drums are in the band? = 4'
+        ].join('\n'),
+      fix: {
+        'How many cats are at the vet? Enter the number of cats in the box.': [
+          'fruit: How many apples are there? = 5 // Count only the apples in the apple row: 5.',
+          'fruit: How many grapes are there? = 4 // Count only the grapes in the grape row: 4. Empty boxes don’t count.',
+          'pets: How many cats are at the vet? Enter the number of cats in the box. = 4'
+        ].join('\n'),
+        'How many birds AND dogs are at the vet? Enter the number of birds AND dogs in the box.': [
+          'fruit: How many apples AND bananas are there? = 7 // AND means put them together. Apples 5 + bananas 2 = 7.',
+          'fruit: How many bananas AND grapes are there? = 6 // Bananas 2 + grapes 4 = 6.',
+          'pets: How many birds AND dogs are at the vet? Enter the number of birds AND dogs in the box. = 9'
+        ].join('\n'),
+        'How many trumpets are in the band? Enter the number of trumpets in the box.': [
+          'toys: How many cars are there? = 6 // The key says each ✖ is 1 toy. Count the ✖ in the car row: 6.',
+          'toys: How many balls are there? = 4 // Count the ✖ in the ball row: 4.',
+          'band: How many trumpets are in the band? Enter the number of trumpets in the box. = 7'
+        ].join('\n'),
+        'How many MORE trumpets THAN drums are in the band?': [
+          'toys: How many MORE cars THAN bears are there? = 4 // Cars: 6. Bears: 2. 6 − 2 = 4 more.',
+          'fruit: How many MORE apples THAN bananas are there? = 3 // Apples: 5. Bananas: 2. 5 − 2 = 3 more.',
+          'band: How many MORE trumpets THAN drums are in the band? = 4'
         ].join('\n')
       } }) },
   /* Dec 14, 2026 (~9:10 AM, Dylan's screenshots for Mon 12/14): the school quiz "2.08 Quiz: Reading Venn Diagrams" (3 points): animals that

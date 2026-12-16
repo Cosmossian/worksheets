@@ -9,6 +9,10 @@
      [books] tchart // Use the T-chart of books that Claire has.
      Animals = 📘×6                         (a T-chart column: its heading, then its pictures; ×6 repeats one)
      Cold = 🥤 iced tea, 🧃 juice          (several different pictures)
+     [pets] picture Pets cols 6 // Use the picture graph.   (Dec 16: picture graph / pictograph; cols = boxes in each row, optional)
+     🐱 cats = 4                            (a picture-graph row: its picture, then how many; the row's picture is repeated)
+     🥁 drums = 3 ✖                         (a pictograph row: the number, then the mark drawn in each box)
+     key ✖ = 1 instrument                   (the key line under a pictograph)
    Questions: the same as Read a Venn Diagram (board: question = 11 / board: q | choice | choice | answer // why / board: !say it).
    He can tap each tally mark or picture as he counts it (it turns red; Clear my taps starts over). Graded = right the first time.
    School quiz questions (schoolQ) never show the answer; a 🎯 fix-it uses the "fix" map (practice, then the school question last). */
@@ -17,11 +21,16 @@ const CR_COL = ['#3B82F6', '#EF4444', '#16A34A', '#F59E0B'];
 function CR_parseBoards(s) {
   const B = {}; let cur = null;
   L_lines(s).forEach(l => {
-    const h = l.match(/^\[([^\]]+)\]\s*(tally|tchart|t-chart)?\s*(.*)$/i);
-    if (h) { let t = h[3] || '', cap = ''; const w = t.indexOf('//'); if (w >= 0) { cap = t.slice(w + 2).trim(); t = t.slice(0, w).trim(); }
-      cur = { name: h[1].trim().toLowerCase(), kind: /^tally$/i.test(h[2] || '') ? 'tally' : 'tchart', title: t.trim(), cap, rows: [] }; B[cur.name] = cur; return; }
-    if (!cur) return; const i = l.indexOf('='); if (i < 0) return;
+    const h = l.match(/^\[([^\]]+)\]\s*(tally|tchart|t-chart|picture|pictograph)?\s*(.*)$/i);
+    if (h) { let t = h[3] || '', cap = '', cols = 0; const w = t.indexOf('//'); if (w >= 0) { cap = t.slice(w + 2).trim(); t = t.slice(0, w).trim(); }
+      const cm = t.match(/\s*\bcols\s+(\d+)\s*$/i); if (cm) { cols = Math.min(14, +cm[1]); t = t.slice(0, cm.index); }
+      const k = (h[2] || '').toLowerCase();
+      cur = { name: h[1].trim().toLowerCase(), kind: k === 'tally' ? 'tally' : /^pic/.test(k) ? 'picture' : 'tchart', title: t.trim(), cap, cols, rows: [] }; B[cur.name] = cur; return; }
+    if (!cur) return;
+    if (cur.kind === 'picture' && /^key\b/i.test(l)) { const m = l.replace(/^key\s*:?\s*/i, '').split('='); cur.key = { mk: (m[0] || '').trim(), says: (m[1] || '').trim() }; return; }
+    const i = l.indexOf('='); if (i < 0) return;
     const left = l.slice(0, i).trim(), right = l.slice(i + 1).trim();
+    if (cur.kind === 'picture') { const n = Math.min(14, parseInt(right, 10) || 0), it = VR_item(left)[0], mk = right.replace(/^\s*\d+\s*/, '').trim(); cur.rows.push({ em: it.em, label: it.label, n, mk: mk || it.em || '●' }); return; }
     if (cur.kind === 'tally') { const n = Math.min(30, parseInt(right, 10) || 0); const it = VR_item(left)[0]; cur.rows.push({ em: it.em, label: it.label, n }); }
     else cur.rows.push({ head: left, items: [].concat(...L_list(right).map(VR_item)).slice(0, 12) });
   });
@@ -44,6 +53,25 @@ function CR_tally(n, x0, yMid, start, tap) {
 function CR_svg(b, opts = {}) {
   if (!b) return '';
   const tap = opts.tap, ink = '#1F2937';
+  if (b.kind === 'picture') {
+    const nc = Math.max(b.cols || 0, ...b.rows.map(r => r.n), 3), CW = 64, LW = 92, RH = 74, TH = b.title ? 54 : 0, W = LW + nc * CW + 4, KH = b.key ? 46 : 0, H = TH + b.rows.length * RH + 4 + KH;
+    let g = '', k = 0;
+    if (b.title) g += `<rect x="2" y="2" width="${W - 4}" height="${TH}" fill="${opts.print ? '#fff' : '#DCFCE7'}" stroke="${ink}" stroke-width="2.5"/><text x="${W / 2}" y="${TH / 2 + 11}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="28" fill="${ink}">${L_esc(b.title)}</text>`;
+    b.rows.forEach((r, i) => {
+      const y = 2 + TH + i * RH, ym = y + RH / 2;
+      g += `<rect x="2" y="${y}" width="${LW}" height="${RH}" fill="${opts.print ? '#fff' : '#F0FDF4'}" stroke="${ink}" stroke-width="2.5"/>`;
+      g += `<text x="${2 + LW / 2}" y="${ym + (r.em && r.label ? 2 : r.em ? 14 : 6)}" text-anchor="middle" font-size="${r.em ? 38 : 16}" ${r.em ? '' : 'font-family="Andika, sans-serif" font-weight="700" fill="#1F2937"'}>${L_esc(r.em || r.label)}</text>${r.em && r.label ? `<text x="${2 + LW / 2}" y="${ym + 28}" text-anchor="middle" font-family="Andika, sans-serif" font-weight="700" font-size="12" fill="#475569">${L_esc(r.label)}</text>` : ''}`;
+      for (let c = 0; c < nc; c++) {
+        const x = 2 + LW + c * CW, cx = x + CW / 2;
+        g += `<rect x="${x}" y="${y}" width="${CW}" height="${RH}" fill="#fff" stroke="${ink}" stroke-width="2"/>`;
+        if (c < r.n) { const xm = /^[✖✕×x❌]$/i.test(r.mk); g += `<g class="vr-it" data-i="${k++}"${tap ? ' style="cursor:pointer"' : ''}><circle class="vr-ring" cx="${cx}" cy="${ym}" r="28" fill="${tap ? 'rgba(0,0,0,0)' : 'none'}" stroke="none"/>${xm ? `<path d="M${cx - 17} ${ym - 17}L${cx + 17} ${ym + 17}M${cx + 17} ${ym - 17}L${cx - 17} ${ym + 17}" stroke="#1E3A8A" stroke-width="8" stroke-linecap="round"/>` : `<text x="${cx}" y="${ym + 13}" text-anchor="middle" font-size="36">${L_esc(r.mk)}</text>`}</g>`; }
+      }
+    });
+    if (b.key) { const ky = TH + b.rows.length * RH + 4 + KH / 2, xm = /^[✖✕×x❌]$/i.test(b.key.mk), kx = W - 250;
+      g += `<text x="${kx}" y="${ky + 8}" text-anchor="end" font-family="Andika, sans-serif" font-weight="700" font-size="22" fill="${opts.print ? ink : '#1F2937'}">Key: Each</text>${xm ? `<path d="M${kx + 8} ${ky - 13}L${kx + 34} ${ky + 13}M${kx + 34} ${ky - 13}L${kx + 8} ${ky + 13}" stroke="#1E3A8A" stroke-width="7" stroke-linecap="round"/>` : `<text x="${kx + 21}" y="${ky + 10}" text-anchor="middle" font-size="28">${L_esc(b.key.mk)}</text>`}<text x="${kx + 44}" y="${ky + 8}" font-family="Andika, sans-serif" font-weight="700" font-size="22" fill="#1F2937">= ${L_esc(b.key.says)}</text>`;
+      g = `<rect x="2" y="${TH + b.rows.length * RH + 2}" width="${W - 4}" height="${KH}" fill="#fff"/>` + g; }
+    return `<svg class="cr-svg" viewBox="0 0 ${W} ${H}" style="width:${Math.min(opts.w || 560, W)}px;max-width:94vw;height:auto;display:block;margin:0 auto" role="img" aria-label="Picture graph${b.title ? ': ' + L_esc(b.title) : ''}">${g}</svg>`;
+  }
   if (b.kind === 'tally') {
     const maxN = Math.max(5, ...b.rows.map(r => r.n)), tw = Math.ceil(maxN / 5) * 66 + 20, W = 130 + tw, RH = 86, TH = b.title ? 58 : 0, H = TH + b.rows.length * RH + 4;
     let g = '', k = 0;
@@ -75,7 +103,7 @@ function CR_svg(b, opts = {}) {
 Object.assign(LT, {
   chartread: {
     name: 'Read a Chart', cls: 'math',
-    help: 'Answer questions about a tally chart or a T-chart: how many in all, which has the most, how many more or fewer. A tally with a line across is 5. On screen he can tap each tally mark or picture as he counts it, then types the number or taps the answer. Make-up-your-own questions are said out loud (recorded).',
+    help: 'Answer questions about a tally chart, a T-chart or a picture graph / pictograph: how many in all, which has the most, how many more or fewer. A tally with a line across is 5. On screen he can tap each tally mark or picture as he counts it, then types the number or taps the answer. Make-up-your-own questions are said out loud (recorded).',
     schools: {
       '2026-12-15': { note: 'Same two charts and 7 questions as the school sheet “Data Questions (B): Read Charts”. Page 1: the tally chart of berries Natalie picks (5 strawberries, 6 blueberries): 11 berries in all, she picks the most blueberries, 1 fewer strawberry than blueberries. Page 2: the T-chart of Claire’s books (6 animals, 2 plants, 5 people): 5 books about people, 3 more about people than plants. Questions 4 and 7 (make up your own question) are said out loud and recorded for you. The pictures are emoji, not the sheet’s drawings.', set: () => ({ heading: 'Read Charts', inst: 'Use the chart to answer each question.',
         boards: [
@@ -95,13 +123,24 @@ Object.assign(LT, {
           'books: How many books about people does Claire have? = 5 // Count the books under People: 5.',
           'books: How many more books about people than plants does Claire have? = 3 // People: 5 books. Plants: 2 books. 5 − 2 = 3 more.',
           'books: !Make up your own question about this T-chart. Say it aloud.'
+        ].join('\n') }) },
+      '2026-12-16': { note: 'Same picture graph and 3 questions as the school sheet “Data Questions (C): Read Picture Graphs and Pictographs”: the Plants graph (7 flowers, 2 trees, 10 boxes in a row). 9 plants in all; 5 more flowers than trees. Question 3 (make up your own question) is said out loud and recorded for you. The pictures are emoji, not the sheet’s drawings.', set: () => ({ heading: 'Read Picture Graphs and Pictographs', inst: 'Use the picture graph to answer each question.',
+        boards: [
+          '[plants] picture Plants cols 10 // Use the picture graph of plants in a garden.',
+          '🌸 flowers = 7',
+          '🌳 trees = 2'
+        ].join('\n'),
+        probs: [
+          'plants: How many plants are in the garden? = 9 // Count all the pictures: 7 flowers + 2 trees = 9 plants.',
+          'plants: How many more flowers than trees are in the garden? = 5 // Flowers: 7. Trees: 2. 7 − 2 = 5 more.',
+          'plants: !Make up your own question about this picture graph. Say it aloud.'
         ].join('\n') }) }
     },
     own: () => ({ heading: 'Read a Chart', inst: 'Use the chart to answer each question.', boards: '[pets] tally Pets // This tally chart shows the pets in a class.\n🐶 dogs = 4\n🐱 cats = 7\n🐟 fish = 2', probs: 'pets: How many cats are there? = 7\npets: Which pet is there the most of? | 🐶 dogs | 🐱 cats | 🐟 fish | 🐱 cats\npets: How many more dogs than fish are there? = 2\npets: !Make up your own question about this tally chart. Say it out loud.' }),
     fields: () => [
       { k: 'heading', label: 'Title', type: 'text', help: 'Put “Quiz” in the title to make it a quiz on his day (after the worksheets).' },
       { k: 'inst', label: 'What to do', type: 'text' },
-      { k: 'boards', label: 'Charts', type: 'area', rows: 8, help: 'Tally chart: a line [name] tally Title // what it shows, then one row per line: 🍓 strawberries = 5. T-chart: [name] tchart // what it shows, then one column per line: Animals = 📘×6 or Cold = 🥤 iced tea, 🧃 juice.' },
+      { k: 'boards', label: 'Charts', type: 'area', rows: 8, help: 'Tally chart: a line [name] tally Title // what it shows, then one row per line: 🍓 strawberries = 5. T-chart: [name] tchart // what it shows, then one column per line: Animals = 📘×6 or Cold = 🥤 iced tea, 🧃 juice. Picture graph: [name] picture Pets cols 6 // what it shows, then rows like 🐱 cats = 4; pictograph rows like 🥁 drums = 3 ✖ and a line key ✖ = 1 instrument.' },
       { k: 'probs', label: 'Questions', type: 'area', rows: 7, help: 'One per line, starting with the chart’s name. pets: How many cats? = 7 (types the number). pets: Which? | choice | choice | answer (taps one). pets: !Make up your own question. (says it, recorded). Add // and why (said after a wrong answer).' }
     ],
     acts: () => [],
@@ -116,7 +155,7 @@ L_CLASS_OF.chartread = 'math';
 LT.chartread.print = (d, exact) => {
   const groups = []; d.probs.forEach((p, i) => { const g = groups.at(-1); if (g && g.board === p.board) g.qs.push([i, p]); else groups.push({ board: p.board, qs: [[i, p]] }); });
   return L_sheetOf(nameDate() + title(d.heading, d.inst || 'Use the chart.', star('#3B82F6'), star('#EF4444'))
-    + groups.map(g => { const b = d.boards[g.board]; return `${b && b.cap ? `<div style="padding:2px 24px;font:700 19px Andika,sans-serif;color:#2563EB">${L_esc(b.cap)}</div>` : ''}<div style="padding:4px 20px">${CR_svg(b, { w: 330, print: true })}</div><div style="display:flex;flex-direction:column;gap:14px;padding:6px 24px 12px">${g.qs.map(([i, p]) => `<div style="font:600 20px Andika,sans-serif"><b style="color:#2563EB">${i + 1}.</b> ${L_esc(p.q)} ${p.kind === 'num' ? '<span style="display:inline-block;width:70px;border-bottom:2px solid #2563EB"></span>' : p.kind === 'pick' ? `<div style="margin:6px 0 0 26px;display:flex;gap:28px">${p.choices.map(c => `<span>○ ${L_esc(c)}</span>`).join('')}</div>` : ''}</div>`).join('')}</div>`; }).join(''), exact, { gap: 10 });
+    + groups.map(g => { const b = d.boards[g.board]; return `${b && b.cap ? `<div style="padding:2px 24px;font:700 19px Andika,sans-serif;color:#2563EB">${L_esc(b.cap)}</div>` : ''}<div style="padding:4px 20px">${CR_svg(b, { print: true, w: b && b.kind === 'picture' ? 520 : 330 })}</div><div style="display:flex;flex-direction:column;gap:14px;padding:6px 24px 12px">${g.qs.map(([i, p]) => `<div style="font:600 20px Andika,sans-serif"><b style="color:#2563EB">${i + 1}.</b> ${L_esc(p.q)} ${p.kind === 'num' ? '<span style="display:inline-block;width:70px;border-bottom:2px solid #2563EB"></span>' : p.kind === 'pick' ? `<div style="margin:6px 0 0 26px;display:flex;gap:28px">${p.choices.map(c => `<span>○ ${L_esc(c)}</span>`).join('')}</div>` : ''}</div>`).join('')}</div>`; }).join(''), exact, { gap: 10 });
 };
 
 LT.chartread.run = () => {
@@ -125,14 +164,14 @@ LT.chartread.run = () => {
   const NR = () => SD.fixOf ? L_FIXMISS : L_NOREVEAL;
   const doOne = async (x, i, n) => {
     window.L_CUR_I = i;
-    const b = d.boards[x.board], sch = x.kind !== 'say' && isSchool(x.q), tally = b && b.kind === 'tally';
-    app.innerHTML = L_exactTag() + head(L_esc(x.q)) + L_count(i, n, 'Question') + (b && b.cap ? `<div class="cr-cap">${L_esc(b.cap)}</div>` : '') + `<div id="crD">${CR_svg(b, { tap: true, w: tally ? 430 : 420 })}</div>`
-      + `<div class="row" style="justify-content:center;gap:10px"><button class="btn" id="hearQ">${SPK}Hear the question</button>${x.kind !== 'say' ? '<button class="btn" id="crClear">↺ Clear my taps</button>' : ''}</div><div class="message" id="msg">${x.kind === 'say' ? '' : tally ? 'Tap each tally mark as you count it. A line across is 5!' : 'Tap each picture as you count it.'}</div><div id="lsSay"></div><div id="io"></div>`;
+    const b = d.boards[x.board], sch = x.kind !== 'say' && isSchool(x.q), tally = b && b.kind === 'tally', picg = b && b.kind === 'picture';
+    app.innerHTML = L_exactTag() + head(L_esc(x.q)) + L_count(i, n, 'Question') + (b && b.cap ? `<div class="cr-cap">${L_esc(b.cap)}</div>` : '') + `<div id="crD">${CR_svg(b, { tap: true, w: tally ? 430 : picg ? 600 : 420 })}</div>`
+      + `<div class="row" style="justify-content:center;gap:10px"><button class="btn" id="hearQ">${SPK}Hear the question</button>${x.kind !== 'say' ? '<button class="btn" id="crClear">↺ Clear my taps</button>' : ''}</div><div class="message" id="msg">${x.kind === 'say' ? '' : tally ? 'Tap each tally mark as you count it. A line across is 5!' : picg && b.key ? 'Tap each mark as you count it. Each one is 1!' : 'Tap each picture as you count it.'}</div><div id="lsSay"></div><div id="io"></div>`;
     const sq = () => say((b && b.cap && i === d.probs.findIndex(p => p.board === x.board) ? b.cap + ' ' : '') + x.q + (x.kind === 'pick' ? ' ' + x.choices.map(c => c.replace(/^[^A-Za-z0-9]+/, '')).join(', or ') : ''), 0.9); $('hearQ').onclick = sq; sq();
     let taps = 0;
     $('crD').onclick = e => { const g = e.target.closest('.cr-it, .vr-it'); if (!g || x.kind === 'say') return; g.classList.toggle('on'); taps++; };
     if ($('crClear')) $('crClear').onclick = () => app.querySelectorAll('#crD .on').forEach(g => g.classList.remove('on'));
-    const pic = CR_svg(b, { w: 280 });
+    const pic = CR_svg(b, { w: picg ? 340 : 280 });
     if (x.kind === 'say') {
       await L_mic(); setMsg('Make up a question about the chart. Say it out loud! 🗣️');
       const r = await L_read({ minMs: 2000, label: 'I said my question 🗣️', nudge: 'I’m listening… say your question!' }); stopMic();
