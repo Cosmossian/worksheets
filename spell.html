@@ -608,6 +608,7 @@ body.v2 #kidhome > :not(#kidV2):not(.kid-hold) { display: none !important; }
 <script src="study-ui.js?v=25"></script>
 <script src="v2.js?v=12"></script>
 <script src="music.js?v=1"></script>
+<script src="bbplan.js?v=1"></script>
 <script src="brainbreak.js?v=9"></script>
 <script>try { if (localStorage.getItem('study-role') === 'kid') document.body.classList.add('kid'); } catch (e) { }   /* his login: no links out of the Study in the top bar */</script>
 <header class="app-header">
@@ -4298,9 +4299,9 @@ function renderKidHome() {
   // the locks, the automatic Friday / Money / Clock / Extra help items and what counts as done are exactly v1's.
   window.__kidDay = { sheets, words, fin, wordsDone, wordsTodo, total, nDone, href, href2, doneFor, doneLine, stageOf, chores: ch, opt, fun: [...bookI.map(a => ({ ...a, book: true, small: bookSmall(a) })), ...optI.map(a => ({ ...a, title: '📄 Optional: ' + a.title })), ...funI], reading: rd, rdLine };
   if (window.STUDY_V2) renderKidHomeV2(); else $('kidV2').hidden = true;
-  // Dec 3, 2026: 🧠 Brain Break between subjects (brainbreak.js). His path in order: each worksheet subject (ELA, Math, Phonics…), then
-  // Extra help, Quiz, Test, sight words, Mastered Words Test, Money and time. When one is all done and more is still to come, a 1½-minute
-  // break plays once before the next one opens. The order doesn't change. Not in Test day / Try it.
+  // Dec 3, 2026: 🧠 Brain Break (brainbreak.js). His path in order: each worksheet subject (ELA, Math, Phonics…), then Extra help, Quiz,
+  // Test, sight words, Mastered Words Test, Money and time. Since Dec 16 the breaks are spaced by item count (bbplan.js), not one per
+  // subject. The order doesn't change. Not in Test day / Try it.
   try {
     const segs = [];
     STAGES.forEach(st => {
@@ -4313,7 +4314,15 @@ function renderKidHome() {
       } else segs.push({ key: st.k, name: st.short, icon: st.title.split(' ')[0], items: all, done: all.every(a => doneFor(a)) });
     });
     window.__kidSegs = segs;
-    brainBreakCheck(segs, sheets.some(a => /moon/i.test(a.title || '')));
+    // Dec 16, 2026 (bbplan.js): breaks go by how many items he has today, not after every subject. Counted items in path order;
+    // the ✍️ Stay on the Lines warm-up and Gym Time aren't counted (Gym Time takes the place of the break nearest to it).
+    const flat = []; let gymAt = -1, gymT = 0;
+    segs.forEach(sg => sg.items.forEach(a => {
+      if (a.tool === 'gym') { if (gymAt < 0) gymAt = flat.length; const d = doneFor(a); if (d && d.t) gymT = Math.max(gymT, +d.t || 0); return; }
+      if (a.tool === 'lines') return;
+      flat.push({ seg: sg.key, sg, a, id: a.id || sg.key, done: sg.key === 'words' ? !!sg.done : !!doneFor(a) });
+    }));
+    brainBreakCheck(flat, gymAt, gymT, sheets.some(a => /moon/i.test(a.title || '')));
   } catch (e) { console.warn('brain break', e); }
 }
 /* Dec 8, 2026: once per iPad, look at his last saved brain break, so one he skipped before the no-skip rule came in still counts */
@@ -4326,25 +4335,33 @@ function brainBreakSeed() {
     localStorage.setItem('study-bb-seeded', '1');
   }, () => { bbSeeding = false; });
 }
-function brainBreakCheck(segs, moon) {
+function brainBreakCheck(flat, gymAt, gymT, moon) {
   try { if (cloud.role === 'kid' && !TESTDAY()) brainBreakSeed(); } catch (e) { }
-  if (typeof studyBrainBreak !== 'function' || cloud.role !== 'kid' || TESTDAY() || window.__kidClosed || document.getElementById('bbWrap') || document.getElementById('v2Break') || $('kidhome').hidden) return;
-  const day = ymd(Date.now()), at = segs.findIndex(sg => !sg.done);
-  if (at <= 0) return;   // nothing finished yet, or everything is done
-  const prev = segs[at - 1], next = segs[at];
-  if (prev.key === 'work:pe' || next.key === 'work:pe') return;   // Dec 4: Gym Time is already moving
-  let rec = store('study-bb'); if (!rec || rec.day !== day) rec = { day, shown: [], n: 0 };
-  if (rec.shown.includes(prev.key)) return;
-  rec.shown = [...new Set([...rec.shown, ...segs.filter(sg => sg.done).map(sg => sg.key)])]; const n = rec.n || 0; rec.n = n + 1; store('study-bb', rec);
-  const t = Date.now(), id = 'bb' + t.toString(36);
+  if (typeof studyBrainBreak !== 'function' || typeof bbPlan !== 'function' || cloud.role !== 'kid' || TESTDAY() || window.__kidClosed || document.getElementById('bbWrap') || document.getElementById('v2Break') || $('kidhome').hidden) return;
+  const day = ymd(Date.now()), n = flat.length, d = flat.filter(x => x.done).length;
+  if (!d || d >= n) return;   // nothing finished yet, or everything is done
+  const plan = bbPlan(flat, gymAt);
+  let rec = store('study-bb'); if (!rec || rec.day !== day || !rec.played) rec = { day, played: [], seen: [], n: 0, lastT: 0 };
+  const due = plan.filter(p => p <= d && !rec.played.includes(p)); if (!due.length) return;
+  const next = flat.find(x => !x.done), nowT = Date.now(), gap = BB_PLAN.gapMin * 60000;
+  if (next.sg.key === 'work:pe') { rec.played = [...rec.played, ...due]; store('study-bb', rec); return; }   // Gym Time is next: that's the break
+  // too soon after the last break or Gym Time: wait, it plays after a later item
+  if ((rec.lastT && nowT - rec.lastT < gap) || (gymT && nowT - gymT < gap)) return;
+  const fin = flat.filter(x => x.done && !rec.seen.includes(x.id)), segsDone = [...new Map(fin.map(x => [x.sg.key, x.sg])).values()];
+  const nm = segsDone.map(sg => sg.name), doneName = nm.length ? (nm.length > 1 ? nm.slice(0, -1).join(', ') + ' and ' + nm[nm.length - 1] : nm[0]) : 'your work';
+  const prev = { name: doneName, icon: (segsDone[segsDone.length - 1] || {}).icon || '⭐', items: fin.map(x => x.a) };
+  const num = plan.indexOf(Math.max(...due)) + 1, of = plan.length;
+  const bn = rec.n || 0;
+  rec.played = [...rec.played, ...due]; rec.seen = [...new Set([...rec.seen, ...flat.filter(x => x.done).map(x => x.id)])]; rec.n = bn + 1; rec.lastT = nowT; store('study-bb', rec);
+  const t = nowT, id = 'bb' + t.toString(36);
   if (canTalk) speechSynthesis.cancel();
   /* Dec 8, 2026 (Dylan: "He's skipping his brain breaks… if he skips one he can't skip the next one"): study-bb-skipped (kept across days)
      is set when he skips a break; the next break then has no Skip button, and a break he finishes clears it. Leaving a no-skip break
      early (closing the page) doesn't clear it, so the one after is no-skip too. */
   const noSkip = !!store('study-bb-skipped');
-  studyBrainBreak({ done: prev, next: { name: next.name, icon: next.icon }, moon, n, noSkip, onEnd: r => {
+  studyBrainBreak({ done: prev, next: { name: next.sg.name, icon: next.sg.icon }, moon, n: bn, noSkip, onEnd: r => {
     if (r.how === 'skipped') store('study-bb-skipped', { t: Date.now() }); else localStorage.removeItem('study-bb-skipped');
-    const data = { id, t, what: 'brainbreak', label: `Brain break after ${prev.name}`, title: `After ${prev.name} → ${next.name}`, secs: r.secs, skipped: r.how === 'skipped', ...(noSkip ? { noSkip: true } : {}), ...(r.game ? { game: r.game, gameNote: r.gameNote || '' } : {}) };
+    const data = { id, t, what: 'brainbreak', label: `Brain break after ${prev.name}`, title: `After ${prev.name} → ${next.sg.name} · break ${num} of ${of} (after ${d} of ${n} items)`, secs: r.secs, skipped: r.how === 'skipped', plan, ...(noSkip ? { noSkip: true } : {}), ...(r.game ? { game: r.game, gameNote: r.gameNote || '' } : {}) };
     try { if (cloud.sb && cloud.user) cloud.sb.from('study_log').upsert({ key: 'help:' + id, kind: 'help', t: new Date(t).toISOString(), data }).then(() => 0, () => 0); } catch (e) { }
     renderKidHome();
   } });
