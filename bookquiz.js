@@ -72,6 +72,13 @@ const BOOK_QUIZZES = [
     'Who helps Little Volcano stay calm? | the bird | Big Volcano | a fish | Big Volcano // Big Volcano is there to help and gives Little Volcano tips to stay calm.',
     'What is one way Big Volcano says to calm down? | yell really loud | run away | take deep breaths | take deep breaths // Big Volcano says to take deep breaths. Counting and thinking happy thoughts help too!',
     'What happens when Little Volcano forgets to stay calm? | Little Volcano blows their top | Little Volcano falls asleep | Little Volcano flies away | Little Volcano blows their top // Little Volcano gets so mad they blow their top! Big Volcano says sometimes it happens.'
+  ] },
+  { key: 'frog-meets-dog', title: 'Frog Meets Dog', also: ['Frog Meet Dog', 'Frogs Meet Dog', 'Dog Meets Frog'], day: '2026-12-16', pass: 4, questions: [
+    'How many frogs are in this story? | one | two | three | three // There are three frogs, and every one of them is named Frog!',
+    'What does Dog want to do with the frogs? | eat | play | sleep | play // Dog wants to play with Frog, Frog, and Frog.',
+    'The frogs hop. What does Dog do? | Dog flops | Dog flies | Dog swims | Dog flops // The frogs hop, but Dog just flops!',
+    'Who comes along and scares the frogs? | a cat | a fish | a bear | a bear // A big, hungry bear comes along, and the frogs are scared.',
+    'How does Dog help the frogs? | Dog throws a bee nest at Bear | Dog hides in the pond | Dog runs home | Dog throws a bee nest at Bear // Dog throws the buzzing nest at Bear. Ow! Ow! Ow! Bear runs off, and Dog saves the frogs.'
   ] }
 ];const BQ_norm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
 /* Dec 9, 2026 (Dylan: no Frankenkitty quiz on his day): the title he types on Reading Stars may have a space or a typo in it
