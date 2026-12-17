@@ -28,6 +28,13 @@ Object.assign(LT, {
           '⚠️ | Then something went wrong. The Eagle was heading straight for some rocks.',
           '⛽ | Neil took charge. He steered the ship away from the rocks. But, he had to hurry. The Eagle was running out of fuel.',
           '🌕 | He found a safe spot to land just in time. The Eagle was on the moon.'
+        ].join('\n') }) },
+      '2026-12-17': { note: 'Same four fact boxes as the school sheet “Dreaming of the Stars” (B): Make Connections, word for word, in the order they happened on Neil deGrasse Tyson’s time line (1958, 1980, 1991, 2001). On screen he taps them in order instead of cutting and gluing. The pictures are emoji; the sheet’s boxes have no pictures.', set: () => ({ heading: 'Make Connections: Dreaming of the Stars', inst: 'Create a time line of Neil deGrasse Tyson’s life. Put the facts in the order they happened.',
+        items: [
+          '👶 | 1958 Neil is born in New York City.',
+          '🎓 | 1980 Neil graduates from Harvard University.',
+          '🔭 | 1991 Neil studies astrophysics and graduates from Columbia University.',
+          '🚀 | 2001 President Bush asks Neil to research space exploration.'
         ].join('\n') }) }
     },
     own: () => ({ heading: 'Put in Order: Planting a Seed', inst: 'Put the pictures in the order that they happen.', items: '🕳️ | Dig a hole in the dirt.\n🌰 | Put the seed in the hole.\n💧 | Water the seed.\n🌱 | A little plant grows!' }),

@@ -219,6 +219,7 @@ const LT = {
       '2026-11-30': { note: 'Same word and the same row of words as the school sheet for “what” (wh and t are regular, a is the heart part).', set: () => ({ word: 'what', parts: 'wh|a*|t', row: 'is and what see what was is are what I from what me' }) },
       '2026-12-02': { note: 'Same word and the same row of words as the school sheet for “your” (y is regular, our is the heart part).', set: () => ({ word: 'your', parts: 'y|our*', row: 'your are to your look I your you and said your are a' }) },
       '2026-12-15': { note: 'Same word and the same row of words as the school sheet for “once” (3 boxes: o | n | ce; the hearts are over o and ce, which don’t sound like they look: o says /w/ + /u/, ce says /s/).', set: () => ({ word: 'once', parts: 'o*|n|ce*', row: 'Could look once one who want who once I said by once', tip: 'In once, the o says /wu/ and the ce says /s/. Only the n says what it looks like.' }) },
+      '2026-12-17': { note: 'Same word and the same row of words as the school sheet for “two” (3 boxes like the sheet: t | w | o; the hearts are over w and o: the w is silent and the o says /oo/. Only the t says what it looks like). The row also has too, which sounds the same but is a different word.', set: () => ({ word: 'two', parts: 't|w*|o*', row: 'by see two is two by the I two by two too two was', tip: 'In two, the w is silent and the o says /oo/. Only the t says what it looks like.' }) },
     },
     own: () => ({ word: 'said', parts: 's|ai*|d', row: L_heartRow('said') }),
     fields: () => [
@@ -257,6 +258,7 @@ const LT = {
       '2026-12-14': { note: 'Same letter, names and sentences as the school sheet “Uppercase M”.', set: () => ({ letter: 'M', words: 'Mia, Mateo, Mike', trace: 'Marie makes a mask.', copy: 'Max mixes milk in a mug.' }) },
       '2026-12-15': { note: 'Same letter, words and sentences as the school sheet “Lowercase r”.', set: () => ({ letter: 'r', words: 'rat, ring, rib', trace: 'The red robot runs.', copy: 'Rob runs rocky races.' }) },
       '2026-12-16': { note: 'Same letter and names as the school sheet “Uppercase R” (Riley, Ryan, Rhett). You sent page 1 of 2 only, so the two sentences are ours: send page 2 and they’ll be swapped for the school’s.', set: () => ({ letter: 'R', words: 'Riley, Ryan, Rhett', trace: 'Rosa rides a red bike.', copy: 'Rex runs up the road.' }) },
+      '2026-12-17': { note: 'Same letter, words and sentences as the school sheet “Lowercase w”.', set: () => ({ letter: 'w', words: 'went, will, with', trace: 'The web was wet.', copy: 'The white wolf woke.' }) },
       '2026-12-08': { note: 'Same letter, words and sentences as the school sheet “Lowercase n”.', set: () => ({ letter: 'n', words: 'net, name, nod', trace: 'Nick needs nine nests.', copy: 'Nancy the nurse is nice.' }) }
     },
     own: () => ({ letter: 'R', words: 'Rosa, Ryan, Rudy', trace: 'Rex ran to the rug.', copy: 'Rita reads a red book.' }),
@@ -731,6 +733,49 @@ const L_PLANNED = [
           'toys: How many MORE cars THAN bears are there? = 4 // Cars: 6. Bears: 2. 6 − 2 = 4 more.',
           'fruit: How many MORE apples THAN bananas are there? = 3 // Apples: 5. Bananas: 2. 5 − 2 = 3 more.',
           'band: How many MORE trumpets THAN drums are in the band? = 4'
+        ].join('\n')
+      } }) },
+  /* Dec 17, 2026 (~8:20 AM, Dylan's screenshot + list for Thu 12/17): the school quiz "2.11 Quiz: Reading Bar Graphs" (3 points). One bar
+     graph, no title seen: muffins 9, pies 5, cakes 7 (scale 0–10). Muffins? 9. How many FEWER pies than cake? 2. Muffins AND cakes? 16.
+     Screenshot showed question 3 (he types the number in the box); 1 and 2 came from Dylan's list (assumed typed too, like 1 and 3).
+     fix: per school question, 2 practice questions on new bar graphs, then the school's question last. */
+  { key: 'bgquiz-1217', day: '2026-12-17', tool: 'chartread', quiz: true, title: '📝 Reading Bar Graphs Quiz', why: 'The school quiz “2.11 Reading Bar Graphs”, the same 3 questions about the muffins, pies and cakes graph (he types each number): muffins sold (9), how many FEWER pies than cake (2), muffins AND cakes (16).',
+    set: () => ({ heading: 'Reading Bar Graphs Quiz', inst: 'Listen to each question and use the bar graph.',
+      schoolQ: 'How many muffins are sold? Enter the number of muffins in the box.\nHow many FEWER pies than cake are sold?\nHow many muffins AND cakes are sold? Enter the number of muffins AND cakes in the box',
+      boards: [
+          '[bakery] bar max 10 // Use the bar graph of muffins, pies, and cakes that are sold.',
+          '🧁 muffins = 9 #7FCBC4',
+          '🥧 pies = 5 #B4A0D6',
+          '🎂 cakes = 7 #EBA0BC',
+          '[pets] bar Pets at the Park max 10',
+          '🐶 dogs = 8 #FDE68A',
+          '🐱 cats = 3 #FBCFE8',
+          '🐰 rabbits = 5 #BAE6FD',
+          '[fruit] bar Fruit We Picked max 10',
+          '🍎 apples = 4 #FCA5A5',
+          '🍌 bananas = 10 #FDE68A',
+          '🍇 grapes = 6 #DDD6FE'
+        ].join('\n'),
+      probs: [
+          'bakery: How many muffins are sold? Enter the number of muffins in the box. = 9',
+          'bakery: How many FEWER pies than cake are sold? = 2',
+          'bakery: How many muffins AND cakes are sold? Enter the number of muffins AND cakes in the box = 16'
+        ].join('\n'),
+      fix: {
+        'How many muffins are sold? Enter the number of muffins in the box.': [
+          'pets: How many dogs are at the park? = 8 // Find the top of the dog bar. Look straight across to the number: 8.',
+          'fruit: How many grapes did we pick? = 6 // The top of the grape bar lines up with 6. You can also count the boxes: 6.',
+          'bakery: How many muffins are sold? Enter the number of muffins in the box. = 9'
+        ].join('\n'),
+        'How many FEWER pies than cake are sold?': [
+          'pets: How many FEWER cats than dogs are at the park? = 5 // Dogs: 8. Cats: 3. Fewer means take away: 8 − 3 = 5.',
+          'fruit: How many FEWER apples than grapes did we pick? = 2 // Grapes: 6. Apples: 4. 6 − 4 = 2 fewer.',
+          'bakery: How many FEWER pies than cake are sold? = 2'
+        ].join('\n'),
+        'How many muffins AND cakes are sold? Enter the number of muffins AND cakes in the box': [
+          'pets: How many dogs AND rabbits are at the park? = 13 // AND means put them together. Dogs 8 + rabbits 5 = 13.',
+          'fruit: How many apples AND bananas did we pick? = 14 // Apples 4 + bananas 10 = 14.',
+          'bakery: How many muffins AND cakes are sold? Enter the number of muffins AND cakes in the box = 16'
         ].join('\n')
       } }) },
   /* Dec 14, 2026 (~9:10 AM, Dylan's screenshots for Mon 12/14): the school quiz "2.08 Quiz: Reading Venn Diagrams" (3 points): animals that

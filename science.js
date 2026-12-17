@@ -187,6 +187,26 @@ Object.assign(LT, {
         'Who was the first American woman in space? | Sally Ride | Ellen Ochoa | Kathryn Sullivan | Sally Ride // Sally Ride flew on the space shuttle in 1983. She was the first American woman in space.',
         'What does first mean? | It happened before all the others. | It happened last. | It happened in the middle. | It happened before all the others. // First means before all the others. Last means after all the others.'
       ].join('\n') }) },
+      '2026-12-17': { note: 'For the school quiz “7.11 Check-In: Dreaming of the Stars (B)” (What is the main idea of Dreaming of the Stars? Planetariums are fun to visit / Neil’s work is very important / Telescopes are great to have). Question 1 is the school’s question with its own choices (answer: Neil’s work is very important; the article is about Neil deGrasse Tyson and his work studying space, and the planetarium and telescope are only small parts of it). The other two are ours, about what a main idea is. The school question has a retake (the main idea is what the WHOLE thing is about, not one small part).', set: () => ({ heading: 'Dreaming of the Stars Check-In Quiz (B)', schoolQ: 'What is the main idea of Dreaming of the Stars?', retake: {   // Dec 17: no answer shown on a miss; the fix-it teaches main idea = what the whole thing is mostly about
+        'What is the main idea of Dreaming of the Stars?': {
+          teach: [
+            'The **main idea** is what the **whole** story or article is **mostly about**.',
+            'A **detail** is one small part. Details help tell about the main idea, but they are not the main idea.',
+            'To find the main idea, ask: **Who or what is it mostly about?** Then ask: **What is the big thing it says about them?**',
+            'An article tells about a dog named Max. Max learns to sit. Max learns to roll over. Max learns to fetch. What is the main idea? | Max learns to roll over. | Max learns a lot of tricks. | Dogs like balls. | Max learns a lot of tricks. // Sit, roll over and fetch are details. The whole article is mostly about Max learning tricks.',
+            'Now think about Dreaming of the Stars. Who is it mostly about? What does it say about him?'
+          ].join('\n'),
+          warm: [
+            'A story tells how Mia plants a seed, waters it every day, and watches it grow into a big sunflower. What is the main idea? | Mia grows a sunflower. | Mia has a watering can. | Sunflowers are yellow. | Mia grows a sunflower. // Planting and watering are details. The whole story is mostly about Mia growing a sunflower.',
+            'Which one is the main idea, and not just a detail? | A firefighter wears a helmet. | Firefighters help keep people safe. | A fire truck is red. | Firefighters help keep people safe. // The helmet and the red truck are small details. Keeping people safe is the big idea.',
+            'Dreaming of the Stars tells how Neil studied space in school, worked at a planetarium, and helps people learn about the stars. What is it mostly about? | Neil and his work studying space | a podcast | a school in New York | Neil and his work studying space // All those parts tell about Neil and his work with space. That is what it is mostly about.'
+          ].join('\n')
+        }
+      }, questions: [
+        'What is the main idea of Dreaming of the Stars? | Planetariums are fun to visit. | Neil’s work is very important. | Telescopes are great to have. | Neil’s work is very important. // The whole article is about Neil deGrasse Tyson and his important work studying space and teaching people about it. The planetarium and the telescope are just small parts.',
+        'What is a main idea? | what the whole thing is mostly about | one small part of the story | the last word in the story | what the whole thing is mostly about // The main idea is the big idea: what the whole story or article is mostly about.',
+        'What is Neil deGrasse Tyson’s job? | He studies space and the stars. | He fixes cars. | He bakes cakes. | He studies space and the stars. // Neil is an astrophysicist. He studies space and the stars, and he teaches people about them.'
+      ].join('\n') }) },
       '2026-12-16': { note: 'For the school quiz “7.10 Check-In: Dreaming of the Stars (A)” (Which happens second? Neil buys himself a telescope / Neil hosts a podcast called Star Talk / Neil goes to work at the planetarium). Question 1 is the school’s question with its own choices (answer: Neil goes to work at the planetarium; in Neil deGrasse Tyson’s life the telescope came first, when he was a boy, then the planetarium, then StarTalk). The other two are ours, about first, second and last. The school question has a retake (second = right after the first one).', set: () => ({ heading: 'Dreaming of the Stars Check-In Quiz (A)', schoolQ: 'Which happens second?', retake: {   // Dec 16: no answer shown on a miss; the fix-it teaches second = the one right after the first
         'Which happens second?': {
           teach: [
