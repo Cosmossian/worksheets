@@ -14,115 +14,48 @@
   const talk = (t, rate = 0.95) => new Promise(res => { try { if (!('speechSynthesis' in window)) return res(); const u = new SpeechSynthesisUtterance(t); u.rate = rate; u.lang = 'en-US'; u.onend = u.onerror = () => res(); speechSynthesis.speak(u); setTimeout(res, 6000); } catch (e) { res(); } });
   const hush = () => { try { speechSynthesis.cancel(); } catch (e) { } };
 
-  /* the moves: pose = Pip's look (a class, or a list it switches between every `beat` ms) */
+  /* the moves. Dec 17, 2026 revamp (Dylan: "one of the gym exercises being wrong… make them look realistic and doable"):
+     a drawn kid (gymkid.js) does each move with correct form; steps = what to do, shown on screen; easy = an easier way for the hard ones;
+     max = longest time for a hard move (plank etc.); reps = count each rep on screen; half = do one side, then "Switch!" for the other.
+     Removed: "Toe taps" (unclear) and "Skipping in place" (not a real move). Added: Jog in place, Butt kicks, Superhero lunges, Crab walk.
+     Cues kept word for word where they were already right, so the recorded voice still plays them. */
   const M = [
     // warm-up
-    { id: 'march', k: 'warm', name: 'March in place', emo: '🥁', pose: 'march', cue: 'March in place. Lift those knees!' },
-    { id: 'circles', k: 'warm', name: 'Arm circles', emo: '🔄', pose: 'circles', cue: 'Arms out wide. Make little circles, then big circles!' },
-    { id: 'reachtoes', k: 'warm', name: 'Reach up, touch your toes', emo: '🙆', pose: ['up', 'down'], beat: 2000, cue: 'Reach up high, then touch your toes.' },
-    { id: 'shake', k: 'warm', name: 'Shake it out', emo: '🙌', pose: 'wiggle', cue: 'Shake your hands, shake your feet, shake it all out!' },
-    { id: 'sidebend', k: 'warm', name: 'Side bends', emo: '🌈', pose: ['bendL', 'bendR'], beat: 2000, cue: 'Hands up. Lean to one side like a rainbow, then the other side.' },
-    { id: 'toetaps', k: 'warm', name: 'Toe taps', emo: '👣', pose: 'march', fast: true, cue: 'Tap your toes fast, like you’re running in place!' },
+    { id: 'march', k: 'warm', name: 'March in place', emo: '🥁', pose: 'march', cue: 'March in place. Lift those knees!', steps: ['Stand tall', 'Lift one knee, then the other', 'Swing your arms'] },
+    { id: 'jog', k: 'warm', name: 'Jog in place', emo: '👟', pose: 'march', fast: true, cue: 'Jog in place. Light and easy!', steps: ['Run without moving forward', 'Land softly on your toes', 'Swing your arms'] },
+    { id: 'circles', k: 'warm', name: 'Arm circles', emo: '🔄', pose: 'circles', cue: 'Arms out wide. Make little circles, then big circles!', steps: ['Arms straight out to the sides', 'Make little circles', 'Then make big circles'] },
+    { id: 'reachtoes', k: 'warm', name: 'Reach up, touch your toes', emo: '🙆', pose: ['up', 'down'], beat: 2000, reps: true, cue: 'Reach up high, then touch your toes.', steps: ['Reach up high to the sky', 'Bend down and touch your toes', 'Bend your knees a little if you need to'] },
+    { id: 'shake', k: 'warm', name: 'Shake it out', emo: '🙌', pose: 'wiggle', cue: 'Shake your hands, shake your feet, shake it all out!', steps: ['Shake your hands', 'Shake one foot, then the other', 'Wiggle everything!'] },
+    { id: 'sidebend', k: 'warm', name: 'Side bends', emo: '🌈', pose: ['bendL', 'bendR'], beat: 2000, reps: true, cue: 'Hands up. Lean to one side like a rainbow, then the other side.', steps: ['Feet apart, arms up', 'Lean to one side like a rainbow', 'Come up, then lean to the other side'] },
     // moves
-    { id: 'jacks', k: 'main', name: 'Jumping jacks', emo: '⭐', pose: ['jackOut', 'jackIn'], beat: 600, cue: 'Jumping jacks! Arms up and feet out, then back in.' },
-    { id: 'knees', k: 'main', name: 'High knees', emo: '🦵', pose: 'march', fast: true, cue: 'High knees! Bring your knees up high, fast!' },
-    { id: 'squats', k: 'main', name: 'Squats', emo: '🪑', pose: ['down', ''], beat: 1500, cue: 'Squats! Sit back like there’s a chair, then stand up tall.' },
-    { id: 'frog', k: 'main', name: 'Frog jumps', emo: '🐸', pose: ['down', 'jump1'], beat: 1300, cue: 'Frog jumps! Squat down low, then jump up high. Ribbit!' },
-    { id: 'star', k: 'main', name: 'Star jumps', emo: '🌟', pose: ['down', 'jackOut'], beat: 1100, cue: 'Star jumps! Crouch down, then jump up as big as a star!' },
-    { id: 'bunny', k: 'main', name: 'Bunny hops', emo: '🐰', pose: 'hop', cue: 'Bunny hops! Little hops with your feet together.' },
-    { id: 'skater', k: 'main', name: 'Skater hops', emo: '⛸️', pose: 'dance', cue: 'Skater hops! Hop side to side like an ice skater.' },
-    { id: 'punch', k: 'main', name: 'Super punches', emo: '🥊', pose: 'punch', cue: 'Super punches! Punch the air, left, right, left, right!' },
-    { id: 'robot', k: 'main', name: 'Robot moves', emo: '🤖', pose: 'robot', cue: 'Robot moves! Stiff arms, beep boop!' },
-    { id: 'swim', k: 'main', name: 'Swim strokes', emo: '🏊', pose: 'swim', cue: 'Swim! Big arm strokes like you’re in the pool.' },
-    { id: 'plank', k: 'main', name: 'Plank hold', emo: '🧱', pose: 'plank', cue: 'Plank! Hands on the floor, body straight like a board. Hold it!' },
-    { id: 'climbers', k: 'main', name: 'Mountain climbers', emo: '⛰️', pose: 'plank climb', cue: 'Mountain climbers! Hands on the floor, run your knees in, slowly.' },
-    { id: 'bear', k: 'main', name: 'Bear walk', emo: '🐻', pose: 'bear', cue: 'Bear walk! Hands and feet on the floor, walk like a bear. Grrr!' },
-    { id: 'airplane', k: 'main', name: 'Airplane balance', emo: '✈️', pose: 'airplane', cue: 'Airplane! Arms out wide, stand on one foot, lean forward and fly!' },
-    { id: 'flamingo', k: 'main', name: 'Flamingo balance', emo: '🦩', pose: ['flamingo', 'flamingo2'], beat: 7000, cue: 'Flamingo! Stand on one foot. Halfway through, switch feet.' },
-    { id: 'freeze', k: 'main', name: 'Freeze dance', emo: '🧊', pose: ['dance', 'dance', 'freeze'], beat: 1600, cue: 'Freeze dance! Dance, and freeze when Pip freezes!' },
-    { id: 'rocket', k: 'main', name: 'Rocket jumps', emo: '🚀', pose: ['down', 'down', 'jump1'], beat: 900, cue: 'Rocket jumps! Crouch down, count, then blast off!' },
-    { id: 'skip', k: 'main', name: 'Skipping in place', emo: '🎈', pose: 'hop', fast: true, cue: 'Skip in place! Hop, hop, switch feet!' },
+    { id: 'jacks', k: 'main', name: 'Jumping jacks', emo: '⭐', pose: ['jackOut', 'jackIn'], beat: 600, reps: true, cue: 'Jumping jacks! Arms up and feet out, then back in.', steps: ['Jump your feet out and arms up', 'Jump your feet in and arms down', 'Keep going!'], easy: 'Step one foot out at a time instead of jumping.' },
+    { id: 'knees', k: 'main', name: 'High knees', emo: '🦵', pose: 'march', fast: true, cue: 'High knees! Bring your knees up high, fast!', steps: ['Run in place', 'Bring each knee up to your belly button', 'Pump your arms'], easy: 'Go slower, like a march.' },
+    { id: 'buttkicks', k: 'main', name: 'Butt kicks', emo: '🍑', pose: 'march', fast: true, cue: 'Butt kicks! Run in place and kick your heels up to your bottom.', steps: ['Run in place', 'Kick each heel up behind you', 'Try to tap your bottom!'] },
+    { id: 'squats', k: 'main', name: 'Squats', emo: '🪑', pose: ['down', ''], beat: 1500, reps: true, cue: 'Squats! Sit back like there’s a chair, then stand up tall.', steps: ['Feet apart, arms out in front', 'Sit back like there’s a chair', 'Stand up tall'], easy: 'Don’t go down as far.' },
+    { id: 'lunges', k: 'main', name: 'Superhero lunges', emo: '🦸', pose: ['down', ''], beat: 1500, reps: true, cue: 'Superhero lunges! Take a big step, bend your knees, then step back.', steps: ['Hands on your hips', 'Take a big step and bend both knees', 'Step back, then switch legs'], easy: 'Take a smaller step and don’t go down as far.' },
+    { id: 'frog', k: 'main', name: 'Frog jumps', emo: '🐸', pose: ['down', 'jump1'], beat: 1300, reps: true, cue: 'Frog jumps! Squat down low, then jump up high. Ribbit!', steps: ['Squat low, hands near the floor', 'Jump up high', 'Land softly with bent knees'], easy: 'Do a little hop instead of a big jump.' },
+    { id: 'star', k: 'main', name: 'Star jumps', emo: '🌟', pose: ['down', 'jackOut'], beat: 1100, reps: true, cue: 'Star jumps! Crouch down, then jump up as big as a star!', steps: ['Crouch down', 'Jump up with arms and legs out wide', 'Land softly'], easy: 'Stand up on your toes as big as a star, no jump.' },
+    { id: 'rocket', k: 'main', name: 'Rocket jumps', emo: '🚀', pose: ['down', 'down', 'jump1'], beat: 900, reps: true, cue: 'Rocket jumps! Crouch down, count, then blast off!', steps: ['Hands together over your head', 'Crouch down and count 3, 2, 1', 'Blast off! Jump up high'] },
+    { id: 'bunny', k: 'main', name: 'Bunny hops', emo: '🐰', pose: 'hop', cue: 'Bunny hops! Little hops with your feet together.', steps: ['Hands up by your head like bunny ears', 'Keep your feet together', 'Little hops!'] },
+    { id: 'skater', k: 'main', name: 'Skater hops', emo: '⛸️', pose: 'dance', cue: 'Skater hops! Hop side to side like an ice skater.', steps: ['Hop to the side onto one foot', 'Swing the other foot behind you', 'Hop back the other way'], easy: 'Step side to side instead of hopping.' },
+    { id: 'punch', k: 'main', name: 'Super punches', emo: '🥊', pose: 'punch', cue: 'Super punches! Punch the air, left, right, left, right!', steps: ['One foot in front, knees soft', 'Fists up by your chin', 'Punch straight out: left, right!'] },
+    { id: 'robot', k: 'main', name: 'Robot moves', emo: '🤖', pose: 'robot', cue: 'Robot moves! Stiff arms, beep boop!', steps: ['Bend your elbows like a robot', 'Move one arm up, one arm down', 'Stiff and jerky. Beep boop!'] },
+    { id: 'swim', k: 'main', name: 'Swim strokes', emo: '🏊', pose: 'swim', cue: 'Swim! Big arm strokes like you’re in the pool.', steps: ['Lean forward a little', 'Reach one arm over and pull it back', 'Then the other arm'] },
+    { id: 'plank', k: 'main', name: 'Plank hold', emo: '🧱', pose: 'plank', max: 20, cue: 'Plank! Hands on the floor, body straight like a board. Hold it!', steps: ['Hands on the floor under your shoulders', 'Legs straight back, up on your toes', 'Body straight like a board. Hold it!'], easy: 'Put your knees on the floor.' },
+    { id: 'climbers', k: 'main', name: 'Mountain climbers', emo: '⛰️', pose: 'plank climb', max: 20, cue: 'Mountain climbers! Hands on the floor, run your knees in, slowly.', steps: ['Start in a plank', 'Bring one knee in to your chest', 'Switch knees, slowly'], easy: 'Step your knees in, one at a time, nice and slow.' },
+    { id: 'bear', k: 'main', name: 'Bear walk', emo: '🐻', pose: 'bear', max: 25, cue: 'Bear walk! Hands and feet on the floor, walk like a bear. Grrr!', steps: ['Hands and feet on the floor', 'Knees off the floor, bottom down low', 'Walk a few steps forward, then back'], easy: 'Crawl on your hands and knees.' },
+    { id: 'crab', k: 'main', name: 'Crab walk', emo: '🦀', pose: 'bear', max: 20, cue: 'Crab walk! Sit down, hands behind you, lift your bottom, and walk.', steps: ['Sit down, hands on the floor behind you', 'Lift your bottom up', 'Walk with your hands and feet'], easy: 'Just lift your bottom up and hold it.' },
+    { id: 'airplane', k: 'main', name: 'Airplane balance', emo: '✈️', pose: 'airplane', half: true, cue: 'Airplane! Stand on one foot, lean forward, and stretch your other leg back. Arms back like wings!', steps: ['Stand on one foot', 'Lean forward and stretch the other leg back', 'Arms back like wings. Switch at halfway!'], easy: 'Keep your back toe on the floor.' },
+    { id: 'flamingo', k: 'main', name: 'Flamingo balance', emo: '🦩', pose: ['flamingo', 'flamingo2'], beat: 7000, half: true, cue: 'Flamingo! Stand on one foot. Halfway through, switch feet.', steps: ['Arms out to the sides', 'Lift one knee up and stand on one foot', 'Switch feet at halfway'], easy: 'Touch a wall with one hand.' },
+    { id: 'freeze', k: 'main', name: 'Freeze dance', emo: '🧊', pose: ['dance', 'dance', 'freeze'], beat: 1600, cue: 'Freeze dance! Dance, and freeze when I freeze!', steps: ['Dance any way you like', 'When the kid on the screen freezes, freeze!', 'Hold still like a statue'] },
     // cool-down
-    { id: 'tree', k: 'cool', name: 'Tree pose', emo: '🌳', pose: 'flamingo up', cue: 'Tree pose. Stand on one foot and reach your branches up. Breathe.' },
-    { id: 'butterfly', k: 'cool', name: 'Butterfly stretch', emo: '🦋', pose: 'tiny', cue: 'Sit down, put the bottoms of your feet together, and flap your knees like butterfly wings.' },
-    { id: 'skyreach', k: 'cool', name: 'Slow sky reach', emo: '☁️', pose: ['up', ''], beat: 4000, cue: 'Reach up slowly and breathe in. Lower your arms and breathe out.' },
-    { id: 'turtle', k: 'cool', name: 'Turtle stretch', emo: '🐢', pose: 'tiny', cue: 'Curl up small like a turtle in its shell. Nice and still.' },
-    { id: 'balloon', k: 'cool', name: 'Balloon breaths', emo: '🎈', pose: '', balloon: true, cue: 'Balloon breaths. Breathe in slowly, and breathe out slowly.' }
+    { id: 'tree', k: 'cool', name: 'Tree pose', emo: '🌳', pose: 'flamingo up', half: true, cue: 'Tree pose. Stand on one foot and reach your branches up. Breathe.', steps: ['Stand on one foot', 'Put your other foot on your ankle or leg (not your knee)', 'Hands together, then reach up. Switch at halfway'], easy: 'Keep your toes on the floor.' },
+    { id: 'butterfly', k: 'cool', name: 'Butterfly stretch', emo: '🦋', pose: 'tiny', cue: 'Sit down, put the bottoms of your feet together, and flap your knees like butterfly wings.', steps: ['Sit down tall', 'Put the bottoms of your feet together', 'Flap your knees like wings'] },
+    { id: 'skyreach', k: 'cool', name: 'Slow sky reach', emo: '☁️', pose: ['up', ''], beat: 4000, cue: 'Reach up slowly and breathe in. Lower your arms and breathe out.', steps: ['Reach up slowly, breathe in', 'Lower your arms slowly, breathe out', 'Nice and slow'] },
+    { id: 'turtle', k: 'cool', name: 'Turtle stretch', emo: '🐢', pose: 'tiny', cue: 'Curl up small like a turtle in its shell. Nice and still.', steps: ['Kneel down and sit on your heels', 'Fold forward, forehead to the floor', 'Arms stretched out in front. Rest'] },
+    { id: 'balloon', k: 'cool', name: 'Balloon breaths', emo: '🎈', pose: '', balloon: true, cue: 'Balloon breaths. Breathe in slowly, and breathe out slowly.', steps: ['Sit with your legs crossed', 'Hands on your belly', 'Breathe in, belly gets big. Breathe out'] }
   ];
-  /* Dec 4 (Dylan: "does it show him what to do if he doesn't know instead of just explaining it?"): a kid figure does each move on the
-     screen, over and over, so he can copy it. Angles are screen degrees from straight down (90 = right, -90 = left, 180 = up);
-     t = body lean from straight up; x/y move the whole body; L/R = the figure's left/right on screen. Side-view moves face right. */
-  const ST = { x: 0, y: 0, t: 0, uL: -12, fL: -8, uR: 12, fR: 8, hL: -6, sL: -6, hR: 6, sR: 6 };
-  const P_ = o => Object.assign({}, ST, o);
-  const UP = { uL: -165, fL: -172, uR: 165, fR: 172 }, OUT = { uL: -90, fL: -90, uR: 90, fR: 90 }, WIDE = { hL: -22, sL: -22, hR: 22, sR: 22 };
-  const CROUCH = { y: 30, hL: -62, sL: -8, hR: 62, sR: 8, uL: -40, fL: -10, uR: 40, fR: 10 };
-  const PLANK = { y: 37, t: 62, hL: -62, sL: -62, hR: -62, sR: -62, uL: 0, fL: 0, uR: 0, fR: 0 };
-  const MA = { y: -4, hL: 80, sL: 0, hR: 0, sR: 0, uL: -35, fL: -10, uR: 55, fR: 125 }, MB = { y: -4, hL: 0, sL: 0, hR: 80, sR: 0, uL: 55, fL: 125, uR: -35, fR: -10 };
-  const FIG = {
-    march: [[MA, 450], [MB, 450]], toetaps: [[{ hL: 28, sL: 28, hR: 0, sR: 0, uL: 30, fL: 30, uR: -20, fR: -20 }, 220], [{ hL: 0, sL: 0, hR: 28, sR: 28, uL: -20, fL: -20, uR: 30, fR: 30 }, 220]],
-    knees: [[{ ...MA, hL: 95, sL: 5, y: -10 }, 240], [{ ...MB, hR: 95, sR: 5, y: -10 }, 240]],
-    skip: [[{ ...MA, y: -18 }, 300], [ST, 150], [{ ...MB, y: -18 }, 300], [ST, 150]],
-    circles: [[{ ...OUT, uL: -80, fL: -80, uR: 80, fR: 80 }, 250], [{ ...OUT, uL: -100, fL: -100, uR: 100, fR: 100 }, 250]],
-    reachtoes: [[UP, 1600], [{ t: 115, uL: -44, fL: -44, uR: -40, fR: -40, hL: -2, sL: -2, hR: 2, sR: 2 }, 1600]],
-    shake: [[{ uL: -40, fL: -70, uR: 40, fR: 70, hL: -12, sL: -2 }, 140], [{ uL: -25, fL: -10, uR: 25, fR: 10, hR: 12, sR: 2 }, 140]],
-    sidebend: [[{ t: -22, uL: -150, fL: -120, uR: 175, fR: -150, x: 4 }, 1600], [{ t: 22, uL: -175, fL: 150, uR: 150, fR: 120, x: -4 }, 1600]],
-    jacks: [[{ ...WIDE, uL: -140, fL: -155, uR: 140, fR: 155, hL: -26, sL: -26, hR: 26, sR: 26, y: -12 }, 330], [ST, 330]],
-    squats: [[ST, 900], [{ ...CROUCH, uL: -88, fL: -88, uR: 88, fR: 88 }, 900]],
-    frog: [[{ ...CROUCH, uL: -15, fL: -10, uR: 15, fR: 10, y: 34 }, 700], [{ ...UP, y: -40, hL: -10, sL: 5, hR: 10, sR: -5 }, 500], [ST, 300]],
-    star: [[CROUCH, 600], [{ uL: -135, fL: -140, uR: 135, fR: 140, hL: -32, sL: -32, hR: 32, sR: 32, y: -40 }, 450], [ST, 300]],
-    rocket: [[{ ...CROUCH, uL: -170, fL: -175, uR: 170, fR: 175 }, 900], [{ ...UP, y: -48 }, 400], [ST, 300]],
-    bunny: [[{ uL: -150, fL: 175, uR: 150, fR: -175, y: 0 }, 220], [{ uL: -150, fL: 175, uR: 150, fR: -175, y: -22, hL: -2, sL: 10, hR: 2, sR: -10 }, 220]],
-    skater: [[{ x: -34, t: -14, hL: -4, sL: -4, hR: -40, sR: -60, uL: -60, fL: -60, uR: 40, fR: 60, y: 6 }, 600], [{ x: 34, t: 14, hR: 4, sR: 4, hL: 40, sL: 60, uR: 60, fR: 60, uL: -40, fL: -60, y: 6 }, 600]],
-    punch: [[{ ...WIDE, uL: -90, fL: -90, uR: 35, fR: 160 }, 300], [{ ...WIDE, uR: 90, fR: 90, uL: -35, fL: -160 }, 300]],
-    robot: [[{ uL: -90, fL: 180, uR: 90, fR: 0 }, 500], [{ uL: -90, fL: 0, uR: 90, fR: 180 }, 500], [{ uL: -90, fL: 0, uR: 90, fR: 0, x: 8 }, 500]],
-    swim: [[{ uL: -170, fL: -170, uR: 40, fR: 40 }, 400], [{ uL: -90, fL: -90, uR: 120, fR: 120 }, 400], [{ uL: -20, fL: -20, uR: 175, fR: 175 }, 400], [{ uL: -120, fL: -120, uR: 90, fR: 90 }, 400]],
-    plank: [[PLANK, 2000], [{ ...PLANK, y: 36 }, 2000]],
-    climbers: [[{ ...PLANK, hR: 75, sR: -30 }, 450], [{ ...PLANK, hL: 75, sL: -30 }, 450]],
-    bear: [[{ y: 4, t: 125, hL: -12, sL: -12, hR: -30, sR: -30, uL: 45, fL: 45, uR: 60, fR: 60 }, 500], [{ y: 4, t: 125, hL: -30, sL: -30, hR: -12, sR: -12, uL: 60, fL: 60, uR: 45, fR: 45 }, 500]],
-    airplane: [[{ t: 78, hL: 0, sL: 0, hR: -95, sR: -95, uL: -60, fL: -60, uR: -40, fR: -40, y: 0 }, 1600], [{ t: 72, hL: 0, sL: 0, hR: -88, sR: -88, uL: -70, fL: -70, uR: -50, fR: -50 }, 1600]],
-    flamingo: [[{ ...OUT, hL: -70, sL: 15, hR: 2, sR: 2 }, 6500], [{ ...OUT, hR: 70, sR: -15, hL: -2, sL: -2 }, 6500]],
-    freeze: [[{ t: 10, x: -6, uL: -130, fL: -160, uR: 40, fR: 110, hL: -14, sL: -4 }, 400], [{ t: -10, x: 6, uR: 130, fR: 160, uL: -40, fL: -110, hR: 14, sR: 4 }, 400], [{ t: 10, x: -6, uL: -130, fL: -160, uR: 40, fR: 110 }, 400], [{ uL: -60, fL: -150, uR: 150, fR: 100, hL: -30, sL: -10, freeze: 1 }, 1400]],
-    tree: [[{ ...UP, hL: -75, sL: 25, hR: 2, sR: 2 }, 4000], [{ ...UP, uL: -170, uR: 170, hL: -75, sL: 25, hR: 2, sR: 2, x: 2 }, 4000]],
-    butterfly: [[{ y: 62, hL: -82, sL: 50, hR: 82, sR: -50, uL: -25, fL: 20, uR: 25, fR: -20 }, 500], [{ y: 62, hL: -62, sL: 70, hR: 62, sR: -70, uL: -25, fL: 20, uR: 25, fR: -20 }, 500]],
-    skyreach: [[UP, 4000], [ST, 4000]],
-    turtle: [[{ y: 58, t: 78, hL: 70, sL: -90, hR: 70, sR: -90, uL: 40, fL: 85, uR: 42, fR: 87 }, 2500], [{ y: 58, t: 82, hL: 70, sL: -90, hR: 70, sR: -90, uL: 44, fL: 88, uR: 46, fR: 90 }, 2500]],
-    balloon: [[{ uL: -20, fL: 60, uR: 20, fR: -60 }, 4000], [{ uL: -30, fL: 80, uR: 30, fR: -80 }, 4000]]
-  };
-  function kidFig() {
-    const L = (id, w = 9) => `<line id="${id}" stroke="#F8FAFC" stroke-width="${w}" stroke-linecap="round"/>`;
-    const html = `<div class="g-fig"><svg viewBox="-20 0 240 230" aria-hidden="true"><line x1="-20" y1="203" x2="220" y2="203" stroke="#4C3A77" stroke-width="4" stroke-linecap="round"/>
-      ${L('kaL')}${L('kfL')}${L('khL', 10)}${L('ksL', 10)}${L('kt', 12)}${L('khR', 10)}${L('ksR', 10)}${L('kaR')}${L('kfR')}
-      <circle id="kHead" r="17" fill="#FBBF24" stroke="#F8FAFC" stroke-width="4"/><circle id="kEyeL" r="2.6" fill="#17201A"/><circle id="kEyeR" r="2.6" fill="#17201A"/></svg><b>👀 Do it like me!</b></div>`;
-    let raf = 0;
-    const R = d => d * Math.PI / 180, dirDown = a => [Math.sin(R(a)), Math.cos(R(a))];
-    const draw = (svg, p) => {
-      const q = id => svg.querySelector('#' + id), seg = (id, a, b) => { const e = q(id); e.setAttribute('x1', a[0]); e.setAttribute('y1', a[1]); e.setAttribute('x2', b[0]); e.setAttribute('y2', b[1]); };
-      const H = [100 + p.x, 133 + p.y], td = [Math.sin(R(p.t)), -Math.cos(R(p.t))], N = [H[0] + td[0] * 52, H[1] + td[1] * 52];
-      const go = (o, a, len) => { const d = dirDown(a); return [o[0] + d[0] * len, o[1] + d[1] * len]; };
-      seg('kt', H, N);
-      const eL = go(N, p.uL, 30), eR = go(N, p.uR, 30); seg('kaL', N, eL); seg('kfL', eL, go(eL, p.fL, 28)); seg('kaR', N, eR); seg('kfR', eR, go(eR, p.fR, 28));
-      const kL = go(H, p.hL, 35), kR = go(H, p.hR, 35); seg('khL', H, kL); seg('ksL', kL, go(kL, p.sL, 35)); seg('khR', H, kR); seg('ksR', kR, go(kR, p.sR, 35));
-      const hc = [N[0] + td[0] * 21, N[1] + td[1] * 21], hd = q('kHead'); hd.setAttribute('cx', hc[0]); hd.setAttribute('cy', hc[1]);
-      hd.setAttribute('fill', p.freeze > 0.5 ? '#93C5FD' : '#FBBF24');
-      const side = Math.abs(p.t) > 40 || ['hL', 'hR'].some(k => Math.abs(p[k]) > 60 && Math.sign(p.hL) === Math.sign(p.hR));
-      const ex = [[-6, -3], [6, -3]].map(([dx, dy]) => side ? [hc[0] + 7 + dx * 0.3, hc[1] + dy] : [hc[0] + dx, hc[1] + dy]);
-      q('kEyeL').setAttribute('cx', ex[0][0]); q('kEyeL').setAttribute('cy', ex[0][1]); q('kEyeR').setAttribute('cx', ex[1][0]); q('kEyeR').setAttribute('cy', ex[1][1]);
-    };
-    const play = (svg, frames) => {
-      cancelAnimationFrame(raf); if (!svg || !frames) return;
-      const F = frames.map(([o, ms]) => [P_(o), ms]), tot = F.reduce((a, b) => a + b[1], 0), t0 = performance.now();
-      const ease = x => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
-      const step = now => {
-        let t = (now - t0) % tot, i = 0; while (t > F[i][1]) { t -= F[i][1]; i++; }
-        const a = F[i][0], b = F[(i + 1) % F.length][0], hold = 0.45, x = Math.max(0, (t / F[i][1] - hold) / (1 - hold)), k = ease(x);
-        const p = {}; for (const key in a) p[key] = a[key] + ((b[key] || 0) - a[key]) * k; draw(svg, p);
-        if (document.body.contains(svg)) raf = requestAnimationFrame(step);
-      };
-      raf = requestAnimationFrame(step);
-    };
-    return { html, play, stop: () => cancelAnimationFrame(raf) };
-  }
-  const KID = kidFig();
+  const KID = window.GYMKID ? GYMKID.make() : null, KFIG = id => (window.GYMKID && GYMKID.FIG[id]) || { view: 'front', frames: [[{}, 1000]] };
   const CHEER = ['Keep going!', 'You’ve got this!', 'Awesome!', 'Great job!', 'So strong!', 'Nice moves!'];
 
   function hist() { try { return JSON.parse(localStorage.getItem('gym-hist') || '[]'); } catch (e) { return []; } }
@@ -139,12 +72,15 @@
     const cool = pickN(M.filter(m => m.k === 'cool'), Math.min(5, Math.max(2, Math.round(coolT / coolEach))), H).map(m => ({ m, s: coolEach, kind: 'cool' }));
     const water = min >= 15 ? Math.floor(min / 10) : 0, mainT = T - warm.length * warmEach - cool.length * coolEach - water * 45;
     const n = Math.max(3, Math.floor(mainT / (work + rest)));
-    const main = pickN(M.filter(m => m.k === 'main'), n, H);
+    const main0 = pickN(M.filter(m => m.k === 'main'), n, H);
+    // Dec 17: the hard ones (plank, bear walk…) never first and never back to back: easy, easy, hard, easy, easy, hard…
+    const hard = main0.filter(m => m.max), easy = main0.filter(m => !m.max), main = [];
+    while (hard.length || easy.length) { if (main.length % 3 === 2 && hard.length) main.push(hard.shift()); else if (easy.length) main.push(easy.shift()); else main.push(hard.shift()); }
     const steps = [...warm];
-    main.forEach((m, i) => { steps.push({ m, s: work, kind: 'main' }); if (water && i > 0 && i % Math.ceil(n / (water + 1)) === 0) steps.push({ water: true, s: 45 }); else if (i < n - 1) steps.push({ rest: true, s: rest }); });
+    main.forEach((m, i) => { steps.push({ m, s: m.max ? Math.min(work, m.max) : work, kind: 'main' }); if (water && i > 0 && i % Math.ceil(n / (water + 1)) === 0) steps.push({ water: true, s: 45 }); else if (i < n - 1) steps.push({ rest: true, s: rest }); });
     steps.push(...cool);
     let short = T - steps.reduce((x, y) => x + y.s, 0), i = 0;   // fill to exactly MIN minutes: a few extra seconds on each move
-    const mv = steps.filter(x => x.kind === 'main'); while (short > 0 && mv.length) { mv[i++ % mv.length].s++; short--; }
+    const mv = steps.filter(x => x.kind === 'main' && !x.m.max); while (short > 0 && mv.length) { mv[i++ % mv.length].s++; short--; }
     return steps;
   }
   function css() {
@@ -184,7 +120,13 @@
     .bb-pip.bear { animation:gBear 1.2s ease-in-out infinite; } @keyframes gBear { 0%,100% { transform:rotate(-55deg) translateX(-20px); } 50% { transform:rotate(-55deg) translateX(20px); } }
     .bb-pip.airplane .bb-armL { transform:rotate(-20deg); } .bb-pip.airplane .bb-armR { transform:rotate(20deg); } .bb-pip.airplane { transform:rotate(-18deg); } .bb-pip.airplane .bb-legR, .bb-pip.airplane .bb-footR { transform:translate(-10px,-34px); }
     .bb-pip.march.fast { animation-duration:.6s; } .bb-pip.hop.fast { animation-duration:.6s; }
-    .g-fig { display:flex; flex-direction:column; align-items:center; gap:4px; } .g-fig svg { width:min(300px,40vw); height:auto; overflow:visible; } .g-fig b { font:600 clamp(16px,2.2vw,22px) Fredoka,sans-serif; color:#FBBF24; }
+    .g-fig { display:flex; flex-direction:column; align-items:center; gap:4px; } .g-fig svg { width:min(430px,52vw,58vh); height:auto; overflow:visible; background:radial-gradient(ellipse at 50% 85%, #3A2766, rgba(0,0,0,0) 70%); border-radius:24px; }
+    .g-col { display:flex; flex-direction:column; align-items:center; gap:14px; max-width:min(330px,38vw); }
+    .g-how { background:rgba(255,255,255,.07); border:2px solid #4C3A77; border-radius:18px; padding:10px 16px; font:500 clamp(15px,1.9vw,20px)/1.35 Fredoka,sans-serif; color:#F1EAFF; }
+    .g-how > b { color:#FBBF24; font-weight:700; } .g-how ol { margin:6px 0 0; padding-left:24px; } .g-how li { margin:3px 0; }
+    .g-easy { margin-top:8px; color:#86EFAC; font-weight:600; } .g-side { margin-top:8px; color:#93C5FD; font-weight:700; }
+    .g-reps { margin-top:8px; font:700 clamp(26px,3.6vw,38px) Fredoka,sans-serif; color:#FDE68A; text-align:center; } .g-reps.pop { animation:gPop .35s ease; } @keyframes gPop { 50% { transform:scale(1.25); } }
+    @media (max-width:760px) { .g-how { display:none; } } .g-fig b { font:600 clamp(16px,2.2vw,22px) Fredoka,sans-serif; color:#FBBF24; }
     .g-pipmini .bb-pip { width:min(120px,16vw) !important; } .g-stage { position:relative; }
     @media (max-width:700px) { .g-pipmini { display:none; } }
     .g-balloon { width:clamp(120px,20vw,200px); aspect-ratio:.85; border-radius:50% 50% 46% 46%; background:radial-gradient(circle at 35% 30%, #FCA5A5, #EF4444); border:5px solid #17201A; transform:scale(.45); transition:transform 4s ease-in-out; }
@@ -229,16 +171,24 @@
     for (let si = 0; si < steps.length && !ended; si++) {
       const S = steps[si], nx = steps.slice(si + 1).find(x => x.m);
       const want = S.kind === 'cool' ? 'calm' : 'gym'; if (want !== music) { music = want; mus(want); }
+      let reps = 0, half2 = false;
+      const showFig = (m, label, second) => {   // the coach doing move m (second = the other side of a switch-sides move)
+        const f = KFIG(m.id), fr = f.half ? f.half[second ? 1 : 0] : f.frames, svg = () => $('gStage').querySelector('.g-fig svg');
+        return { html: KID.html(f.view, label), go: () => KID.play(svg(), fr, { onCycle: () => { if (paused || !m.reps || label !== '👀 Do it like me!') return; reps++; const r = $('gReps'); if (r) { r.textContent = '🔁 ' + reps; r.classList.remove('pop'); void r.offsetWidth; r.classList.add('pop'); } } }) };
+      };
       if (S.m) {
         $('gName').textContent = `${S.m.emo} ${S.m.name}`; $('gTip').textContent = S.m.cue;
-        $('gStage').innerHTML = (S.m.balloon ? '<div class="g-balloon" id="gBal"></div>' : '') + KID.html + ring(S.kind) + `<div class="g-pipmini">${PIPHTML()}</div>`; setPose(S.m);
-        KID.play($('gStage').querySelector('.g-fig svg'), FIG[S.m.id]);
+        const F = showFig(S.m, '👀 Do it like me!');
+        const how = `<div class="g-how"><b>How to do it</b><ol>${(S.m.steps || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>${S.m.easy ? `<div class="g-easy">👍 Too hard? ${esc(S.m.easy)}</div>` : ''}${S.m.half ? '<div class="g-side" id="gSide">Side 1 of 2</div>' : ''}${S.m.reps ? '<div class="g-reps" id="gReps">🔁 0</div>' : ''}${S.m.max ? '<div class="g-side">Short one! Hold strong.</div>' : ''}</div>`;
+        $('gStage').innerHTML = (S.m.balloon ? '<div class="g-balloon" id="gBal"></div>' : '') + F.html + `<div class="g-col">${ring(S.kind)}${how}</div><div class="g-pipmini">${PIPHTML()}</div>`; setPose(S.m);
+        F.go();
         talk(S.m.cue);
       } else {
         clearInterval(cycle); KID.stop();
         $('gName').textContent = S.water ? '💧 Water break!' : '😮‍💨 Rest'; $('gTip').textContent = S.water ? 'Get a drink of water and catch your breath.' : 'Shake out your arms and breathe.';
-        $('gStage').innerHTML = (nx ? KID.html.replace('👀 Do it like me!', `Next up: ${esc(nx.m.name)} ${nx.m.emo}`) : '') + ring('rest');   // a preview of the next move while he rests
-        if (nx) KID.play($('gStage').querySelector('.g-fig svg'), FIG[nx.m.id]);
+        const F = nx ? showFig(nx.m, `Next up: ${esc(nx.m.name)} ${nx.m.emo}`) : null;
+        $('gStage').innerHTML = (F ? F.html : '') + ring('rest');   // a preview of the next move while he rests
+        if (F) F.go();
         talk(S.water ? `Water break! Next up: ${nx ? nx.m.name : 'the cool down'}.` : `Rest. Next up: ${nx ? nx.m.name : 'the cool down'}.`);
       }
       $('gNext').textContent = nx && S.m ? `Next: ${nx.m.name} ${nx.m.emo}` : '';
@@ -248,7 +198,8 @@
         const tl = Math.max(0, total - elapsed); $('gLeft').textContent = `${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')} left`; $('gBar').style.width = Math.min(100, elapsed / total * 100) + '%';
         if (S.m && S.m.balloon) { const b = $('gBal'); if (b) { const ph = Math.floor((S.s - left) / 4) % 2; b.style.transform = ph ? 'scale(.45)' : 'scale(1)'; if ((S.s - left) % 4 === 0) talk(ph ? 'Breathe out' : 'Breathe in', 0.85); } }
         else if (left <= 3) talk(String(left), 1.1);
-        else if (S.m && left === Math.floor(S.s / 2) && S.s >= 20) talk(CHEER[Math.floor(Math.random() * CHEER.length)]);
+        else if (S.m && S.m.half && !half2 && left <= Math.ceil(S.s / 2)) { half2 = true; talk('Switch feet!'); const sd = $('gSide'); if (sd) sd.textContent = 'Side 2 of 2: switch!'; showFig(S.m, '👀 Do it like me!', true).go(); }
+        else if (S.m && !S.m.half && left === Math.floor(S.s / 2) && S.s >= 20) talk(CHEER[Math.floor(Math.random() * CHEER.length)]);
         await wait(1000);
         while (paused && !ended) await wait(300);
         left--; elapsed++;
@@ -279,6 +230,6 @@
       if (sb) sb.from('study_log').upsert({ key: `sheet:${rec.id}`, kind: 'sheet', t: new Date(t).toISOString(), data: rec }).then(r => { if (r.error) throw r.error; }).catch(() => { try { const q = JSON.parse(localStorage.getItem('study-cloud-queue') || '[]'); q.push({ op: 'log', args: { key: `sheet:${rec.id}`, kind: 'sheet', t, data: rec } }); localStorage.setItem('study-cloud-queue', JSON.stringify(q.slice(-200))); } catch (e) { } });
     } catch (e) { }
   }
-  window.GYM_PLAN = plan; window.GYM_TEST = { FIG, KID, kidFig };   // for testing
+  window.GYM_PLAN = plan; window.GYM_TEST = { M, KID };   // for testing
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
