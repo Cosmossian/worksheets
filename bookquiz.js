@@ -79,6 +79,14 @@ const BOOK_QUIZZES = [
     'The frogs hop. What does Dog do? | Dog flops | Dog flies | Dog swims | Dog flops // The frogs hop, but Dog just flops!',
     'Who comes along and scares the frogs? | a cat | a fish | a bear | a bear // A big, hungry bear comes along, and the frogs are scared.',
     'How does Dog help the frogs? | Dog throws a bee nest at Bear | Dog hides in the pond | Dog runs home | Dog throws a bee nest at Bear // Dog throws the buzzing nest at Bear. Ow! Ow! Ow! Bear runs off, and Dog saves the frogs.'
+  ] },
+  /* Dec 17, 2026: James Dean (My First I Can Read, 2014). Questions from library and review summaries, not the book's text. */
+  { key: 'pete-banana', title: 'Pete the Cat and the Bad Banana', also: ['Pete the Cat Bad Banana', 'Pete and the Bad Banana', 'The Bad Banana', 'Bad Banana'], day: '2026-12-17', pass: 4, questions: [
+    'What does Pete love to eat every morning? | a banana | a cookie | a pickle | a banana // Pete the Cat loves bananas. He eats one every morning!',
+    'What is wrong with the bad banana? | It is mushy and brown | It is blue | It is frozen | It is mushy and brown // The bad banana is brown and mushy. Yuck! It makes Pete feel sick.',
+    'After the bad banana, what does Pete say? | He will never eat bananas again | He wants two more | He will share it with Mom | He will never eat bananas again // Pete says he will never, ever eat a banana again.',
+    'Pete’s mom makes banana bread and banana cream pie. What does Pete do? | He eats it all | He won’t eat it | He gives it to a dog | He won’t eat it // Pete says no. He won’t eat anything with banana in it!',
+    'What happens before the big race? | Pete tries a banana again, and it is good | Pete goes back to bed | Pete eats a cookie | Pete tries a banana again, and it is good // Pete gives bananas one more try. It is yummy! One bad banana doesn’t mean all bananas are bad.'
   ] }
 ];const BQ_norm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
 /* Dec 9, 2026 (Dylan: no Frankenkitty quiz on his day): the title he types on Reading Stars may have a space or a typo in it
