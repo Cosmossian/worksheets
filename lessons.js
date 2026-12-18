@@ -735,6 +735,212 @@ const L_PLANNED = [
           'band: How many MORE trumpets THAN drums are in the band? = 4'
         ].join('\n')
       } }) },
+  /* Dec 18, 2026 (~8:30 AM, Dylan's screenshots + list for Fri 12/18): the school's "2.14 Unit Checkpoint: Data Online Checkpoint"
+     (30 points, 10 questions, audio questions typed by Dylan). Q8: the drinks graph's first column is its label column (juice 4, milk 6),
+     so juice AND milk = 10 (Dylan confirmed). Q7 asks about cars only (Dylan). Q9 picture: 4 guinea pigs, 5 squirrels, 2 mice = graph 3.
+     fix: per school question, 1 practice on a new chart, then the school's question last. */
+  { key: 'datacheck-1218', day: '2026-12-18', tool: 'chartread', quiz: true, title: '📝 Data Online Checkpoint', why: 'The school’s “2.14 Unit Checkpoint: Data Online Checkpoint”, all 10 questions: sort things by room, the muffins Venn diagram (8), make a tally chart of the crayons, pens and pencils, birds that can’t fly (2), waffles vs cereal (1 fewer), make the bookshelf pictograph (1, 3, 5), cars past Rumi’s house (8), juice AND milk (10), the bar graph that matches the animals (graph 3), acorns (6).',
+    set: () => ({ heading: 'Data Online Checkpoint', inst: 'Listen to each question and use the chart.',
+      schoolQ: [
+        'Move the items to sort them into Bedroom, Kitchen, or Living Room.',
+        'How many muffins have chocolate chips?',
+        'Make a tally chart for the objects in the picture. Move tally marks to the chart for each object.',
+        'How many birds can NOT fly? Enter the number of birds in the box.',
+        'How many FEWER people choose waffles than cereal?',
+        'The top shelf has 1 book, the middle shelf has 3 books, and the bottom shelf has 5 books. Make a pictograph for this.',
+        'How many cars pass Rumi’s house?',
+        'How many juice AND milk cartons are there?',
+        'Which bar graph matches these animals?',
+        'How many acorns are collected? Enter the number of acorns in the box.'
+      ].join('\n'),
+      boards: [
+        '[rooms] groups',
+        'Bedroom = 🛏️ bed',
+        'Kitchen = ☕ coffee maker, 🍞 toaster, 🧊 refrigerator',
+        'Living Room = 🛋️ couch',
+        '[muffins] venn Chocolate chips | Nuts // The Venn diagram shows muffins with chocolate chips and muffins with nuts.',
+        'Chocolate chips = 🧁×5',
+        'Chocolate chips + Nuts = 🧁×3',
+        'Nuts = 🧁×4',
+        '[school] things // Look at the picture.',
+        '🖍️ crayons = 5',
+        '🖊️ pens = 2',
+        '✏️ pencils = 3',
+        '[objtally] tally Objects',
+        '🖍️ crayons = 5',
+        '🖊️ pens = 2',
+        '✏️ pencils = 3',
+        '[birds] tchart // The T-chart shows birds that can fly and birds that can NOT fly.',
+        'Can fly = 🦆 duck, 🦅 eagle, 🐦 blue jay, 🐤 finch, 🐦 cardinal, hawk, pelican',
+        'Can NOT fly = 🐧 penguin, ostrich',
+        '[breakfast] tally Breakfast Foods // The tally chart shows the breakfast foods people choose.',
+        '🥣 cereal = 6',
+        '🍳 eggs = 3',
+        '🧇 waffles = 5',
+        '[shelf] picture Bookshelf cols 6',
+        'Top = 1 📙',
+        'Middle = 3 📙',
+        'Bottom = 5 📙',
+        '[vehicles] picture Vehicles cols 10 // The pictograph shows the vehicles that pass Rumi’s house.',
+        '🚗 cars = 8 ⭐',
+        '🚚 trucks = 5 ⭐',
+        '🚌 buses = 2 ⭐',
+        'key ⭐ = 1 vehicle',
+        '[drinks] picture Drinks cols 10 // The picture graph shows juice, milk, and water.',
+        '🧃 juice = 4',
+        '🥛 milk = 6',
+        '💧 water = 10',
+        '[pets] things // Look at the animals.',
+        '🐹 guinea pigs = 4',
+        '🐿️ squirrels = 5',
+        '🐭 mice = 2',
+        '[ga] bar Animals max 10', '🐹 guinea pigs = 4 #7FCBC4', '🐿️ squirrels = 2 #B4A0D6', '🐭 mice = 5 #EBA0BC',
+        '[gb] bar Animals max 10', '🐹 guinea pigs = 5 #7FCBC4', '🐿️ squirrels = 2 #B4A0D6', '🐭 mice = 4 #EBA0BC',
+        '[gc] bar Animals max 10', '🐹 guinea pigs = 4 #7FCBC4', '🐿️ squirrels = 5 #B4A0D6', '🐭 mice = 2 #EBA0BC',
+        '[collect] bar Objects Collected max 10 // The bar graph shows the objects collected.',
+        '🍃 leaves = 5 #93B5E1',
+        '🌰 acorns = 6 #E38FB0',
+        '🪨 rocks = 2 #FDCBB0',
+        // practice charts for the fix-its
+        '[rooms2] groups', 'Bathroom = 🛁 bathtub, 🪥 toothbrush', 'Bedroom = 🛏️ bed, 🧸 teddy bear',
+        '[snack] venn Fruit | Red', 'Fruit = 🍌 banana, 🍇 grapes', 'Fruit + Red = 🍎 apple, 🍓 strawberry', 'Red = 🚒 fire truck, 🌹 rose, 🎈 balloon',
+        '[toys] things // Look at the toys.', '🚗 cars = 3', '⚽ balls = 4',
+        '[toytally] tally Toys', '🚗 cars = 3', '⚽ balls = 4',
+        '[legs] tchart // The T-chart shows animals with legs and animals with NO legs.', 'Has legs = 🐶 dog, 🐱 cat', 'Has NO legs = 🐍 snake, 🐟 fish, 🪱 worm',
+        '[colors] tally Favorite Colors', '🔴 red = 7', '🔵 blue = 4', '🟢 green = 5',
+        '[toybox] picture Toy Box cols 6', 'Cars = 2 🚗', 'Balls = 4 ⚽',
+        '[fruitpg] picture Fruit Sold cols 10', '🍎 apples = 6 ⭐', '🍌 bananas = 3 ⭐', 'key ⭐ = 1 fruit',
+        '[snacks] picture Snacks cols 10', '🍪 cookies = 3', '🍎 apples = 5', '🥨 pretzels = 6',
+        '[farm] things // Look at the farm animals.', '🐄 cows = 3', '🐔 chickens = 5',
+        '[fa] bar Farm max 6', '🐄 cows = 5 #FDE68A', '🐔 chickens = 3 #FBCFE8',
+        '[fb] bar Farm max 6', '🐄 cows = 3 #FDE68A', '🐔 chickens = 5 #FBCFE8',
+        '[toyshop] bar Toys Sold max 10', '🪀 yo-yos = 7 #FDE68A', '🧸 bears = 4 #FBCFE8', '🪁 kites = 3 #BAE6FD'
+      ].join('\n'),
+      probs: [
+        'rooms: @sort Move the items to sort them into Bedroom, Kitchen, or Living Room.',
+        'muffins: How many muffins have chocolate chips? | 5 muffins | 8 muffins | 13 muffins | 8 muffins',
+        'objtally: @make[school] Make a tally chart for the objects in the picture. Move tally marks to the chart for each object.',
+        'birds: How many birds can NOT fly? Enter the number of birds in the box. = 2',
+        'breakfast: How many FEWER people choose waffles than cereal? | 1 fewer person | 2 fewer people | 3 fewer people | 1 fewer person',
+        'shelf: @make The top shelf has 1 book, the middle shelf has 3 books, and the bottom shelf has 5 books. Make a pictograph for this.',
+        'vehicles: How many cars pass Rumi’s house? = 8',
+        'drinks: How many juice AND milk cartons are there? | 1 carton | 7 cartons | 10 cartons | 10 cartons',
+        'pets: Which bar graph matches these animals? | #ga | #gb | #gc | #gc',
+        'collect: How many acorns are collected? Enter the number of acorns in the box. = 6'
+      ].join('\n'),
+      fix: {
+        'Move the items to sort them into Bedroom, Kitchen, or Living Room.': 'rooms2: @sort Move the items to sort them into Bathroom or Bedroom. // Think: where do you use it?\nrooms: @sort Move the items to sort them into Bedroom, Kitchen, or Living Room.',
+        'How many muffins have chocolate chips?': 'snack: How many things are fruit? = 4 // Count everything inside the Fruit circle, and that includes the middle part where the circles cross: 2 + 2 = 4.\nmuffins: How many muffins have chocolate chips? | 5 muffins | 8 muffins | 13 muffins | 8 muffins',
+        'Make a tally chart for the objects in the picture.': 'toytally: @make[toys] Make a tally chart for the toys in the picture. // Tap each car as you count it. Then each ball. One tally mark for each one: cars 3, balls 4.\nobjtally: @make[school] Make a tally chart for the objects in the picture. Move tally marks to the chart for each object.',
+        'How many birds can NOT fly?': 'legs: How many animals have NO legs? = 3 // Count only the animals under Has NO legs: snake, fish, worm = 3.\nbirds: How many birds can NOT fly? Enter the number of birds in the box. = 2',
+        'How many FEWER people choose waffles than cereal?': 'colors: How many FEWER people choose green than red? | 1 fewer person | 2 fewer people | 3 fewer people | 2 fewer people // Red has 7 (5 and 2 more). Green has 5. Fewer means take away: 7 − 5 = 2.\nbreakfast: How many FEWER people choose waffles than cereal? | 1 fewer person | 2 fewer people | 3 fewer people | 1 fewer person',
+        'The top shelf has 1 book, the middle shelf has 3 books': 'toybox: @make There are 2 cars and 4 balls in the toy box. Make a pictograph for this. // Put 2 cars in the Cars row and 4 balls in the Balls row.\nshelf: @make The top shelf has 1 book, the middle shelf has 3 books, and the bottom shelf has 5 books. Make a pictograph for this.',
+        'How many cars pass Rumi’s house?': 'fruitpg: How many apples are sold? = 6 // Each ⭐ is 1 fruit. Count the stars in the apple row only: 6.\nvehicles: How many cars pass Rumi’s house? = 8',
+        'How many juice AND milk cartons are there?': 'snacks: How many cookies AND apples are there? | 2 snacks | 8 snacks | 11 snacks | 8 snacks // AND means put them together. Cookies 3 + apples 5 = 8. The first box in each row is just its name.\ndrinks: How many juice AND milk cartons are there? | 1 carton | 7 cartons | 10 cartons | 10 cartons',
+        'Which bar graph matches these animals?': 'farm: Which bar graph matches these animals? | #fa | #fb | #fb // Count each animal in the picture first: 3 cows and 5 chickens. Find the graph with cows 3 and chickens 5.\npets: Which bar graph matches these animals? | #ga | #gb | #gc | #gc',
+        'How many acorns are collected?': 'toyshop: How many kites are sold? = 3 // Find the top of the kite bar and look across to the number: 3.\ncollect: How many acorns are collected? Enter the number of acorns in the box. = 6'
+      } }) },
+  /* Dec 18, 2026 (Dylan's screenshots for Fri 12/18): "2.10: Responsibility". The lesson's Review questions (the Answer links he should
+     have clicked; Dylan: "give him something to ask him about that stuff he should know"), said out loud first, plus the Student Guide's
+     keywords and the "My Responsibilities" sheet (he names 3 of his own), then the school quiz "2.10 Quiz: Responsibility" (3 points,
+     the school's choices). Retakes for the 3 school questions (no answers given away). */
+  { key: 'respquiz-1218', day: '2026-12-18', tool: 'quiz', quiz: true, title: '📝 Responsibility Quiz (Social Studies)', why: '4 tap-the-answer review questions from the lesson “2.10 Responsibility”, then the school quiz “2.10 Responsibility” (3 questions): the best example of good citizenship (community clean-up day), a responsibility (doing chores at home), a right (voting for our leaders). A missed school question shows no answer and comes back with a short lesson.',
+    set: () => ({ heading: 'Responsibility Quiz', schoolQ: 'Which of the following is the best example of good citizenship in the community?\nWhich of the following is a responsibility?\nWhich of the following is a right?', questions: [
+      'Something a person should take care of or do is called a… | responsibility | right | holiday | responsibility // A responsibility is something you should take care of or do.',
+      'How is getting along with others being responsible? | When we take turns, share, and are kind, everyone can work and play together. | Getting along means always getting your own way. | Getting along means staying away from everyone. | When we take turns, share, and are kind, everyone can work and play together. // Getting along is a responsibility: we listen, take turns, share, follow the rules, and treat others kindly.',
+      'Which one is a school responsibility? | listening to my teacher and doing my best work | taking a friend’s snack | running in the hallway | listening to my teacher and doing my best work // At school we listen, do our work, follow class rules, are on time, and take care of our things.',
+      'Which one is a home responsibility? | making my bed and putting my toys away | watching TV all day | leaving my clothes on the floor | making my bed and putting my toys away // At home we help our family: make our bed, clean our room, put toys away, feed a pet, help set the table.',
+      'Which of the following is the best example of good citizenship in the community? | going to the pool | listening to a concert | helping out on community clean-up day | helping out on community clean-up day // Good citizens help their community. Cleaning up helps everyone.',
+      'Which of the following is a responsibility? | playing a game for fun | doing chores at home | checking out books | doing chores at home // A responsibility is something you should take care of or do, like chores.',
+      'Which of the following is a right? | voting for our leaders | cleaning up trash | painting a building | voting for our leaders // A right is something you are free to do. In our country, grown-ups have the right to vote for our leaders.'
+    ].join('\n'), retake: {
+      'Which of the following is the best example of good citizenship in the community?': {
+        teach: [
+          'A **citizen** is a person who belongs to a community or a country.',
+          '**Good citizenship** means **helping** your community and the people in it, not just having fun for yourself.',
+          'Which one helps the community? | planting flowers at the park for everyone | eating a snack | taking a nap | planting flowers at the park for everyone // Planting flowers makes the park nicer for everyone. That’s good citizenship.',
+          'Now think: which choice helps the whole community?'
+        ].join('\n'),
+        warm: [
+          'Which one is good citizenship? | picking up litter at the playground | watching a movie | riding a bike for fun | picking up litter at the playground // Picking up litter helps everyone who uses the playground.',
+          'Which one is good citizenship? | helping a neighbor carry groceries | playing tag | eating ice cream | helping a neighbor carry groceries // Helping others in your community is good citizenship.'
+        ].join('\n')
+      },
+      'Which of the following is a responsibility?': {
+        teach: [
+          'A **responsibility** is something you **should** take care of or do, even when it isn’t fun.',
+          'Things you do just for **fun** are not responsibilities.',
+          'Which one is a responsibility? | feeding the dog | jumping on the bed | eating candy | feeding the dog // The dog needs food. Feeding it is a job you should do.',
+          'Now think: which choice is a job you should take care of?'
+        ].join('\n'),
+        warm: [
+          'Which one is a responsibility? | brushing my teeth | watching cartoons | blowing bubbles | brushing my teeth // You should brush your teeth every day. That’s a responsibility.',
+          'Which one is a responsibility? | putting my toys away | building a sandcastle | singing a song | putting my toys away // Cleaning up your toys is a job you should do.'
+        ].join('\n')
+      },
+      'Which of the following is a right?': {
+        teach: [
+          'A **right** is something a person is **free** to do.',
+          'In our country, people have rights, like the right to **say what they think**, the right to **meet with other people**, and the right to **vote** when they are grown up.',
+          'Which one is a right? | saying what you think | taking out the trash | washing the dishes | saying what you think // You are free to say what you think. Taking out the trash and washing dishes are responsibilities (jobs).',
+          'Now think: which choice is something people are free to do, not a job?'
+        ].join('\n'),
+        warm: [
+          'Which one is a right? | meeting your friends at the park | sweeping the floor | folding laundry | meeting your friends at the park // People are free to meet with others. The others are chores.',
+          'Which one is a responsibility, not a right? | feeding the cat | saying what you think | meeting your friends | feeding the cat // Feeding the cat is a job you should do. The others are rights.'
+        ].join('\n')
+      }
+    } }) },
+  /* Dec 18, 2026 (Dylan's screenshots for Fri 12/18): the school quiz "3.07 Quiz: The Water Cycle" (3 points): order evaporation →
+     condensation → precipitation (drag), how hail is formed (the school's choices), the four main types of precipitation (select four:
+     sleet, hail, rain, snow; not humidity or clouds). Uses the quiz tool's new order: / multi: questions. Retakes for all three. */
+  { key: 'waterquiz-1218', day: '2026-12-18', tool: 'quiz', quiz: true, title: '📝 The Water Cycle Quiz', why: 'The school quiz “3.07 The Water Cycle” (3 questions): put evaporation, condensation and precipitation in order; how hail is formed (a water droplet freezes and then falls and rises in a cold cloud); the four main types of precipitation (sleet, hail, rain, snow). A missed school question shows no answer and comes back with a short lesson.',
+    set: () => ({ heading: 'The Water Cycle Quiz', schoolQ: 'Drag the words to order them according to their correct place in the water cycle.\nHow is hail formed?\nWhat are the main types of precipitation? Select the four correct answers.', questions: [
+      'order: Drag the words to order them according to their correct place in the water cycle. | evaporation | condensation | precipitation // First water evaporates and goes up. Then it condenses into clouds. Then it falls as precipitation.',
+      'How is hail formed? | Crystals of ice form around bits of dirt in the air. | A water droplet freezes and then falls and rises in a cold cloud. | Snow falls through warm air and melts, and then freezes as it falls through a cold layer of air. | A water droplet freezes and then falls and rises in a cold cloud. // Hail goes up and down in a cold storm cloud and gets a new layer of ice each time.',
+      'multi: What are the main types of precipitation? Select the four correct answers. | humidity | *sleet | *hail | *rain | *snow | clouds // Precipitation is water that falls from clouds: rain, snow, sleet and hail. Clouds and humidity stay up in the air.'
+    ].join('\n'), retake: {
+      'Drag the words to order them according to their correct place in the water cycle.': {
+        teach: [
+          'The water cycle has **three steps**, and they always go in the **same order**.',
+          '1. The sun **heats** water and it goes **up** into the air as water vapor. (**up**)',
+          '2. High in the sky the water vapor **cools** and makes tiny drops: **clouds**. (**clouds**)',
+          '3. The drops get heavy and **fall back down**. (**down**)',
+          'What happens right after water goes up into the air? | it cools and makes clouds | it falls as rain | it soaks into the ground | it cools and makes clouds // Up, then clouds, then down.',
+          'Now think: up, clouds, down. Which word means each one?'
+        ].join('\n'),
+        warm: [
+          'Which comes first in the water cycle? | water goes up into the air | rain falls | clouds form | water goes up into the air // First the sun heats the water and it goes up.',
+          'Which comes last in the water cycle? | rain and snow fall down | water goes up | clouds form | rain and snow fall down // Last, the water falls back down. Then it starts again.'
+        ].join('\n')
+      },
+      'How is hail formed?': {
+        teach: [
+          '**Hail** is balls of ice that fall from big storm clouds.',
+          'Hail is made **inside a cold cloud**. Wind pushes a frozen drop **up and down, up and down**. Each trip adds another layer of ice, until it’s too heavy and falls.',
+          '**Snow** is different: snow is ice crystals that grow around tiny bits of dust. **Sleet** is different too: it melts on the way down, then freezes again near the ground.',
+          'Where does hail get its layers? | going up and down inside a cold cloud | sitting in a puddle | from the sun | going up and down inside a cold cloud // Up and down, up and down: a new layer each time.',
+          'Now think: which answer says the drop goes up and down in the cloud?'
+        ].join('\n'),
+        warm: [
+          'What makes a hailstone get bigger? | going up and down in a cold cloud again and again | melting in the sun | falling into a lake | going up and down in a cold cloud again and again // Each trip up adds another layer of ice.',
+          'Snow is made from… | ice crystals that grow around tiny bits of dust | drops going up and down in a storm | rain that melts | ice crystals that grow around tiny bits of dust // That’s snow, not hail. Hail goes up and down in a storm cloud.'
+        ].join('\n')
+      },
+      'What are the main types of precipitation? Select the four correct answers.': {
+        teach: [
+          '**Precipitation** is water that **falls** from the clouds to the ground.',
+          'There are **four** main kinds: **rain**, **snow**, **sleet**, and **hail**.',
+          '**Clouds** stay up in the sky. **Humidity** is water vapor in the air. They don’t fall, so they are not precipitation.',
+          'Which one is precipitation? | rain | a cloud | the sun | rain // Rain falls from the clouds.',
+          'Now think: which ones fall down from the clouds?'
+        ].join('\n'),
+        warm: [
+          'Which one is NOT precipitation? | fog | snow | hail | fog // Fog is a cloud near the ground. It doesn’t fall.',
+          'Which one is precipitation? | sleet | wind | the sun | sleet // Sleet is icy rain that falls from the clouds.'
+        ].join('\n')
+      }
+    } }) },
   /* Dec 17, 2026 (~8:20 AM, Dylan's screenshot + list for Thu 12/17): the school quiz "2.11 Quiz: Reading Bar Graphs" (3 points). One bar
      graph, no title seen: muffins 9, pies 5, cakes 7 (scale 0–10). Muffins? 9. How many FEWER pies than cake? 2. Muffins AND cakes? 16.
      Screenshot showed question 3 (he types the number in the box); 1 and 2 came from Dylan's list (assumed typed too, like 1 and 3).

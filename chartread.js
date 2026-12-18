@@ -17,18 +17,36 @@
      🩳 shorts = 6 #BAE6FD                  (a bar: its picture, then how tall; a color is optional)
    Questions: the same as Read a Venn Diagram (board: question = 11 / board: q | choice | choice | answer // why / board: !say it).
    He can tap each tally mark or picture as he counts it (it turns red; Clear my taps starts over). Graded = right the first time.
+
+   Dec 18, 2026 (the school's "2.14 Unit Checkpoint: Data Online Checkpoint" and the "Data Offline Checkpoint" sheet):
+     [pets] things // Look at the animals.   (a picture of mixed-up things to count; rows 🐹 guinea pigs = 4)
+     [muffins] venn Chocolate chips | Nuts  (a Venn diagram, rows like Read a Venn Diagram: Chocolate chips + Nuts = 🧁×3)
+     [rooms] groups // …                     (groups to sort into: Kitchen = ☕ coffee maker, 🍞 toaster)
+   New questions:
+     rooms: @sort Move the items to sort them…        (tap a thing, then the group it goes in; Check when all are sorted)
+     shelf: @make The top shelf has 1 book…           (a tally chart / picture graph / bar graph starts empty; + and − on each row)
+     objtally: @make[school] Make a tally chart…      ([name] = a picture shown above it to count from)
+     pets: Which bar graph matches? | #ga | #gb | #gc | #gc   (choices that start with # are charts, shown as pictures)
    School quiz questions (schoolQ) never show the answer; a 🎯 fix-it uses the "fix" map (practice, then the school question last). */
 
 const CR_COL = ['#3B82F6', '#EF4444', '#16A34A', '#F59E0B'];
 function CR_parseBoards(s) {
   const B = {}; let cur = null;
   L_lines(s).forEach(l => {
-    const h = l.match(/^\[([^\]]+)\]\s*(tally|tchart|t-chart|picture|pictograph|bar)?\s*(.*)$/i);
+    const h = l.match(/^\[([^\]]+)\]\s*(tally|tchart|t-chart|picture|pictograph|bar|things|venn|groups)?\s*(.*)$/i);
     if (h) { let t = h[3] || '', cap = '', cols = 0; const w = t.indexOf('//'); if (w >= 0) { cap = t.slice(w + 2).trim(); t = t.slice(0, w).trim(); }
       const cm = t.match(/\s*\b(?:cols|max)\s+(\d+)\s*$/i); if (cm) { cols = Math.min(20, +cm[1]); t = t.slice(0, cm.index); }
       const k = (h[2] || '').toLowerCase();
-      cur = { name: h[1].trim().toLowerCase(), kind: k === 'tally' ? 'tally' : /^pic/.test(k) ? 'picture' : k === 'bar' ? 'bar' : 'tchart', title: t.trim(), cap, cols, rows: [] }; B[cur.name] = cur; return; }
+      cur = { name: h[1].trim().toLowerCase(), kind: k === 'tally' ? 'tally' : /^pic/.test(k) ? 'picture' : k === 'bar' ? 'bar' : k === 'things' ? 'things' : k === 'venn' ? 'venn' : k === 'groups' ? 'groups' : 'tchart', title: t.trim(), cap, cols, rows: [] };
+      if (cur.kind === 'venn') { cur.circles = cur.title.split('|').map(x => x.trim()).filter(Boolean).slice(0, 3); cur.parts = {}; cur.title = ''; }
+      B[cur.name] = cur; return; }
     if (!cur) return;
+    if (cur.kind === 'venn') {   // Dec 18: like Read a Venn Diagram
+      const i = l.indexOf('='); if (i < 0) return;
+      const ks = l.slice(0, i).split('+').map(x => cur.circles.findIndex(c => VR_key(c) === VR_key(x))).filter(k => k >= 0); if (!ks.length) return;
+      const k = [...new Set(ks)].sort().join(''); cur.parts[k] = (cur.parts[k] || []).concat(...L_list(l.slice(i + 1)).map(VR_item)); return;
+    }
+    if (cur.kind === 'things') { const i = l.indexOf('='); if (i < 0) return; const it = VR_item(l.slice(0, i))[0]; cur.rows.push({ em: it.em, label: it.label, n: Math.min(20, parseInt(l.slice(i + 1), 10) || 0) }); return; }
     if (cur.kind === 'picture' && /^key\b/i.test(l)) { const m = l.replace(/^key\s*:?\s*/i, '').split('='); cur.key = { mk: (m[0] || '').trim(), says: (m[1] || '').trim() }; return; }
     const i = l.indexOf('='); if (i < 0) return;
     const left = l.slice(0, i).trim(), right = l.slice(i + 1).trim();
@@ -39,6 +57,16 @@ function CR_parseBoards(s) {
   });
   return B;
 }
+/* Dec 18: @sort / @make questions; # choices are charts (anything else: like Read a Venn Diagram) */
+function CR_parseProbs(s) {
+  return L_lines(s).map(l => {
+    const m = l.match(/^([A-Za-z0-9_-]+)\s*:\s*@(sort|make)\s*(?:\[([^\]]+)\])?\s*(.*)$/i);
+    if (!m) { const p = VR_parseProbs(l)[0]; if (p && p.kind === 'pick' && p.choices.every(c => c.startsWith('#'))) { p.pics = true; p.choices = p.choices.map(c => c.slice(1).trim().toLowerCase()); p.answer = p.answer.replace(/^#/, '').trim().toLowerCase(); } return p || null; }
+    let q = m[4], why = ''; const w = q.indexOf('//'); if (w >= 0) { why = q.slice(w + 2).trim(); q = q.slice(0, w).trim(); }
+    return { board: m[1].toLowerCase(), kind: m[2].toLowerCase(), q, why, ...(m[3] ? { src: m[3].trim().toLowerCase() } : {}) };
+  }).filter(Boolean);
+}
+const CR_rowName = r => r.head || [r.em, r.label].filter(Boolean).join(' ');
 /* tally marks for n: bundles of 4 lines with a slash = 5 */
 function CR_tally(n, x0, yMid, start, tap) {
   let g = '', x = x0, k = start;
@@ -56,6 +84,25 @@ function CR_tally(n, x0, yMid, start, tap) {
 function CR_svg(b, opts = {}) {
   if (!b) return '';
   const tap = opts.tap, ink = '#1F2937';
+  if (b.kind === 'venn') return VR_svg(b, opts);   // Dec 18
+  if (b.kind === 'things') {   // Dec 18: a picture of mixed-up things to count (the same spots every time)
+    const all = []; b.rows.forEach(r => { for (let j = 0; j < r.n; j++) all.push(r); });
+    let h = [...b.name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 17); const rnd = () => (h = (h * 1103515245 + 12345) >>> 0) / 4294967296;
+    const N = all.length, C = Math.max(3, Math.ceil(Math.sqrt(N * 1.7))), R = Math.ceil(N / C) + (N > 6 ? 1 : 0), CW = 84, RH = 80, W = C * CW + 16, H = R * RH + 16;
+    const cells = Array.from({ length: C * R }, (_, j) => j).map(j => [j, rnd()]).sort((a, b2) => a[1] - b2[1]).map(a => a[0]).slice(0, N);
+    const items = all.map(r => [r, rnd()]).sort((a, b2) => a[1] - b2[1]).map(a => a[0]);
+    let g = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="14" fill="#fff" stroke="#CBD5E1" stroke-width="2"/>`;
+    items.forEach((r, k) => {
+      const c = cells[k], x = 8 + (c % C) * CW + CW / 2 + (rnd() - 0.5) * 22, y = 8 + Math.floor(c / C) * RH + RH / 2 + (rnd() - 0.5) * 16, rot = Math.round((rnd() - 0.5) * 50);
+      g += `<g class="vr-it" data-i="${k}"${tap ? ' style="cursor:pointer"' : ''}><circle class="vr-ring" cx="${x}" cy="${y}" r="31" fill="${tap ? 'rgba(0,0,0,0)' : 'none'}" stroke="none"/>${r.em ? `<text x="${x}" y="${y + 14}" text-anchor="middle" font-size="40" transform="rotate(${rot} ${x} ${y})">${L_esc(r.em)}</text>` : `<text x="${x}" y="${y + 6}" text-anchor="middle" font-family="Andika, sans-serif" font-weight="700" font-size="16" fill="#1F2937">${L_esc(r.label)}</text>`}</g>`;
+    });
+    return `<svg class="cr-svg" viewBox="0 0 ${W} ${H}" style="width:${Math.min(opts.w || 460, W)}px;max-width:94vw;height:auto;display:block;margin:0 auto" role="img" aria-label="A picture of ${L_esc(b.rows.map(r => r.label || r.em).join(', '))}">${g}</svg>`;
+  }
+  if (b.kind === 'groups') {   // Dec 18: the boxes to sort into (printed sheet; on screen it's buttons)
+    const CW = 170, W = b.rows.length * CW + 8, H = 150;
+    let g = ''; b.rows.forEach((c, i) => { const x = 4 + i * CW; g += `<rect x="${x + 4}" y="4" width="${CW - 8}" height="${H - 8}" rx="10" fill="#fff" stroke="${ink}" stroke-width="2" stroke-dasharray="7 5"/><text x="${x + CW / 2}" y="34" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="22" fill="${ink}">${L_esc(c.head)}</text>`; });
+    return `<svg class="cr-svg" viewBox="0 0 ${W} ${H}" style="width:${Math.min(opts.w || 520, W)}px;max-width:94vw;height:auto;display:block;margin:0 auto">${g}</svg>`;
+  }
   if (b.kind === 'picture') {
     const nc = Math.max(b.cols || 0, ...b.rows.map(r => r.n), 3), CW = 64, LW = 92, RH = 74, TH = b.title ? 54 : 0, W = LW + nc * CW + 4, KH = b.key ? 46 : 0, H = TH + b.rows.length * RH + 4 + KH;
     let g = '', k = 0;
@@ -94,7 +141,7 @@ function CR_svg(b, opts = {}) {
     return `<svg class="cr-svg" viewBox="-4 0 ${W + 4} ${H}" style="width:${Math.min(opts.w || 420, W)}px;max-width:94vw;height:auto;display:block;margin:0 auto" role="img" aria-label="Bar graph${b.title ? ': ' + L_esc(b.title) : ''}">${g}</svg>`;
   }
   if (b.kind === 'tally') {
-    const maxN = Math.max(5, ...b.rows.map(r => r.n)), tw = Math.ceil(maxN / 5) * 66 + 20, W = 130 + tw, RH = 86, TH = b.title ? 58 : 0, H = TH + b.rows.length * RH + 4;
+    const maxN = Math.max(5, b.cols || 0, ...b.rows.map(r => r.n)), tw = Math.ceil(maxN / 5) * 66 + 20, W = 130 + tw, RH = 86, TH = b.title ? 58 : 0, H = TH + b.rows.length * RH + 4;
     let g = '', k = 0;
     if (b.title) g += `<rect x="2" y="2" width="${W - 4}" height="${TH}" fill="${opts.print ? '#fff' : '#F5E8F5'}" stroke="${ink}" stroke-width="2.5"/><text x="${W / 2}" y="${TH / 2 + 12}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="30" fill="${ink}">${L_esc(b.title)}</text>`;
     b.rows.forEach((r, i) => {
@@ -156,6 +203,37 @@ Object.assign(LT, {
           'plants: How many more flowers than trees are in the garden? = 5 // Flowers: 7. Trees: 2. 7 − 2 = 5 more.',
           'plants: !Make up your own question about this picture graph. Say it aloud.'
         ].join('\n') }) },
+      '2026-12-18': { note: 'The school’s “Data Offline Checkpoint” (3 questions, 15 points, for you to score and send to the teacher), on screen. 1: the fruit picture (4 oranges, 6 limes, 3 lemons): he fills in the Fruits pictograph with triangles (+ and − on each row). 2: the Farm Animals tally chart (4 cows, 8 chickens, 6 pigs): he makes the bar graph. 3: Kiki’s buttons T-chart (7 circles, 3 squares, 5 triangles): how many triangles (5) and how many more circles than squares (4). It’s a checkpoint, so a miss shows no answer. Limes are 🍈 (there is no lime emoji); the printed copy is ours, not the school’s page.', set: () => ({ heading: 'Data Offline Checkpoint', inst: 'Solve the problems.',
+        schoolQ: 'Draw triangles to complete the pictograph.\nThis tally chart shows how many cows, chickens, and pigs are on a farm. Use the tally chart to make a bar graph.\nHow many buttons are triangles?\nHow many more buttons are circles than squares?',
+        boards: [
+          '[fruitpic] things // Look at the fruit.',
+          '🍊 oranges = 4',
+          '🍈 limes = 6',
+          '🍋 lemons = 3',
+          '[fruits] picture Fruits cols 10',
+          '🍊 oranges = 4 ▲',
+          '🍈 limes = 6 ▲',
+          '🍋 lemons = 3 ▲',
+          'key ▲ = 1 fruit',
+          '[farmtally] tally Farm Animals // This tally chart shows how many cows, chickens, and pigs are on a farm.',
+          '🐄 cows = 4',
+          '🐔 chickens = 8',
+          '🐖 pigs = 6',
+          '[farmbar] bar Animals on a Farm max 10',
+          '🐄 cows = 4 #FDE68A',
+          '🐔 chickens = 8 #FBCFE8',
+          '🐖 pigs = 6 #BAE6FD',
+          '[buttons] tchart // This T-chart shows how many circle, square, and triangle buttons that Kiki has.',
+          'Circle = 🟢×7',
+          'Square = 🟦×3',
+          'Triangle = 🔺×5'
+        ].join('\n'),
+        probs: [
+          'fruits: @make[fruitpic] Draw triangles to complete the pictograph. // Count each kind of fruit in the picture. Put one triangle in its row for each one: oranges 4, limes 6, lemons 3.',
+          'farmbar: @make[farmtally] This tally chart shows how many cows, chickens, and pigs are on a farm. Use the tally chart to make a bar graph. // Count the tally marks in each row (a tally with a line across is 5). Make each bar that tall: cows 4, chickens 8, pigs 6.',
+          'buttons: How many buttons are triangles? = 5',
+          'buttons: How many more buttons are circles than squares? = 4'
+        ].join('\n') }) },
       '2026-12-17': { note: 'Same two bar graphs and 8 questions as the school sheet “Data Questions (D): Read Bar Graphs”. Page 1: Donated Clothes (6 shorts, 4 shirts): 6 shorts, 2 more shorts than shirts, 10 in all. Page 2: Favorite Weather (sun 10, rain 8, snow 1): snow is liked by the fewest, 8 like rain, 9 like rain or snow. Questions 4 and 8 (make up your own question) are said out loud and recorded for you. The pictures are emoji, not the sheet’s drawings.', set: () => ({ heading: 'Read Bar Graphs', inst: 'Use the bar graph to answer each question.',
         boards: [
           '[clothes] bar Donated Clothes max 10 // Use this bar graph of clothes that James donates.',
@@ -186,29 +264,108 @@ Object.assign(LT, {
     ],
     acts: () => [],
     title: c => (c.heading || '').trim() || 'Read a Chart',
-    data: c => ({ heading: LT.chartread.title(c), inst: (c.inst || '').trim(), boards: CR_parseBoards(c.boards), probs: VR_parseProbs(c.probs), schoolQ: L_lines(c.schoolQ || '') }),
-    check: d => !Object.keys(d.boards).length ? 'Type a chart: a line like [pets] tally Pets, then its rows.' : !d.probs.length ? 'Type a question, like “pets: How many cats are there? = 7”.' : (d.probs.find(p => !d.boards[p.board]) ? `There’s no chart named “${d.probs.find(p => !d.boards[p.board]).board}”.` : '')
+    data: c => ({ heading: LT.chartread.title(c), inst: (c.inst || '').trim(), boards: CR_parseBoards(c.boards), probs: CR_parseProbs(c.probs), schoolQ: L_lines(c.schoolQ || '') }),
+    check: d => !Object.keys(d.boards).length ? 'Type a chart: a line like [pets] tally Pets, then its rows.' : !d.probs.length ? 'Type a question, like “pets: How many cats are there? = 7”.' : (d.probs.find(p => !d.boards[p.board]) ? `There’s no chart named “${d.probs.find(p => !d.boards[p.board]).board}”.` : d.probs.find(p => (p.src && !d.boards[p.src]) || (p.pics && p.choices.some(c => !d.boards[c]))) ? 'A question uses a chart name that isn’t in the Charts box.' : d.probs.find(p => p.kind === 'sort' && d.boards[p.board].kind !== 'groups') ? '@sort needs a groups chart.' : d.probs.find(p => p.kind === 'make' && !['tally', 'picture', 'bar'].includes(d.boards[p.board].kind)) ? '@make needs a tally chart, picture graph or bar graph.' : '')
   }
 });
 L_IDS.push('chartread');
 L_CLASS_OF.chartread = 'math';
 
 LT.chartread.print = (d, exact) => {
-  const groups = []; d.probs.forEach((p, i) => { const g = groups.at(-1); if (g && g.board === p.board) g.qs.push([i, p]); else groups.push({ board: p.board, qs: [[i, p]] }); });
+  const groups = []; d.probs.forEach((p, i) => { const g = groups.at(-1); if (g && g.board === p.board && !['sort', 'make'].includes(p.kind) && !['sort', 'make'].includes(g.qs[0][1].kind) && !p.pics) g.qs.push([i, p]); else groups.push({ board: p.board, qs: [[i, p]] }); });
+  const cap = b => b && b.cap ? `<div style="padding:2px 24px;font:700 19px Andika,sans-serif;color:#2563EB">${L_esc(b.cap)}</div>` : '';
+  const pw = b => !b ? 330 : b.kind === 'picture' ? 520 : b.kind === 'bar' ? 300 : b.kind === 'venn' ? 420 : b.kind === 'things' ? 400 : 330;
+  const Q = (i, p, extra = '') => `<div style="font:600 20px Andika,sans-serif;padding:6px 24px"><b style="color:#2563EB">${i + 1}.</b> ${L_esc(p.q)}${extra}</div>`;
   return L_sheetOf(nameDate() + title(d.heading, d.inst || 'Use the chart.', star('#3B82F6'), star('#EF4444'))
-    + groups.map(g => { const b = d.boards[g.board]; return `${b && b.cap ? `<div style="padding:2px 24px;font:700 19px Andika,sans-serif;color:#2563EB">${L_esc(b.cap)}</div>` : ''}<div style="padding:4px 20px">${CR_svg(b, { print: true, w: b && b.kind === 'picture' ? 520 : b && b.kind === 'bar' ? 300 : 330 })}</div><div style="display:flex;flex-direction:column;gap:14px;padding:6px 24px 12px">${g.qs.map(([i, p]) => `<div style="font:600 20px Andika,sans-serif"><b style="color:#2563EB">${i + 1}.</b> ${L_esc(p.q)} ${p.kind === 'num' ? '<span style="display:inline-block;width:70px;border-bottom:2px solid #2563EB"></span>' : p.kind === 'pick' ? `<div style="margin:6px 0 0 26px;display:flex;gap:28px">${p.choices.map(c => `<span>○ ${L_esc(c)}</span>`).join('')}</div>` : ''}</div>`).join('')}</div>`; }).join(''), exact, { gap: 10 });
+    + groups.map(g => { const b = d.boards[g.board], [i0, p0] = g.qs[0];
+      if (p0.kind === 'sort') { const its = b.rows.flatMap(r => r.items).map(it => [it, (CR_rowName(it).length * 7) % 11]).sort((a, z) => a[1] - z[1]).map(a => a[0]);   // Dec 18
+        return Q(i0, p0) + `<div style="padding:4px 20px">${CR_svg(b, { print: true, w: 520 })}</div><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:4px 20px 12px">${its.map(it => `<span style="border:2px dashed #94A3B8;border-radius:10px;padding:4px 12px;font:600 18px Andika,sans-serif">${L_esc(CR_rowName(it))}</span>`).join('')}</div>`; }
+      if (p0.kind === 'make') { const src = p0.src && d.boards[p0.src], empty = { ...b, cols: Math.max(b.cols || 0, ...b.rows.map(r => r.n)), rows: b.rows.map(r => ({ ...r, n: 0 })) };
+        return Q(i0, p0) + (src ? cap(src) + `<div style="padding:4px 20px">${CR_svg(src, { print: true, w: pw(src) })}</div>` : '') + `<div style="padding:4px 20px 12px">${CR_svg(empty, { print: true, w: pw(b) })}</div>`; }
+      if (p0.pics) return cap(b) + `<div style="padding:4px 20px">${CR_svg(b, { print: true, w: pw(b) })}</div>` + Q(i0, p0) + `<div style="display:flex;gap:14px;justify-content:center;padding:4px 20px 12px">${p0.choices.map((c, k) => `<div style="text-align:center;font:700 18px Andika,sans-serif">○ ${k + 1}${CR_svg(d.boards[c], { print: true, w: 180 })}</div>`).join('')}</div>`;
+      return `${cap(b)}<div style="padding:4px 20px">${CR_svg(b, { print: true, w: pw(b) })}</div><div style="display:flex;flex-direction:column;gap:14px;padding:6px 0 12px">${g.qs.map(([i, p]) => Q(i, p, p.kind === 'num' ? ' <span style="display:inline-block;width:70px;border-bottom:2px solid #2563EB"></span>' : p.kind === 'pick' ? `<div style="margin:6px 0 0 26px;display:flex;gap:28px">${p.choices.map(c => `<span>○ ${L_esc(c)}</span>`).join('')}</div>` : '')).join('')}</div>`; }).join(''), exact, { gap: 10 });
 };
 
 LT.chartread.run = () => {
-  const d = SD, P = /quiz/i.test(d.heading) ? 'Quiz' : 'Read a Chart', run = Date.now().toString(36);
+  const d = SD, P = /quiz|checkpoint/i.test(d.heading) ? 'Quiz' : 'Read a Chart', run = Date.now().toString(36);
   const isSchool = q => typeof L_isSchoolQ === 'function' && L_isSchoolQ(q);
   const NR = () => SD.fixOf ? L_FIXMISS : L_NOREVEAL;
+  const capOf = b => b && b.cap ? `<div class="cr-cap">${L_esc(b.cap)}</div>` : '';
+  const wOf = b => !b ? 420 : b.kind === 'tally' ? 430 : b.kind === 'picture' ? 600 : b.kind === 'bar' ? 400 : b.kind === 'venn' ? 520 : b.kind === 'things' ? 460 : 420;
+  /* Dec 18: @sort. Tap a thing, then the box it goes in. Check when everything is sorted. Wrong ones go back (school: one check, no answer). */
+  const doSort = async (x, i, n, b, sch) => {
+    const items = L_shuf(b.rows.flatMap((r, g) => r.items.map(it => ({ ...it, g })))), at = items.map(() => -1), tries = []; let sel = -1;
+    app.innerHTML = L_exactTag() + head(L_esc(x.q)) + L_count(i, n, 'Question') + `<div class="row" style="justify-content:center"><button class="btn" id="hearQ">${SPK}Hear the question</button></div><div id="crG" class="cr-groups"></div><div class="message" id="msg">Tap a picture, then tap the box it goes in.</div><div id="crT" class="cr-tray"></div><div id="io"><div class="row acts"><button class="btn big primary" id="crChk" disabled>Check ✓</button></div></div>`;
+    const sq = () => say(x.q, 0.9); $('hearQ').onclick = sq; sq();
+    const btn = (it, k) => `<button class="cr-thing${sel === k ? ' sel' : ''}" data-k="${k}">${it.em ? `<span>${L_esc(it.em)}</span>` : ''}${L_esc(it.label)}</button>`;
+    const draw = () => {
+      $('crG').innerHTML = b.rows.map((r, g) => `<div class="cr-grp${sel >= 0 ? ' ready' : ''}" data-g="${g}"><div class="cr-gh"><span class="s-chsnd" data-hs="${g}">🔊</span>${L_esc(r.head)}</div><div class="cr-gin">${items.map((it, k) => at[k] === g ? btn(it, k) : '').join('')}</div></div>`).join('');
+      $('crT').innerHTML = items.map((it, k) => at[k] < 0 ? btn(it, k) : '').join('') || '<span style="opacity:.7">All sorted! Tap Check.</span>';
+      $('crChk').disabled = at.some(v => v < 0);
+    };
+    draw();
+    let done = false;
+    app.onclick = e => {
+      if (done) return;
+      const hs = e.target.closest('[data-hs]'); if (hs) { e.stopPropagation(); say(b.rows[+hs.dataset.hs].head, 0.9); return; }
+      const t = e.target.closest('.cr-thing'), g0 = e.target.closest('.cr-grp');
+      if (g0 && sel >= 0 && (!t || +t.dataset.k !== sel)) { at[sel] = +g0.dataset.g; sel = -1; draw(); return; }   // a thing is picked: a tap anywhere in a box puts it there
+      if (t) { const k = +t.dataset.k; if (at[k] >= 0) at[k] = -1; sel = sel === k ? -1 : k; say(items[k].label || '', 0.95); draw(); return; }
+      const gb = e.target.closest('.cr-grp'); if (gb && sel >= 0) { at[sel] = +gb.dataset.g; sel = -1; draw(); }
+    };
+    let ok = false;
+    for (;;) {
+      await new Promise(r => { $('crChk').onclick = r; });
+      const wrong = items.map((it, k) => at[k] !== it.g ? k : -1).filter(k => k >= 0);
+      tries.push(items.map((it, k) => `${CR_rowName(it)} → ${b.rows[at[k]].head}`).join('; '));
+      if (!wrong.length) { ok = tries.length === 1; done = true; draw(); setMsg(ok ? 'Yes! Everything is in the right place! ⭐' : 'Yes! You sorted them all!', 'good'); fb('Yes!', 1); if (ok) confetti(); await nextUp(1500); break; }
+      if (sch) { done = true; $('crChk').disabled = true; const m = SD.fixOf ? L_FIXMISS : L_NOREVEAL; setMsg(m, 'try'); fb(m, 0.95); await nextUp(2000); break; }
+      wrong.forEach(k => { at[k] = -1; }); sel = -1; draw(); shakeEl($('crT'));
+      const m = `${wrong.length === 1 ? 'One is' : wrong.length + ' are'} not in the right box yet. ${x.why ? x.why + ' ' : ''}Try ${wrong.length === 1 ? 'it' : 'those'} again!`; setMsg(m, 'try'); fb(m, 0.92);
+    }
+    app.onclick = null;
+    const ans = b.rows.map(r => `${r.head}: ${r.items.map(CR_rowName).join(', ')}`).join(' · ');
+    mark(P, x.q, ok, tries[0], ans, null, { ...(!ok && sch ? { noReveal: true, ...(SD.fixOf ? { flag: true } : {}) } : {}), text: x.q, why: x.why }, tries);
+  };
+  /* Dec 18: @make. The chart starts empty; + and − on each row (a picture to count from can be shown above it). */
+  const doMake = async (x, i, n, b, sch) => {
+    const src = x.src && d.boards[x.src], tgt = b.rows.map(r => r.n), cnt = b.rows.map(() => 0), tries = [], top = Math.max(b.cols || 0, ...tgt, b.kind === 'tally' ? 6 : 5);
+    const shown = () => ({ ...b, cols: top, rows: b.rows.map((r, k) => ({ ...r, n: cnt[k] })) });
+    const what = b.kind === 'tally' ? 'tally marks' : b.kind === 'bar' ? 'boxes' : 'pictures';
+    app.innerHTML = L_exactTag() + head(L_esc(x.q)) + L_count(i, n, 'Question') + capOf(b) + (src ? `${capOf(src)}<div id="crS" class="cr-src">${CR_svg(src, { tap: true, w: wOf(src) - 60 })}</div>` : '')
+      + `<div class="row" style="justify-content:center;gap:10px"><button class="btn" id="hearQ">${SPK}Hear the question</button>${src ? '<button class="btn" id="crClear">↺ Clear my taps</button>' : ''}</div>`
+      + `<div class="cr-make"><div id="crD"></div><div id="crM" class="cr-mrows"></div></div><div class="message" id="msg">${src ? 'Count each kind in the picture (tap them!). Then ' : ''}Use + and − to put the right number of ${what} in each row.</div><div id="io"><div class="row acts"><button class="btn big primary" id="crChk">Check ✓</button></div></div>`;
+    const sq = () => say(x.q, 0.9); $('hearQ').onclick = sq; sq();
+    if (src) { $('crS').onclick = e => { const g = e.target.closest('.vr-it, .cr-it'); if (g) g.classList.toggle('on'); }; $('crClear').onclick = () => app.querySelectorAll('#crS .on').forEach(g => g.classList.remove('on')); }
+    const draw = (bad = []) => {
+      $('crD').innerHTML = CR_svg(shown(), { w: b.kind === 'bar' ? 330 : b.kind === 'picture' ? 520 : 400 });
+      $('crM').innerHTML = b.rows.map((r, k) => `<div class="cr-mrow${bad.includes(k) ? ' bad' : ''}"><span class="cr-mlab">${L_esc(CR_rowName(r))}</span><button class="cr-pm" data-k="${k}" data-d="-1" aria-label="one less">−</button><b>${cnt[k]}</b><button class="cr-pm" data-k="${k}" data-d="1" aria-label="one more">+</button></div>`).join('');
+    };
+    draw();
+    let live = true;
+    $('crM').onclick = e => { const p = e.target.closest('.cr-pm'); if (!p || !live) return; const k = +p.dataset.k; cnt[k] = Math.max(0, Math.min(top, cnt[k] + +p.dataset.d)); draw(); };
+    let ok = false;
+    for (;;) {
+      await new Promise(r => { $('crChk').onclick = r; });
+      tries.push(b.rows.map((r, k) => `${CR_rowName(r)} ${cnt[k]}`).join(', '));
+      const bad = tgt.map((t, k) => cnt[k] !== t ? k : -1).filter(k => k >= 0);
+      if (!bad.length) { ok = tries.length === 1; live = false; setMsg(ok ? 'Yes! Your chart is just right! ⭐' : 'Yes! Your chart is right now!', 'good'); fb('Yes! Your chart is right!', 1); if (ok) confetti(); await nextUp(1600); break; }
+      if (sch) { live = false; $('crChk').disabled = true; const m = SD.fixOf ? L_FIXMISS : L_NOREVEAL; setMsg(m, 'try'); fb(m, 0.95); await nextUp(2000); break; }
+      draw(bad); shakeEl($('crM'));
+      const r0 = b.rows[bad[0]], m = `Look again at the ${CR_rowName(r0).replace(/^[^A-Za-z]+/, '') || 'row'} row${bad.length > 1 ? ' and the others with a red line' : ''}. ${tries.length >= 2 && x.why ? x.why + ' ' : 'Count again! '}`;
+      setMsg(m, 'try'); fb(m, 0.92);
+    }
+    const ans = b.rows.map(r => `${CR_rowName(r)} ${r.n}`).join(', ');
+    mark(P, x.q, ok, tries[0], ans, null, { ...(!ok && sch ? { noReveal: true, ...(SD.fixOf ? { flag: true } : {}) } : {}), text: x.q, why: x.why, html: CR_svg(shown(), { w: 260 }) }, tries);
+  };
   const doOne = async (x, i, n) => {
     window.L_CUR_I = i;
     const b = d.boards[x.board], sch = x.kind !== 'say' && isSchool(x.q), tally = b && b.kind === 'tally', picg = b && b.kind === 'picture', bar = b && b.kind === 'bar';
-    app.innerHTML = L_exactTag() + head(L_esc(x.q)) + L_count(i, n, 'Question') + (b && b.cap ? `<div class="cr-cap">${L_esc(b.cap)}</div>` : '') + `<div id="crD">${CR_svg(b, { tap: true, w: tally ? 430 : picg ? 600 : bar ? 400 : 420 })}</div>`
+    if (x.kind === 'sort') return doSort(x, i, n, b, sch);
+    if (x.kind === 'make') return doMake(x, i, n, b, sch);
+    app.innerHTML = L_exactTag() + head(L_esc(x.q)) + L_count(i, n, 'Question') + (b && b.cap ? `<div class="cr-cap">${L_esc(b.cap)}</div>` : '') + `<div id="crD">${CR_svg(b, { tap: true, w: x.pics ? 300 : wOf(b) })}</div>`
       + `<div class="row" style="justify-content:center;gap:10px"><button class="btn" id="hearQ">${SPK}Hear the question</button>${x.kind !== 'say' ? '<button class="btn" id="crClear">↺ Clear my taps</button>' : ''}</div><div class="message" id="msg">${x.kind === 'say' ? '' : bar ? 'Find the top of the bar, then look across to the number. You can tap each box to count it!' : tally ? 'Tap each tally mark as you count it. A line across is 5!' : picg && b.key ? 'Tap each mark as you count it. Each one is 1!' : 'Tap each picture as you count it.'}</div><div id="lsSay"></div><div id="io"></div>`;
-    const sq = () => say((b && b.cap && i === d.probs.findIndex(p => p.board === x.board) ? b.cap + ' ' : '') + x.q + (x.kind === 'pick' ? ' ' + x.choices.map(c => c.replace(/^[^A-Za-z0-9]+/, '')).join(', or ') : ''), 0.9); $('hearQ').onclick = sq; sq();
+    const sq = () => say((b && b.cap && i === d.probs.findIndex(p => p.board === x.board) ? b.cap + ' ' : '') + x.q + (x.kind === 'pick' && !x.pics ? ' ' + x.choices.map(c => c.replace(/^[^A-Za-z0-9]+/, '')).join(', or ') : ''), 0.9); $('hearQ').onclick = sq; sq();
     let taps = 0;
     $('crD').onclick = e => { const g = e.target.closest('.cr-it, .vr-it'); if (!g || x.kind === 'say') return; g.classList.toggle('on'); taps++; };
     if ($('crClear')) $('crClear').onclick = () => app.querySelectorAll('#crD .on').forEach(g => g.classList.remove('on'));
@@ -225,8 +382,9 @@ LT.chartread.run = () => {
       mark(P, x.q, r.ok, r.typed, String(x.n), null, { ...(r.noReveal ? { noReveal: true, ...(SD.fixOf ? { flag: true } : {}) } : {}), text: x.q, why: x.why, html: pic, taps }, r.attempts);
       return;
     }
-    const ch = L_shuf(x.choices), picks = []; let nr = false;
-    $('io').innerHTML = `<div class="ls-choices${ch.length <= 3 ? ' row2' : ''}" id="ch">${ch.map((c, j) => `<button data-c="${j}"><span class="s-chsnd" data-s="${j}" title="Hear it">🔊</span>${L_esc(c)}</button>`).join('')}</div>`;
+    const ch = x.pics ? x.choices.slice() : L_shuf(x.choices), picks = []; let nr = false;   // Dec 18: chart choices stay in the school's order (1st, 2nd, 3rd graph)
+    $('io').innerHTML = x.pics ? `<div class="cr-pics" id="ch">${ch.map((c, j) => `<button data-c="${j}"><b>${j + 1}</b>${CR_svg(d.boards[c], { w: 165 })}</button>`).join('')}</div>`
+      : `<div class="ls-choices${ch.length <= 3 ? ' row2' : ''}" id="ch">${ch.map((c, j) => `<button data-c="${j}"><span class="s-chsnd" data-s="${j}" title="Hear it">🔊</span>${L_esc(c)}</button>`).join('')}</div>`;
     await new Promise(res => {
       $('ch').onclick = e => {
         const hs = e.target.closest('.s-chsnd'); if (hs) { say(ch[+hs.dataset.s].replace(/^[^A-Za-z0-9]+/, ''), 0.9); return; }
@@ -237,7 +395,8 @@ LT.chartread.run = () => {
         bt.classList.add('wrong'); bt.disabled = true; const m = `Not that one. ${x.why ? x.why.split('.')[0] + '.' : 'Count again.'} Try again!`; setMsg(m, 'try'); fb(m, 0.92);
       };
     });
-    mark(P, x.q, picks.length === 1 && picks[0] === x.answer, picks.map(c => c + (c === x.answer ? '' : ' ✗')).join(' → '), x.answer, null, { ...(nr ? { noReveal: true, ...(SD.fixOf ? { flag: true } : {}) } : {}), text: x.q, why: x.why, html: pic, choices: x.choices, taps }, picks);
+    const nm = c => x.pics ? `graph ${x.choices.indexOf(c) + 1}` : c;
+    mark(P, x.q, picks.length === 1 && picks[0] === x.answer, picks.map(c => nm(c) + (c === x.answer ? '' : ' ✗')).join(' → '), nm(x.answer), null, { ...(nr ? { noReveal: true, ...(SD.fixOf ? { flag: true } : {}) } : {}), text: x.q, why: x.why, html: pic, choices: x.pics ? x.choices.map(nm) : x.choices, taps }, picks.map(nm));
   };
   PARTS = [{ name: P, run: async () => {
     await each(d.probs.length, i => new Promise(async done => { await doOne(d.probs[i], i, d.probs.length); done(); }));
@@ -253,4 +412,27 @@ if (L_IN_DO) { const st = document.createElement('style'); st.textContent = `
   #crD .cr-it.on .cr-mk { stroke:#E11D48; stroke-width:5; }
   #crD .cr-bar.on .cr-blk { stroke:#E11D48; stroke-width:4; filter:brightness(.88); }
   .cr-cap { text-align:center; font:700 19px Andika, sans-serif; color:#FDE68A; margin:2px 12px 4px; }
+  #crS { width:fit-content; max-width:96vw; margin:4px auto; background:#fff; border-radius:18px; padding:6px; touch-action:manipulation; }
+  #crS .vr-it.on .vr-ring { stroke:#E11D48; stroke-width:4; fill:rgba(225,29,72,.10); }
+  .cr-make { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; align-items:center; }
+  .cr-make #crD { margin:0; }
+  .cr-mrows { display:flex; flex-direction:column; gap:8px; }
+  .cr-mrow { display:flex; align-items:center; gap:10px; background:var(--surface-2); border:3px solid var(--line); border-radius:16px; padding:6px 10px; font:700 20px Fredoka, sans-serif; }
+  .cr-mrow.bad { border-color:#F87171; }
+  .cr-mrow b { min-width:34px; text-align:center; font-size:28px; }
+  .cr-mlab { min-width:130px; }
+  .cr-pm { width:56px; height:56px; border-radius:14px; border:3px solid var(--line); background:#0F172A; color:var(--ink); font:700 32px Fredoka, sans-serif; cursor:pointer; touch-action:manipulation; }
+  .cr-groups { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:6px auto; }
+  .cr-grp { flex:1 1 200px; max-width:300px; min-height:150px; border:3px dashed #64748B; border-radius:18px; background:var(--surface-2); padding:6px; cursor:pointer; touch-action:manipulation; }
+  .cr-grp.ready { border-color:#FACC15; }
+  .cr-gh { font:700 24px Fredoka, sans-serif; text-align:center; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .cr-gin { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:6px; }
+  .cr-tray { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:6px auto; min-height:90px; }
+  .cr-thing { display:flex; flex-direction:column; align-items:center; font:700 17px Fredoka, sans-serif; border:3px solid var(--line); background:#0F172A; color:var(--ink); border-radius:16px; padding:6px 12px; cursor:pointer; touch-action:manipulation; }
+  .cr-thing span { font-size:44px; line-height:1.1; }
+  .cr-thing.sel { border-color:#FACC15; background:#3B2F0E; transform:scale(1.06); }
+  .cr-pics { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .cr-pics button { background:#fff; border:4px solid var(--line); border-radius:18px; padding:6px; cursor:pointer; touch-action:manipulation; position:relative; }
+  .cr-pics button b { position:absolute; top:4px; left:10px; font:700 26px Fredoka, sans-serif; color:#1E3A8A; }
+  .cr-pics button.right { border-color:var(--good); } .cr-pics button.wrong { border-color:#F87171; opacity:.6; }
 `; document.head.appendChild(st); }

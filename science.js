@@ -71,12 +71,48 @@ function S_quizParse(t) {
   return String(t || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
     const sp = l.match(/^spell\s*:\s*([a-z'’ -]+)$/i);   // Dec 9, 2026 (school quiz "7.05 Spelling List 5"): he hears the word and types it
     if (sp) { const w = sp[1].trim().toLowerCase(); return { spell: true, q: `Spell: ${w}`, choices: [], answer: w, why: '' }; }
+    const om = l.match(/^(order|multi)\s*:\s*(.+)$/i);   // Dec 18, 2026 (school quiz "3.07 The Water Cycle"): put in order / pick every right one
+    if (om) { const [m0, w0 = ''] = om[2].split('//'), p0 = m0.split('|').map(x => x.trim()).filter(Boolean); if (p0.length < 3) return null;
+      if (om[1].toLowerCase() === 'order') return { q: p0[0], choices: p0.slice(1), answer: p0.slice(1).join(' → '), why: w0.trim(), order: true };
+      const ch = p0.slice(1).map(x => x.replace(/^\*\s*/, '')), right = p0.slice(1).filter(x => x.startsWith('*')).map(x => x.replace(/^\*\s*/, ''));
+      return right.length ? { q: p0[0], choices: ch, answer: right.join(', '), why: w0.trim(), multi: true } : null; }
     const say = l.startsWith('!'); if (say) l = l.slice(1).trim();
     const [main, why = ''] = l.split('//'), p = main.split('|').map(x => x.trim()).filter(Boolean);
     if (p.length < 4) return null;
     const ans = p[p.length - 1], choices = p.slice(1, -1);
     return { q: p[0], choices, answer: choices.find(c => c.toLowerCase() === ans.toLowerCase()) || choices[0], why: why.trim(), say };
   }).filter(Boolean);
+}
+/* Dec 18, 2026: order / multi questions (also found from a saved answer, for Learn It Again: "a → b → c" or "a, b, c" of its choices) */
+function S_special(q) {
+  if (q.order) return 'order'; if (q.multi) return 'multi';
+  const a = String(q.answer || ''), ch = q.choices || [];
+  if (a.includes(' → ') && a.split(' → ').every(x => ch.includes(x))) return 'order';
+  if (!ch.includes(a) && a.includes(', ') && a.split(', ').every(x => ch.includes(x))) return 'multi';
+  return '';
+}
+// draws in #io; resolves { his, ok } when he taps Check (one try)
+function S_askSpecial(q, kind) {
+  return new Promise(res => {
+    const n = q.choices.length; let mix = L_shuf(q.choices); for (let t = 0; t < 6 && kind === 'order' && mix.join('|') === q.choices.join('|'); t++) mix = L_shuf(q.choices);
+    const slots = [], picked = new Set();
+    const draw = () => {
+      $('io').innerHTML = (kind === 'order' ? `<div class="s-slots">${Array.from({ length: n }, (_, k) => `<button class="s-slot${slots[k] != null ? ' full' : ''}" data-u="${k}"><b>${k + 1}</b>${slots[k] != null ? L_esc(mix[slots[k]]) : ''}</button>`).join('')}</div><div class="message" style="font-size:18px">Tap them in order: 1st, 2nd, 3rd… Tap a box to take one back.</div>` : `<div class="message" style="font-size:18px">Tap every right answer. Tap again to take it back.</div>`)
+        + `<div class="ls-choices${mix.every(c => c.length < 24) ? ' row2' : ''}" id="ch">${mix.map((c, j) => kind === 'order' && slots.includes(j) ? '' : `<button data-c="${j}" class="${picked.has(j) ? 's-on' : ''}"><span class="s-chsnd" data-s="${j}" title="Hear it">🔊</span>${kind === 'multi' ? `<span class="s-box">${picked.has(j) ? '✓' : ''}</span>` : ''}${L_esc(c)}</button>`).join('')}</div>`
+        + `<div class="row acts"><button class="btn big primary" id="sChk"${(kind === 'order' ? slots.length < n : !picked.size) ? ' disabled' : ''}>Check ✓</button></div>`;
+    };
+    draw();
+    $('io').onclick = e => {
+      const hs = e.target.closest('.s-chsnd'); if (hs) { say(mix[+hs.dataset.s], 0.9); return; }
+      const u = e.target.closest('[data-u]'); if (u) { const k = +u.dataset.u; if (slots[k] != null) { slots.splice(k, 1); draw(); } return; }
+      const b = e.target.closest('[data-c]'); if (b) { const j = +b.dataset.c; if (kind === 'order') slots.push(j); else picked.has(j) ? picked.delete(j) : picked.add(j); say(mix[j], 0.95); draw(); return; }
+      if (e.target.closest('#sChk')) {
+        $('io').onclick = null; $('io').querySelectorAll('button').forEach(x => { x.disabled = true; }); $('sChk').remove();
+        const his = kind === 'order' ? slots.map(j => mix[j]).join(' → ') : q.choices.filter(c => [...picked].some(j => mix[j] === c)).join(', ');
+        res({ his, ok: his === q.answer });
+      }
+    };
+  });
 }
 /* Dec 9, 2026 (Dylan: he missed the Eagle on the Moon text-structure question, "some help… before the quiz… nothing long"): optional
    Learn It First cards, shown and read before the quiz. A plain line is a card ("**word**" = bold); a line with | is a practice tap
@@ -186,6 +222,24 @@ Object.assign(LT, {
         'What happens first? | Ellen Ochoa flies to the space station. | Kathryn Sullivan walks in space. | Sally Ride flies on the space shuttle. | Sally Ride flies on the space shuttle. // Sally Ride flew on the space shuttle in 1983. Kathryn Sullivan walked in space in 1984. Ellen Ochoa flew to the space station in 1999. 1983 is first!',
         'Who was the first American woman in space? | Sally Ride | Ellen Ochoa | Kathryn Sullivan | Sally Ride // Sally Ride flew on the space shuttle in 1983. She was the first American woman in space.',
         'What does first mean? | It happened before all the others. | It happened last. | It happened in the middle. | It happened before all the others. // First means before all the others. Last means after all the others.'
+      ].join('\n') }) },
+      '2026-12-18': { note: 'K12 Science 3.07 The Water Cycle, flipped so he shows The Study instead of you: Learn It First (what a cycle is, cycles in nature, the 4 keywords, how a hailstone gets its layers, the bowl-and-mug model shown in words so no hot water is needed), then 8 tap-the-answer questions from the lesson’s Think It Through (Hailstones, Watch It Happen, Water Changes, Play Precipitation; trimmed so his day isn’t too long). The hailstone’s trip is put in order. Skipped (need you there): Day 7 of the My Weather Observations chart outside, and the clay hailstone. Wrong choices and wording of our own questions are ours.', set: () => ({ heading: 'The Water Cycle: Show What You Know', learn: [
+        'A **cycle** is something that happens **over and over again**, like day and night, or the seasons.',
+        '**Evaporate**: when water is **heated**, it changes from a liquid into a gas called **water vapor**. The water vapor goes **up** into the air.',
+        '**Condense**: when water vapor **cools down**, it changes back into tiny drops of **liquid water**. Lots of tiny drops together make a **cloud**.',
+        '**Precipitation**: water that falls from the clouds as **rain**, **snow**, **sleet**, or **hail**.',
+        'A **hailstone** starts as a **water droplet** in a big, cold storm cloud.',
+        'Strong winds push it **up** where it is very cold, and it **freezes**. It falls **down**, gets wet, and gets pushed **up** again. Every trip up adds a new **layer of ice**. When it gets **too heavy**, it falls as **hail**.',
+        'In the model (a bowl of hot water, an empty mug in the middle, plastic wrap on top), the hot water **evaporates** and rises. The water vapor touches the cool plastic wrap and **condenses** into little **drops**. The drops get big and heavy and **fall**, some right into the empty mug, like rain!'
+      ].join('\n'), questions: [
+        'Which one is a cycle in nature? | The moon changes shape, then starts over again every month. | A balloon pops. | A cookie gets eaten. | The moon changes shape, then starts over again every month. // The moon changes from new to full and back again, over and over. Spring flowers that grow, die back, and come back the next spring are a cycle too.',
+        'How do hailstones get all of their layers? | They go up and down in the cold cloud, and each trip up adds a layer of ice. | They roll around in the snow. | Someone paints them. | They go up and down in the cold cloud, and each trip up adds a layer of ice. // Wind pushes the hailstone up and down. Each time it goes up into the cold air, a new layer of ice freezes on it.',
+        'order: Put the hailstone’s trip in order. | A water droplet is in a big storm cloud. | Wind pushes it up where it is cold, and it freezes. | It goes up and down again and again, and gets a new layer of ice each time. | It gets too heavy and falls to the ground as hail. // First a droplet, then it freezes, then it gets more layers going up and down, and last it is too heavy and falls.',
+        'You’ve learned about rain and hail falling from clouds down to the ground. What are the two other important types of falling water called? | snow and sleet | clouds and fog | lakes and rivers | snow and sleet // The four types of precipitation are rain, snow, sleet, and hail.',
+        'What formed on the plastic wrap at the top of the bowl? | drops of water | ice cubes | dust | drops of water // The water vapor cooled on the plastic wrap and condensed into drops of water.',
+        'What change is caused by heating? | Liquid water evaporates into water vapor. | Water vapor turns into drops. | Water freezes into ice. | Liquid water evaporates into water vapor. // Heat makes water evaporate. Heat also melts ice.',
+        'Can the changes from heating and cooling be reversed (changed back)? | Some can and some can’t. Ice can melt and freeze again, but a cooked egg can’t turn back. | All of them can always change back. | None of them can ever change back. | Some can and some can’t. Ice can melt and freeze again, but a cooked egg can’t turn back. // Water can change back and forth: melt and freeze, evaporate and condense. But some changes, like cooking an egg or baking a cake, can’t be undone.',
+        'In the water cycle, which step is when clouds form? | condensation | evaporation | precipitation | condensation // Water vapor cools and condenses into tiny drops. Lots of drops make a cloud.'
       ].join('\n') }) },
       '2026-12-17': { note: 'For the school quiz “7.11 Check-In: Dreaming of the Stars (B)” (What is the main idea of Dreaming of the Stars? Planetariums are fun to visit / Neil’s work is very important / Telescopes are great to have). Question 1 is the school’s question with its own choices (answer: Neil’s work is very important; the article is about Neil deGrasse Tyson and his work studying space, and the planetarium and telescope are only small parts of it). The other two are ours, about what a main idea is. The school question has a retake (the main idea is what the WHOLE thing is about, not one small part).', set: () => ({ heading: 'Dreaming of the Stars Check-In Quiz (B)', schoolQ: 'What is the main idea of Dreaming of the Stars?', retake: {   // Dec 17: no answer shown on a miss; the fix-it teaches main idea = what the whole thing is mostly about
         'What is the main idea of Dreaming of the Stars?': {
@@ -408,6 +462,11 @@ const S_css = `
   .s-stars { display:flex; gap:6px; justify-content:center; font-size:26px; } .s-stars .on { filter:none; } .s-stars span { filter:grayscale(1) opacity(.35); }
   .s-chsnd { display:inline-grid; place-items:center; width:40px; height:40px; margin-right:8px; border-radius:50%; background:#1E3A5F; border:2px solid var(--study); font-size:20px; flex:none; }
   .s-passage { width:min(760px,94vw); font:600 24px/1.5 Andika,sans-serif; text-align:left; }
+  .s-slots { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:6px 0; }
+  .s-slot { min-width:170px; min-height:64px; border:3px dashed #64748B; border-radius:16px; background:#0F172A; color:var(--ink); font:700 22px Fredoka,sans-serif; display:flex; align-items:center; gap:8px; padding:6px 12px; cursor:pointer; touch-action:manipulation; }
+  .s-slot b { color:#FACC15; } .s-slot.full { border-style:solid; border-color:var(--study); }
+  #ch button.s-on { border-color:#FACC15; background:#3B2F0E; }
+  .s-box { display:inline-grid; place-items:center; width:32px; height:32px; border:3px solid #94A3B8; border-radius:8px; margin-right:8px; font-size:22px; color:#FACC15; }
   .s-why { background:#1B2D47; border:2px solid var(--study); border-radius:14px; padding:10px 14px; font-size:20px; width:min(640px,94vw); }
 `;
 if (L_IN_DO) { const st = document.createElement('style'); st.textContent = S_css; document.head.appendChild(st); }
@@ -585,6 +644,18 @@ LT.quiz.run = () => {
         mark('Quiz', `Said out loud: ${q.q}`, true, '', '', null, { text: `He answered out loud first: ${q.q}`, clips: L_keepClip('quiz', run, i, r.clip) }, [r.heard ? 'said it (microphone heard him)' : 'tapped the button']); L_free();
         $('lsSay').innerHTML = ''; setMsg('Now tap the best answer.');
       } else sq();
+      const sk = S_special(q);
+      if (sk) {   // Dec 18: put in order / pick every right one (one try)
+        const r = await S_askSpecial(q, sk), hid = !r.ok && S_isSchoolQ(d, q.q);
+        if (r.ok) { stars++; confetti(); }
+        setMsg(r.ok ? 'Yes! You got it! ⭐' : hid ? 'Not this time. You’ll get to try this one again later. 💪' : `The answer is: ${q.answer}.`, r.ok ? 'good' : 'try');
+        if (!r.ok && !hid) { $('io').insertAdjacentHTML('afterbegin', `<div class="s-why">✅ ${L_esc(q.answer)}${q.why ? `<br>💡 ${L_esc(q.why)}` : ''}</div>`); }
+        fb(r.ok ? 'Yes! ' + (q.why || '') : hid ? 'Not this time. You will get to try this one again later.' : `The answer is ${q.answer}. ${q.why || ''}`, 0.9);
+        mark('Quiz', q.q, r.ok, r.his, q.answer, null, { text: q.q, why: q.why, ...(hid ? { noReveal: true } : {}), choices: q.choices }, [r.his]);
+        $('io').insertAdjacentHTML('beforeend', `<div class="row acts"><button class="btn big primary" id="nx">${i < d.qs.length - 1 ? 'Next question →' : 'See my stars →'}</button></div>`);
+        await new Promise(rr => { $('nx').onclick = rr; });
+        return res();
+      }
       const choices = L_shuf(q.choices), first = await new Promise(rr => {
         $('io').innerHTML = `<div class="ls-choices${choices.length <= 3 && choices.every(c => c.length < 24) ? ' row2' : ''}" id="ch">${choices.map((c, j) => { const p = S_choicePic(c); return `<button data-c="${j}"><span class="s-chsnd" data-s="${j}" title="Hear it">🔊</span>${p ? `<span class="s-cp">${S_art(p, 64)}</span>` : ''}${L_esc(c)}</button>`; }).join('')}</div>`;
         $('ch').onclick = e => { const hs = e.target.closest('.s-chsnd'); if (hs) { say(choices[+hs.dataset.s], 0.9); return; } const b = e.target.closest('[data-c]'); if (!b) return; $('ch').onclick = null; rr({ b, c: choices[+b.dataset.c] }); };
@@ -1094,6 +1165,18 @@ LT.relearn.run = () => {
       const q = QS[i], choices = L_shuf(q.choices);
       app.innerHTML = L_exactTag() + head(L_esc(q.q)) + L_count(i, QS.length, 'Question') + S_qPic(q.q) + `<button class="btn" id="hearQ">${SPK}Hear the question</button><div class="message" id="msg"></div><div id="io"></div>`;
       const sq = () => say(q.q + ' ' + q.choices.join(', or '), 0.9); $('hearQ').onclick = sq; sq();
+      const sk = S_special(q);
+      if (sk) {   // Dec 18: put in order / pick every right one
+        const r = await S_askSpecial(q, sk), miss = !r.ok && q.school;
+        if (r.ok) confetti();
+        setMsg(r.ok ? 'Yes! You got it! ⭐' : miss ? L_FIXMISS : `The answer is: ${q.answer}. We’ll practice it again next time.`, r.ok ? 'good' : 'try');
+        if (!r.ok && !miss && q.why) $('io').insertAdjacentHTML('afterbegin', `<div class="s-why">💡 ${L_esc(q.why)}</div>`);
+        fb(r.ok ? 'Yes! You got it!' : miss ? L_FIXMISS : `The answer is ${q.answer}. ${q.why || ''}`, 0.9);
+        mark('Check It', q.q, r.ok, r.his, q.answer, null, { text: q.q, why: q.why, choices: q.choices, ...(q.school ? { v: 2 } : {}), ...(miss ? { noReveal: true, flag: true } : {}) }, [r.his]);
+        $('io').insertAdjacentHTML('beforeend', `<div class="row acts"><button class="btn big primary" id="nx">${i < QS.length - 1 ? 'Next question →' : 'All done →'}</button></div>`);
+        await new Promise(rr => { $('nx').onclick = rr; });
+        return res();
+      }
       $('io').innerHTML = `<div class="ls-choices${choices.length <= 3 && choices.every(c => c.length < 24) ? ' row2' : ''}" id="ch">${choices.map((c, j) => `<button data-c="${j}">${pic(c, 64) ? `<span class="s-cp">${pic(c, 64)}</span>` : ''}${L_esc(c)}</button>`).join('')}</div>`;
       const first = await new Promise(rr => { $('ch').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; $('ch').onclick = null; rr({ b, c: choices[+b.dataset.c] }); }; });
       const ok = first.c === q.answer;

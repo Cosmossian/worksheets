@@ -29,6 +29,13 @@ Object.assign(LT, {
           '⛽ | Neil took charge. He steered the ship away from the rocks. But, he had to hurry. The Eagle was running out of fuel.',
           '🌕 | He found a safe spot to land just in time. The Eagle was on the moon.'
         ].join('\n') }) },
+      '2026-12-18': { note: 'For K12 Science 3.07 The Water Cycle, “Water Cycle Review” (on the school page he drags the labels onto a picture so all three steps are in order). Here he puts the steps of the water cycle in order, starting with the sun warming the water. The card wording and pictures are ours; he tells it in his own words in “The Water Cycle: Show What You Know”.', set: () => ({ heading: 'Water Cycle Review', inst: 'Put the steps of the water cycle in order. Start with the sun warming the water.',
+        items: [
+          '☀️ | Evaporation: the sun warms the water. It turns into water vapor and goes up into the air.',
+          '☁️ | Condensation: high in the sky the water vapor cools and turns into tiny drops. The drops make clouds.',
+          '🌧️ | Precipitation: the drops get big and heavy and fall as rain, snow, sleet, or hail.',
+          '🌊 | The water collects in oceans, lakes, and rivers. Then the cycle starts again!'
+        ].join('\n') }) },
       '2026-12-17': { note: 'Same four fact boxes as the school sheet “Dreaming of the Stars” (B): Make Connections, word for word, in the order they happened on Neil deGrasse Tyson’s time line (1958, 1980, 1991, 2001). On screen he taps them in order instead of cutting and gluing. The pictures are emoji; the sheet’s boxes have no pictures.', set: () => ({ heading: 'Make Connections: Dreaming of the Stars', inst: 'Create a time line of Neil deGrasse Tyson’s life. Put the facts in the order they happened.',
         items: [
           '👶 | 1958 Neil is born in New York City.',
