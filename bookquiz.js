@@ -8,7 +8,8 @@
    - do.html builds the quiz from here (id book-<key>, science.js quiz tool) and readingQuizDone writes the result onto the entry:
      right ≥ pass keeps the star, less takes it away. First finished try only.
    To add a book: one more entry below (title as typed on Reading Stars, the day it was read, pass, questions in the quiz format:
-   question | choice | choice | answer // why). */
+   question | choice | choice | answer // why).
+   Dec 18, 2026: optional from: 'YYYY-MM-DD' = not added to his day before that date (school break). */
 const BOOK_QUIZZES = [
   { key: 'pete-mars', title: 'Pete the Cat’s Mars Mission', day: '2026-12-07', pass: 2, questions: [
     'Who is stuck on Mars? | Marty | Grumpy Toad | Callie | Marty // Pete’s friend Marty is stuck on Mars, so Pete blasts off to rescue him!',
@@ -87,6 +88,16 @@ const BOOK_QUIZZES = [
     'After the bad banana, what does Pete say? | He will never eat bananas again | He wants two more | He will share it with Mom | He will never eat bananas again // Pete says he will never, ever eat a banana again.',
     'Pete’s mom makes banana bread and banana cream pie. What does Pete do? | He eats it all | He won’t eat it | He gives it to a dog | He won’t eat it // Pete says no. He won’t eat anything with banana in it!',
     'What happens before the big race? | Pete tries a banana again, and it is good | Pete goes back to bed | Pete eats a cookie | Pete tries a banana again, and it is good // Pete gives bananas one more try. It is yummy! One bad banana doesn’t mean all bananas are bad.'
+  ] },
+  /* Dec 18, 2026: from Dylan's picture of the cover. "Grumpy Monkey Get Your Grumps Out" by Suzanne Lang, ill. Max Lang (Step into
+     Reading Step 2, Random House 2021, 32 pages, 500L). Questions from the publisher's description and reviews, not the book's text.
+     Dylan: "Need the quiz for 01/05/2027 as he wont have school til then", so from: '2027-01-05' (not added to his day before that). */
+  { key: 'grumpy-monkey-grumps', title: 'Grumpy Monkey Get Your Grumps Out', also: ['Grump Monkey Get Your Grumps Out', 'Grumpy Monkey Get Your Grump Out', 'Get Your Grumps Out', 'Grumpy Monkey'], day: '2026-12-18', from: '2027-01-05', pass: 4, questions: [
+    'What is the grumpy monkey’s name? | Norman | Jim Panzee | Pete | Jim Panzee // The grumpy monkey is Jim Panzee. He is a chimpanzee!',
+    'When Jim wakes up, what does he decide? | It is time for a new Jim | He wants to go back to bed | He wants to move away | It is time for a new Jim // Jim wants to be a new Jim for the new year, with no more grumpy feelings.',
+    'What does Jim ask his friends to do? | Make him really mad | Bring him bananas | Leave him alone | Make him really mad // Jim asks his jungle friends to make him super mad, so all his grumps will come out.',
+    'How does Jim try to get his grumps out? | He takes a nap | He stomps and yells | He sings a song | He stomps and yells // Jim stomps and yells and grumps, trying to get every grumpy feeling out.',
+    'At the end, what does Norman tell Jim? | To be himself, grumps and all | To never be grumpy again | To go to bed | To be himself, grumps and all // Norman reminds Jim that it is best to just be himself, even when he feels grumpy. Everybody feels grumpy sometimes!'
   ] }
 ];const BQ_norm = t => String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
 /* Dec 9, 2026 (Dylan: no Frankenkitty quiz on his day): the title he types on Reading Stars may have a space or a typo in it

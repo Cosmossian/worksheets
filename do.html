@@ -640,7 +640,7 @@ const COLORS = ['#3C7DD9', '#0F9F8F', '#8B5CF6', '#EA580C', '#DB2777', '#16A34A'
 <script src="chartread.js?v=4"></script>
 <script src="endings.js?v=2"></script>
 <script src="water.js?v=1"></script>
-<script src="bookquiz.js?v=13"></script>
+<script src="bookquiz.js?v=14"></script>
 <script>
 /* ============ Talking, keys, little helpers (same as the Fix-Up page) ============ */
 const canTalk = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -2366,7 +2366,7 @@ async function autoSchoolHere() {
       const { data: rd } = await sb.from('study_state').select('data').eq('key', 'reading').maybeSingle();
       const R = rd && rd.data;
       const bqDone = new Set(); if (R && R.log) for (const q of BOOK_QUIZZES) { const e = BQ_entry(R, q); if (e) { try { if ((await BQ_results(sb, q, e[1].t || 0)).length) bqDone.add(q.key + ':' + e[0]); } catch (x) { bqDone.add(q.key + ':' + e[0]); } } }
-      if (R && R.log) BOOK_QUIZZES.forEach(q => { const e = BQ_entry(R, q); if (!e || !(e[1].d < today)) return;
+      if (R && R.log) BOOK_QUIZZES.forEach(q => { const e = BQ_entry(R, q); if (!e || !(e[1].d < today) || (q.from && today < q.from)) return;   // Dec 18: q.from = not before that day
         const pk = `bookq:${q.key}:${e[0]}`; if (skip.has(`plan:${pk}`) || list.some(a => a.planned === pk)) return;
         if (bqDone.has(q.key + ':' + e[0])) return;   // Dec 8: already taken once
         const A0 = BQ_assignment(q.key); if (!A0) return;
